@@ -288,6 +288,13 @@ elif host_machine.cpu_family() in ['x86', 'x86_64'] and not get_option('xed').di
   )
 endif
 
+zydis_dep = dependency(
+  'zydis',
+  'Zydis',
+  version: '>=4.0.0',
+  required: get_option('zydis'),
+)
+
 perfmon_dep = dependency(
   'Perfmon2',
   method: 'cmake',
@@ -357,11 +364,9 @@ endif
 # Set flags for features available in Dyninst
 if dyninst_dep.type_name() == 'internal'
   assert(dyninst_dep.version() != 'undefined')
+  dyninst_has_gaps_callback = dyninst_dep.version().version_compare('>=13.0.0')
   if dyninst_dep.version().version_compare('>=13.0.0')
     add_project_arguments('-DUSE_GET_CONTAINING_MODULE', language: ['c', 'cpp'])
-    if xed_dep.found()
-      add_project_arguments('-DUSE_XED_FOR_GAPS', language: ['c', 'cpp'])
-    endif
   endif
   if dyninst_dep.version().version_compare('>=11.0.0')
     add_project_arguments('-DDYNINST_SUPPORTS_INTEL_GPU', language: ['c', 'cpp'])
@@ -370,7 +375,7 @@ if dyninst_dep.type_name() == 'internal'
     add_project_arguments('-DDYNINST_USE_CUDA', language: ['c', 'cpp'])
   endif
 else
-  if xed_dep.found() and cpp.compiles(
+  dyninst_has_gaps_callback = cpp.compiles(
     '''
 #include <InstructionDecoder.h>
 void test() {
@@ -380,8 +385,6 @@ void test() {
     name: 'Dyninst::InstructionAPI::InstructionDecoder has unknown_instruction::register_callback',
     dependencies: dyninst_dep,
   )
-    add_project_arguments('-DUSE_XED_FOR_GAPS', language: ['c', 'cpp'])
-  endif
   if cpp.compiles(
     '''
 #include <Symtab.h>
@@ -421,6 +424,14 @@ add_project_arguments(
   language: ['c', 'cpp'],
 )
 
+if dyninst_has_gaps_callback
+  if zydis_dep.found()
+    add_project_arguments('-DUSE_ZYDIS_FOR_GAPS', language: ['c', 'cpp'])
+  endif
+  if xed_dep.found()
+    add_project_arguments('-DUSE_XED_FOR_GAPS', language: ['c', 'cpp'])
+  endif
+endif
 
 # Find GoogleTest which is used as a test harness and framework. GoogleMock is a bundled library
 # with extra features that extend the base GoogleTest experience.

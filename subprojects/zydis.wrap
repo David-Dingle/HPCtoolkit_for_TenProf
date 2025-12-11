@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: Contributors to the HPCToolkit Project
+#
+# SPDX-License-Identifier: CC0-1.0
+
+[wrap-git]
+directory = zydis
+url = https://github.com/zyantific/zydis.git
+# This is v4.1.1
+revision = a2278f1d254e492f6a6b39f6cb5d1f5d515659dc
+depth = 1
+
+[provide]
+dependency_names = zydis

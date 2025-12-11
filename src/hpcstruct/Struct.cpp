@@ -82,6 +82,10 @@ extern "C" {
 }
 #endif
 
+#ifdef USE_ZYDIS_FOR_GAPS
+#include <Zydis/Zydis.h>
+#endif
+
 #ifdef ENABLE_IGA
 #include "intel/GPUCFG_Intel.hpp"
 #endif // ENABLE_IGA
@@ -130,7 +134,7 @@ using namespace std;
 
 static int merge_irred_loops = 1;
 
-#ifdef USE_XED_FOR_GAPS
+#if defined(USE_ZYDIS_FOR_GAPS) || defined(USE_XED_FOR_GAPS)
 static int fix_unknown_x86_instns = 1;
 #endif
 
@@ -538,41 +542,72 @@ getStatement(StatementVector & svec, Offset vma, SymtabAPI::Function * sym_func)
 
 // InstructionAPI implements an "unknown instruction" callback on
 // x86_64.  When it finds a byte sequence that it can't decode as a
-// valid instruction, it calls this callback, we try it with XED and
-// return an n-byte fake no-op.
+// valid instruction, it calls this callback, we try decoding it
+// ourselves and return an n-byte fake no-op.
 //
-#ifdef USE_XED_FOR_GAPS
-
-#define MY_BUF_SIZE (XED_MAX_INSTRUCTION_BYTES + 4)
+#if defined(USE_ZYDIS_FOR_GAPS) || defined(USE_XED_FOR_GAPS)
 
 InstructionAPI::Instruction
-myXedCallback(InstructionDecoder::buffer seqn)
+myX86DecodingCallback(InstructionDecoder::buffer seqn)
 {
-  uint8_t buf[MY_BUF_SIZE];
   Instruction ret;
+  bool is_valid = false;
+  unsigned int insn_len = 0;
 
-  // copy into array of uint8_t for xed
-  int buf_len = 0;
-  for (auto p = seqn.start; p != seqn.end; ++p) {
-    buf[buf_len] = (uint8_t) *p;
-    buf_len++;
+#ifdef USE_ZYDIS_FOR_GAPS
+  // Try Zydis first
+  if (!is_valid) {
+    ZydisDecoder decoder;
+    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64,
+                     ZYDIS_STACK_WIDTH_64);
 
-    if (buf_len >= MY_BUF_SIZE) {
-      break;
+    ZydisDecodedInstruction insn;
+    ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+
+    size_t buf_len = seqn.end - seqn.start;
+    ZyanStatus status = ZydisDecoderDecodeFull(&decoder, seqn.start, buf_len, &insn,
+                                               operands);
+    if (ZYAN_SUCCESS(status)) {
+      is_valid = true;
+      insn_len = insn.length;
     }
   }
+#endif  // USE_ZYDIS_FOR_GAPS
 
-  xed_decoded_inst_t xedd;
-  xed_state_t dstate;
-  unsigned int xed_len = 0;
+#ifdef USE_XED_FOR_GAPS
+  // If Zydis didn't decode or isn't available, try XED
+  if (!is_valid) {
+#define MY_BUF_SIZE (XED_MAX_INSTRUCTION_BYTES + 4)
+    uint8_t buf[MY_BUF_SIZE];
 
-  // test beginning of buffer
-  xed_state_zero(&dstate);
-  dstate.mmode = XED_MACHINE_MODE_LONG_64;
-  xed_decoded_inst_zero_set_mode(&xedd, &dstate);
+    // copy into array of uint8_t for xed
+    int buf_len = 0;
+    for (auto p = seqn.start; p != seqn.end; ++p) {
+      buf[buf_len] = (uint8_t) *p;
+      buf_len++;
 
-  int xed_error = xed_decode(&xedd, buf, buf_len);
-  bool is_valid = (xed_error == XED_ERROR_NONE);
+      if (buf_len >= MY_BUF_SIZE) {
+        break;
+      }
+    }
+
+    xed_decoded_inst_t xedd;
+    xed_state_t dstate;
+
+    // test beginning of buffer
+    xed_state_zero(&dstate);
+    dstate.mmode = XED_MACHINE_MODE_LONG_64;
+    xed_decoded_inst_zero_set_mode(&xedd, &dstate);
+
+    int xed_error = xed_decode(&xedd, buf, buf_len);
+
+    if (xed_error == XED_ERROR_NONE) {
+      is_valid = true;
+      insn_len = xed_decoded_inst_get_length(&xedd);
+    }
+#undef MY_BUF_SIZE
+  }
+#endif  // USE_XED_FOR_GAPS
 
   if (is_valid && fix_unknown_x86_instns) {
     //
@@ -580,10 +615,9 @@ myXedCallback(InstructionDecoder::buffer seqn)
     // fake no-op, all we care about is the length, since we don't
     // expect any control flow here
     //
-    xed_len = xed_decoded_inst_get_length(&xedd);
     ret = Instruction {
       { e_nop, "nop", Arch_x86_64 },
-      xed_len,
+      insn_len,
       seqn.start,
       Arch_x86_64
     };
@@ -597,42 +631,89 @@ myXedCallback(InstructionDecoder::buffer seqn)
 
 #if DEBUG_UNKNOWN_CALLBACK
 
-  int start;
+  int start = 0;
   bool is_troll = false;
 
-  if (! is_valid) {
+  if (!is_valid) {
     //
     // try trolling for next instruction, but do not fix.
     // if found, then likely dyninst is out of sync
     //
-    for (start = 1; start < buf_len; start++) {
-      xed_state_zero(&dstate);
-      dstate.mmode = XED_MACHINE_MODE_LONG_64;
-      xed_decoded_inst_zero_set_mode(&xedd, &dstate);
-      xed_error = xed_decode(&xedd, buf + start, buf_len - start);
+    size_t buf_len = seqn.end - seqn.start;
 
-      if (xed_error == XED_ERROR_NONE) {
-        is_troll = true;
-        xed_len = xed_decoded_inst_get_length(&xedd);
-        break;
+#ifdef USE_ZYDIS_FOR_GAPS
+    // Try trolling with Zydis first
+    if (!is_troll) {
+      ZydisDecoder decoder;
+      ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64,
+                       ZYDIS_STACK_WIDTH_64);
+
+      ZydisDecodedInstruction insn;
+      ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+
+      for (start = 1; start < (int)buf_len; start++) {
+        ZyanStatus status = ZydisDecoderDecodeFull(&decoder,
+                                         (const uint8_t*)seqn.start + start,
+                                         buf_len - start,
+                                         &insn, operands);
+        if (ZYAN_SUCCESS(status)) {
+          is_troll = true;
+          insn_len = insn.length;
+          break;
+        }
       }
     }
+#endif
+
+#ifdef USE_XED_FOR_GAPS
+    // If Zydis didn't find anything or isn't available, try XED
+    if (!is_troll) {
+#define MY_BUF_SIZE (XED_MAX_INSTRUCTION_BYTES + 4)
+      uint8_t buf[MY_BUF_SIZE];
+      int xed_buf_len = 0;
+      for (auto p = seqn.start; p != seqn.end; ++p) {
+        buf[xed_buf_len] = (uint8_t) *p;
+        xed_buf_len++;
+        if (xed_buf_len >= MY_BUF_SIZE) {
+          break;
+        }
+      }
+
+      xed_decoded_inst_t xedd;
+      xed_state_t dstate;
+
+      for (start = 1; start < xed_buf_len; start++) {
+        xed_state_zero(&dstate);
+        dstate.mmode = XED_MACHINE_MODE_LONG_64;
+        xed_decoded_inst_zero_set_mode(&xedd, &dstate);
+        int xed_error = xed_decode(&xedd, buf + start, xed_buf_len - start);
+
+        if (xed_error == XED_ERROR_NONE) {
+          is_troll = true;
+          insn_len = xed_decoded_inst_get_length(&xedd);
+          break;
+        }
+      }
+#undef MY_BUF_SIZE
+    }
+#endif
   }
 
   // serialize the output to allow for multiple threads.
   // we could sprintf() to a buffer and then dump all at once
   debug_mutex.lock();
 
+  size_t buf_len = seqn.end - seqn.start;
   printf("unknown: ");
-  for (int i = 0; i < buf_len; i++) {
-    printf(" %02x", buf[i]);
+  for (size_t i = 0; i < buf_len; i++) {
+    printf(" %02x", ((const uint8_t*)seqn.start)[i]);
   }
   if (is_valid) {
     printf("  valid: %d%s\n",
-           xed_len, (fix_unknown_x86_instns ? "  (fix)" : ""));
+           insn_len, (fix_unknown_x86_instns ? "  (fix)" : ""));
   }
   else if (is_troll) {
-    printf("  troll: %d, %d\n", start, xed_len);
+    printf("  troll: %d, %d\n", start, insn_len);
   }
   else {
     printf("  error:\n");
@@ -644,7 +725,8 @@ myXedCallback(InstructionDecoder::buffer seqn)
 
   return ret;
 }
-#endif  // USE_XED_FOR_GAPS
+
+#endif  // USE_ZYDIS_FOR_GAPS || USE_XED_FOR_GAPS
 
 //----------------------------------------------------------------------
 
@@ -742,10 +824,10 @@ makeStructure(string absfilepath,
     the_symtab = symtab;
     bool cuda_file = SYMTAB_ARCH_CUDA(symtab);
 
-#ifdef USE_XED_FOR_GAPS
+#if defined(USE_ZYDIS_FOR_GAPS) || defined(USE_XED_FOR_GAPS)
     // for now, only use callback on x86 cpu binaries
     if (symtab->getArchitecture() == Arch_x86_64) {
-      InstructionDecoder::unknown_instruction::register_callback(&myXedCallback);
+      InstructionDecoder::unknown_instruction::register_callback(&myX86DecodingCallback);
     } else {
       InstructionDecoder::unknown_instruction::unregister_callback();
     }

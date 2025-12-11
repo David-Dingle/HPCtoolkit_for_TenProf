@@ -8,3 +8,6 @@
 !/valgrind-headers/
 !/hpctesttool-wheels/
 !/md5-g72cf2cd/
+
+# Also ignore wraps from downstream dependencies
+zycore.wrap

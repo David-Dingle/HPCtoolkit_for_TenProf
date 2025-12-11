@@ -37,6 +37,11 @@ option(
   value: 'enabled',
   description: 'Enable Intel XED library for x86-64 native unwinding',
 )
+option(
+  'zydis',
+  type: 'feature',
+  description: 'Use Zydis for decoding x86-64 instructions',
+)
 
 option('papi', type: 'feature', description: 'Enable PAPI metrics')
 option('cuda', type: 'feature', description: 'Enable CUDA metrics')

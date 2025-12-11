@@ -74,7 +74,16 @@ if iga_dep.found()
   _srcs += files('intel/GPUCFG_Intel.cpp')
 endif
 
-_deps = [boost_dep, dyninst_dep, iga_dep, libdw_dep, libelf_dep, openmp_dep, xed_dep]
+_deps = [
+  boost_dep,
+  dyninst_dep,
+  iga_dep,
+  libdw_dep,
+  libelf_dep,
+  openmp_dep,
+  xed_dep,
+  zydis_dep,
+]
 
 _srcs += common_srcs
 _deps += common_deps
