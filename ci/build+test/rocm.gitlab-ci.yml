@@ -14,7 +14,7 @@
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false
       -Dhip_args="['--offload-arch=gfx908,gfx90a,gfx942']"
-      -Drocm=enabled
+      -Drocm=enabled -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     # FIXME: Tests that use Level Zero fail on systems that don't have a suitable GPU attached.
     # This should be fixed, but for now don't try to run any of the affected tests.
@@ -46,7 +46,7 @@
     - mkdir tmp/
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized
-      -Drocm=enabled
+      -Drocm=enabled -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     # FIXME: Tests that use Level Zero fail on systems that don't have a suitable GPU attached.
     # This should be fixed, but for now don't try to run any of the affected tests.

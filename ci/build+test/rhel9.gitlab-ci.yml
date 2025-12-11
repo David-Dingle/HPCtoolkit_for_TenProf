@@ -10,7 +10,7 @@
     # Disable PAPI in the build until a proper investigation can be carried out.
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false
-      -Dpapi=disabled
+      -Dpapi=disabled -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
@@ -28,7 +28,7 @@
     # Disable PAPI in the build until a proper investigation can be carried out.
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized
-      -Dpapi=disabled
+      -Dpapi=disabled -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile

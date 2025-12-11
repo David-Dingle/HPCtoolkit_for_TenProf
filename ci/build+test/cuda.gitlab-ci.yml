@@ -11,7 +11,7 @@
     - mkdir tmp/
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false
-      -Dcuda=enabled
+      -Dcuda=enabled -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
@@ -42,7 +42,7 @@
     - mkdir tmp/
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized
-      -Dcuda=enabled
+      -Dcuda=enabled -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile

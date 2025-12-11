@@ -6,7 +6,7 @@
   extends: .compile
   script:
     - mkdir tmp/
-    - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false
+    - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
@@ -21,7 +21,7 @@
   extends: .compile+test
   script:
     - mkdir tmp/
-    - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized
+    - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
@@ -61,7 +61,7 @@ ubuntu24.04 arm64:compile:
       platform: linux/arm64
   script:
     - mkdir tmp/
-    - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false
+    - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     # FIXME: Dodge undiagnosed bugs in the OpenMP threading and Python support in this image specifically, in CI
     - meson test --print-errorlogs 'hpctoolkit:*' --no-suite hpcrun --no-suite python
@@ -96,7 +96,7 @@ ubuntu24.04 ppc64le:test:
       platform: linux/ppc64le
   script:
     - mkdir tmp/
-    - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized
+    - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     # FIXME: For unknown reasons, the Python support doesn't work in this version of Python.
     # Not sure why. Disable it for now. https://gitlab.com/hpctoolkit/hpctoolkit/-/issues/847
