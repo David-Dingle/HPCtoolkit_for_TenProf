@@ -46,7 +46,6 @@ extern "C" {
 __attribute__((visibility("default")))
 level0_pc_result_t
 level0_pc_init(
-  const struct hpcrun_foil_appdispatch_level0* dispatch,
   char* error_buffer,
   size_t error_buffer_size
 )
@@ -67,7 +66,7 @@ level0_pc_init(
     return LEVEL0_PC_SUCCESS;
   }
 
-  level0PCSamplingInit(dispatch);
+  level0PCSamplingInit();
 
   if (!level0PCSamplingIsReady()) {
     if (error_buffer && error_buffer_size > 0) {
@@ -107,11 +106,9 @@ level0_pc_enabled(void)
 __attribute__((visibility("default")))
 void*
 level0_pc_profiler_create(
-  const struct hpcrun_foil_appdispatch_level0* dispatch,
   level0_pc_result_t* result
 )
 {
-  (void)dispatch;
   if (!level0_pc_initialized) {
     if (result) *result = LEVEL0_PC_ERROR_INIT_FAILED;
     return nullptr;

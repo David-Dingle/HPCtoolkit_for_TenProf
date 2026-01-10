@@ -91,7 +91,6 @@ static bool gtpin_instrumentation = false;
 static bool level0_metrics_env = false;
 static bool level0_pc_sampling_requested = false;  // Track if PC sampling was requested via event
 static bool level0_pc_sampling_initialized = false; // Track if PC sampling library was initialized
-static const struct hpcrun_foil_appdispatch_level0* saved_dispatch = NULL; // Save dispatch for deferred init
 
 
 
@@ -102,32 +101,31 @@ static const struct hpcrun_foil_appdispatch_level0* saved_dispatch = NULL; // Sa
 static void
 get_gpu_driver_and_device
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
   if (hDevice != NULL) return;
   uint32_t driverCount = 0;
   uint32_t i, d;
-  f_zeDriverGet(&driverCount, NULL, dispatch);
+  f_zeDriverGet(&driverCount, NULL);
 
   ze_driver_handle_t* allDrivers = (ze_driver_handle_t*)hpcrun_malloc_safe(driverCount * sizeof(ze_driver_handle_t));
-  f_zeDriverGet(&driverCount, allDrivers, dispatch);
+  f_zeDriverGet(&driverCount, allDrivers);
   PRINT("Get %d driver handles\n", driverCount);
 
   // Find a driver instance with a GPU device
   for(i = 0; i < driverCount; ++i) {
     uint32_t deviceCount = 0;
-    f_zeDeviceGet(allDrivers[i], &deviceCount, NULL, dispatch);
+    f_zeDeviceGet(allDrivers[i], &deviceCount, NULL);
     PRINT("\tGet %d device handles\n", deviceCount);
 
     ze_device_handle_t* allDevices = (ze_device_handle_t*)hpcrun_malloc_safe(deviceCount * sizeof(ze_device_handle_t));
-    f_zeDeviceGet(allDrivers[i], &deviceCount, allDevices, dispatch);
+    f_zeDeviceGet(allDrivers[i], &deviceCount, allDevices);
 
     for(d = 0; d < deviceCount; ++d) {
       ze_device_properties_t device_properties;
       device_properties.stype = ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES;
       device_properties.pNext = NULL;
-      f_zeDeviceGetProperties(allDevices[d], &device_properties, dispatch);
+      f_zeDeviceGetProperties(allDevices[d], &device_properties);
       if(ZE_DEVICE_TYPE_GPU == device_properties.type) {
         hDriver = allDrivers[i];
         hDevice = allDevices[d];
@@ -151,8 +149,7 @@ level0_create_new_event
 (
   ze_context_handle_t hContext,
   ze_event_handle_t* event_ptr,
-  ze_event_pool_handle_t* event_pool_ptr,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_event_pool_handle_t* event_pool_ptr
 )
 {
 
@@ -162,7 +159,7 @@ level0_create_new_event
     ZE_EVENT_POOL_FLAG_KERNEL_TIMESTAMP, // all events in pool are kernel timestamps
     1 // count
   };
-  f_zeEventPoolCreate(hContext, &event_pool_desc, 1, &hDevice, event_pool_ptr, dispatch);
+  f_zeEventPoolCreate(hContext, &event_pool_desc, 1, &hDevice, event_pool_ptr);
 
   ze_event_desc_t event_desc = {
     ZE_STRUCTURE_TYPE_EVENT_DESC,
@@ -171,15 +168,14 @@ level0_create_new_event
     0, // no memory/cache coherency required on signal
     0  // no memory/cache coherency required on wait
   };
-  f_zeEventCreate(*event_pool_ptr, &event_desc, event_ptr, dispatch);
+  f_zeEventCreate(*event_pool_ptr, &event_desc, event_ptr);
 }
 
 
 static void
 level0_attribute_event
 (
-  ze_event_handle_t event,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_event_handle_t event
 )
 {
   PRINT("level0_attribute_event for event %p\n", event);
@@ -190,23 +186,23 @@ level0_attribute_event
   ze_device_properties_t props;
   props.stype = ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES;
   props.pNext = NULL;
-  f_zeDeviceGetProperties(hDevice, &props, dispatch);
+  f_zeDeviceGetProperties(hDevice, &props);
 
-  ze_result_t status = f_zeEventQueryStatus(event, dispatch);
+  ze_result_t status = f_zeEventQueryStatus(event);
   level0_check_result(status, __LINE__);
 
   // Query start and end time stamp for the event
   ze_kernel_timestamp_result_t timestamp;
-  f_zeEventQueryKernelTimestamp(event, &timestamp, dispatch);
+  f_zeEventQueryKernelTimestamp(event, &timestamp);
 
   PRINT("TIME L0 zeEventQueryKernelTimestamp kernel [0x%lx, 0x%lx)\n",
     timestamp.global.kernelStart, timestamp.global.kernelEnd);
 
   uint64_t start_host_time =
-    level0_convert_device_time_to_host_time(hDevice, dispatch,
+    level0_convert_device_time_to_host_time(hDevice,
       timestamp.global.kernelStart);
   uint64_t end_host_time =
-    level0_convert_device_time_to_host_time(hDevice, dispatch,
+    level0_convert_device_time_to_host_time(hDevice,
       timestamp.global.kernelEnd);
 
   // Attribute this event
@@ -215,8 +211,8 @@ level0_attribute_event
   // We need to release the event and event_pool to level 0
   // if they are created by us.
   if (data->event_pool != NULL) {
-    f_zeEventDestroy(event, dispatch);
-    f_zeEventPoolDestroy(data->event_pool, dispatch);
+    f_zeEventDestroy(event);
+    f_zeEventPoolDestroy(data->event_pool);
   }
 
   // Free data structure for this event
@@ -232,8 +228,7 @@ level0_get_memory_types
   const void* src_ptr,
   const void* dest_ptr,
   ze_memory_type_t *src_type_ptr,
-  ze_memory_type_t *dst_type_ptr,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_memory_type_t *dst_type_ptr
 )
 {
   // Get source and destination type.
@@ -243,10 +238,10 @@ level0_get_memory_types
   ze_memory_allocation_properties_t property;
   property.stype = ZE_STRUCTURE_TYPE_MEMORY_ALLOCATION_PROPERTIES;
   property.pNext = NULL;
-  if (f_zeMemGetAllocProperties(hContext, src_ptr, &property, NULL, dispatch) == ZE_RESULT_SUCCESS) {
+  if (f_zeMemGetAllocProperties(hContext, src_ptr, &property, NULL) == ZE_RESULT_SUCCESS) {
     *src_type_ptr = property.type;
   }
-  if (f_zeMemGetAllocProperties(hContext, dest_ptr, &property, NULL, dispatch) == ZE_RESULT_SUCCESS) {
+  if (f_zeMemGetAllocProperties(hContext, dest_ptr, &property, NULL) == ZE_RESULT_SUCCESS) {
     *dst_type_ptr = property.type;
   }
 }
@@ -286,8 +281,7 @@ level0_command_list_append_launch_kernel_entry
 (
   ze_kernel_handle_t kernel,
   ze_command_list_handle_t command_list,
-  ze_event_handle_t event,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_event_handle_t event
 )
 {
   ze_event_pool_handle_t event_pool = NULL;
@@ -296,7 +290,7 @@ level0_command_list_append_launch_kernel_entry
     ze_context_handle_t hContext = level0_commandlist_context_map_lookup(command_list);
     // If the kernel is launched without an event,
     // we create a new event for collecting time stamps
-    level0_create_new_event(hContext, &event, &event_pool, dispatch);
+    level0_create_new_event(hContext, &event, &event_pool);
   }
 
   PRINT("level0_command_list_append_launch_kernel_entry: kernel handle %p, command list handle %p, event handle %p, event pool handle %p\n",
@@ -306,14 +300,14 @@ level0_command_list_append_launch_kernel_entry
   level0_data_node_t ** command_list_data_head = level0_commandlist_map_lookup(command_list);
   int32_t device_id = hpcrun_level0_cmdlist_device_lookup(command_list);
   if (command_list_data_head != NULL) {
-    level0_data_node_t * data_for_kernel = level0_commandlist_append_kernel(command_list_data_head, kernel, event, event_pool, dispatch);
+    level0_data_node_t * data_for_kernel = level0_commandlist_append_kernel(command_list_data_head, kernel, event, event_pool);
     data_for_kernel->device_id = device_id;
     // Associate the data entry with the event
     level0_event_map_insert(event, data_for_kernel);
   } else {
     // Cannot find command list.
     // This means we are dealing with an immediate command list
-    level0_data_node_t * data_for_kernel = level0_commandlist_alloc_kernel(kernel, event, event_pool, dispatch);
+    level0_data_node_t * data_for_kernel = level0_commandlist_alloc_kernel(kernel, event, event_pool);
     data_for_kernel->device_id = device_id;
     // Associate the data entry with the event
     level0_event_map_insert(event, data_for_kernel);
@@ -334,8 +328,7 @@ level0_command_list_append_launch_memcpy_entry
   ze_event_handle_t event,
   size_t mem_copy_size,
   const void* dest_ptr,
-  const void* src_ptr,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  const void* src_ptr
 )
 {
   ze_event_pool_handle_t event_pool = NULL;
@@ -343,12 +336,12 @@ level0_command_list_append_launch_memcpy_entry
   if (event == NULL) {
     // If the memcpy is launched without an event,
     // we create a new event for collecting time stamps
-    level0_create_new_event(hContext, &event, &event_pool, dispatch);
+    level0_create_new_event(hContext, &event, &event_pool);
   }
 
   ze_memory_type_t src_type = ZE_MEMORY_TYPE_HOST;
   ze_memory_type_t dst_type = ZE_MEMORY_TYPE_HOST;
-  level0_get_memory_types(hContext, src_ptr, dest_ptr, &src_type, &dst_type, dispatch);
+  level0_get_memory_types(hContext, src_ptr, dest_ptr, &src_type, &dst_type);
 
   PRINT("level0_command_list_append_launch_memcpy_entry: src_type %d, dst_type %d, size %lu, command list %p, event handle %p, event pool handle %p\n",
     src_type, dst_type, mem_copy_size, (void*)command_list, (void*)event, (void*)event_pool);
@@ -357,14 +350,14 @@ level0_command_list_append_launch_memcpy_entry
   level0_data_node_t ** command_list_data_head = level0_commandlist_map_lookup(command_list);
   int32_t device_id = hpcrun_level0_cmdlist_device_lookup(command_list);
   if (command_list_data_head != NULL) {
-    level0_data_node_t * data_for_memcpy = level0_commandlist_append_memcpy(command_list_data_head, src_type, dst_type, mem_copy_size, event, event_pool, dispatch);
+    level0_data_node_t * data_for_memcpy = level0_commandlist_append_memcpy(command_list_data_head, src_type, dst_type, mem_copy_size, event, event_pool);
     data_for_memcpy->device_id = device_id;
     // Associate the data entry with the event
     level0_event_map_insert(event, data_for_memcpy);
   } else {
     // Cannot find command list.
     // This means we are dealing with an immediate command list
-    level0_data_node_t * data_for_memcpy = level0_commandlist_alloc_memcpy(src_type, dst_type, mem_copy_size, event, event_pool, dispatch);
+    level0_data_node_t * data_for_memcpy = level0_commandlist_alloc_memcpy(src_type, dst_type, mem_copy_size, event, event_pool);
     data_for_memcpy->device_id = device_id;
     // Associate the data entry with the event
     level0_event_map_insert(event, data_for_memcpy);
@@ -404,8 +397,7 @@ level0_command_list_create_exit
 static void
 level0_command_list_destroy_entry
 (
-  ze_command_list_handle_t handle,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_handle_t handle
 )
 {
   level0_data_node_t ** command_list_head = level0_commandlist_map_lookup(handle);
@@ -418,7 +410,7 @@ level0_command_list_destroy_entry
 
   level0_data_node_t * command_node = *command_list_head;
   for (; command_node != NULL; command_node = command_node->next) {
-    level0_attribute_event(command_node->event, dispatch);
+    level0_attribute_event(command_node->event);
   }
 
   // Record the deletion of a command list
@@ -429,8 +421,7 @@ level0_command_list_destroy_entry
 static void
 level0_command_list_reset_entry
 (
-  ze_command_list_handle_t handle,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_handle_t handle
 )
 {
   level0_data_node_t ** command_list_head = level0_commandlist_map_lookup(handle);
@@ -442,7 +433,7 @@ level0_command_list_reset_entry
 
   level0_data_node_t * command_node = *command_list_head;
   for (; command_node != NULL; command_node = command_node->next) {
-    level0_attribute_event(command_node->event, dispatch);
+    level0_attribute_event(command_node->event);
   }
 
   // Reset the command list data to empty
@@ -478,8 +469,7 @@ static void
 level0_process_immediate_command_list
 (
   ze_event_handle_t event,
-  ze_command_list_handle_t command_list,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_handle_t command_list
 )
 {
   level0_data_node_t ** command_list_data_head = level0_commandlist_map_lookup(command_list);
@@ -493,7 +483,7 @@ level0_process_immediate_command_list
     level0_command_begin(data_for_act);
 #endif
 
-    level0_attribute_event(event, dispatch);
+    level0_attribute_event(event);
 
     // For command in immediate command list,
     // the ownership of data node belongs to the user, not the command list
@@ -505,8 +495,7 @@ level0_process_immediate_command_list
 static void
 level0_attribute_fence
 (
-  ze_fence_handle_t hFence,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_fence_handle_t hFence
 )
 {
   if (hFence == NULL) return;
@@ -515,7 +504,7 @@ level0_attribute_fence
   if (data == NULL) return;
 
   for (int i = 0; i < data->num; ++i) {
-    level0_command_list_reset_entry(data->list[i], dispatch);
+    level0_command_list_reset_entry(data->list[i]);
   }
 
   level0_fence_map_delete(hFence);
@@ -525,8 +514,7 @@ level0_attribute_fence
 static void
 level0_attribute_command_queue
 (
-  ze_command_queue_handle_t command_queue,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_queue_handle_t command_queue
 )
 {
   if (command_queue == NULL) return;
@@ -535,7 +523,7 @@ level0_attribute_command_queue
   if (data == NULL) return;
 
   for (int i = 0; i < data->num; ++i) {
-    level0_command_list_reset_entry(data->list[i], dispatch);
+    level0_command_list_reset_entry(data->list[i]);
   }
 
   level0_command_queue_map_delete(command_queue);
@@ -549,8 +537,7 @@ level0_attribute_command_queue
 ze_result_t
 hpcrun_zeInit
 (
-  ze_init_flag_t flag,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_init_flag_t flag
 )
 {
   PRINT("hpcrun_zeInit: enter\n");
@@ -566,7 +553,7 @@ hpcrun_zeInit
 
   // Entry action
   // Execute the real level0 API
-  ze_result_t ret = f_zeInit(flag, dispatch);
+  ze_result_t ret = f_zeInit(flag);
 
   // resume tracking thread creation
   monitor_enable_new_threads();
@@ -574,16 +561,13 @@ hpcrun_zeInit
   level0_check_result(ret, __LINE__);
 
   // Exit action
-  get_gpu_driver_and_device(dispatch);
-
-  // Save dispatch pointer for potential later use
-  saved_dispatch = dispatch;
+  get_gpu_driver_and_device();
 
   // Initialize PC sampling if it was requested and not yet initialized
   // This handles the case where zeInit is called after level0_init (normal case)
   if (level0_pc_sampling_requested && !level0_pc_sampling_initialized) {
     char error_buffer[256] = {0};  // Initialize to avoid reading garbage
-    level0_pc_result_t result = level0_pc_init(dispatch, error_buffer, sizeof(error_buffer));
+    level0_pc_result_t result = level0_pc_init(error_buffer, sizeof(error_buffer));
     if (result == LEVEL0_PC_SUCCESS) {
       level0_pc_sampling_initialized = true;
       TMSG(LEVEL0, "PC sampling initialized successfully");
@@ -608,9 +592,8 @@ hpcrun_zeCommandListAppendLaunchKernel
   ze_event_handle_t hSignalEvent,                 ///< [in][optional] handle of the event to signal on completion
   uint32_t numWaitEvents,                         ///< [in][optional] number of events to wait on before launching; must be 0
                                                   ///< if `nullptr == phWaitEvents`
-  ze_event_handle_t* phWaitEvents,                ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+  ze_event_handle_t* phWaitEvents                 ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
                                                   ///< on before launching
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
   PRINT("hpcrun_zeCommandListAppendLaunchKernel enter: command list %p\n", hCommandList);
@@ -619,14 +602,14 @@ hpcrun_zeCommandListAppendLaunchKernel
   // We need to create a new event for querying time stamps
   // if the user appends the kernel with an empty event parameter
   ze_event_handle_t new_event_handle = level0_command_list_append_launch_kernel_entry(
-    hKernel, hCommandList, hSignalEvent, dispatch);
+    hKernel, hCommandList, hSignalEvent);
 
   // Execute the real level0 API
   ze_result_t ret = f_zeCommandListAppendLaunchKernel(hCommandList, hKernel, pLaunchFuncArgs,
-    new_event_handle, numWaitEvents, phWaitEvents, dispatch);
+    new_event_handle, numWaitEvents, phWaitEvents);
 
   // Exit action
-  level0_process_immediate_command_list(new_event_handle, hCommandList, dispatch);
+  level0_process_immediate_command_list(new_event_handle, hCommandList);
 
   PRINT("hpcrun_zeCommandListAppendLaunchKernel exit\n");
 
@@ -643,9 +626,8 @@ hpcrun_zeCommandListAppendMemoryCopy
   ze_event_handle_t hSignalEvent,                 ///< [in][optional] handle of the event to signal on completion
   uint32_t numWaitEvents,                         ///< [in][optional] number of events to wait on before launching; must be 0
                                                   ///< if `nullptr == phWaitEvents`
-  ze_event_handle_t* phWaitEvents,                ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+  ze_event_handle_t* phWaitEvents                 ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
                                                   ///< on before launching
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
   PRINT("hpcrun_zeCommandListAppendMemoryCopy enter: command list %p\n", hCommandList);
@@ -655,12 +637,12 @@ hpcrun_zeCommandListAppendMemoryCopy
   // if the user appends the kernel with an empty event parameter
   ze_event_handle_t new_event_handle =
   level0_command_list_append_launch_memcpy_entry(
-      hCommandList, hSignalEvent, size, dstptr, srcptr, dispatch);
+      hCommandList, hSignalEvent, size, dstptr, srcptr);
   // Execute the real level0 API
-  ze_result_t ret = f_zeCommandListAppendMemoryCopy(hCommandList, dstptr, srcptr, size, new_event_handle, numWaitEvents, phWaitEvents, dispatch);
+  ze_result_t ret = f_zeCommandListAppendMemoryCopy(hCommandList, dstptr, srcptr, size, new_event_handle, numWaitEvents, phWaitEvents);
 
   // Exit action
-  level0_process_immediate_command_list(new_event_handle, hCommandList, dispatch);
+  level0_process_immediate_command_list(new_event_handle, hCommandList);
 
   PRINT("hpcrun_zeCommandListAppendMemoryCopy exit\n");
 
@@ -674,15 +656,14 @@ hpcrun_zeCommandListCreate
   ze_context_handle_t hContext,                   ///< [in] handle of the context object
   ze_device_handle_t hDevice,                     ///< [in] handle of the device object
   const ze_command_list_desc_t* desc,             ///< [in] pointer to command list descriptor
-  ze_command_list_handle_t* phCommandList,        ///< [out] pointer to handle of command list object created
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_handle_t* phCommandList         ///< [out] pointer to handle of command list object created
 )
 {
   PRINT("hpcrun_zeCommandListCreate enter\n");
 
   // Entry action
   // Execute the real level0 API
-  ze_result_t ret = f_zeCommandListCreate(hContext, hDevice, desc, phCommandList, dispatch);
+  ze_result_t ret = f_zeCommandListCreate(hContext, hDevice, desc, phCommandList);
 
   // Exit action
   level0_command_list_create_exit(*phCommandList, hContext, hDevice, 0);
@@ -699,8 +680,7 @@ hpcrun_zeCommandListCreateImmediate
   ze_context_handle_t hContext,                   ///< [in] handle of the context object
   ze_device_handle_t hDevice,                     ///< [in] handle of the device object
   const ze_command_queue_desc_t* altdesc,         ///< [in] pointer to command queue descriptor
-  ze_command_list_handle_t* phCommandList,        ///< [out] pointer to handle of command list object created
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_handle_t* phCommandList         ///< [out] pointer to handle of command list object created
 )
 {
   PRINT("hpcrun_zeCommandListCreateImmediate enter\n");
@@ -714,7 +694,7 @@ hpcrun_zeCommandListCreateImmediate
   altdesc_new.mode = ZE_COMMAND_QUEUE_MODE_SYNCHRONOUS;
   altdesc = &altdesc_new;
 
-  ze_result_t ret = f_zeCommandListCreateImmediate(hContext, hDevice, altdesc, phCommandList, dispatch);
+  ze_result_t ret = f_zeCommandListCreateImmediate(hContext, hDevice, altdesc, phCommandList);
 
   // Exit action
   level0_command_list_create_exit(*phCommandList, hContext, hDevice, 1);
@@ -728,16 +708,15 @@ hpcrun_zeCommandListCreateImmediate
 ze_result_t
 hpcrun_zeCommandListDestroy
 (
-  ze_command_list_handle_t hCommandList,          ///< [in][release] handle of command list object to destroy
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_handle_t hCommandList           ///< [in][release] handle of command list object to destroy
 )
 {
   PRINT("hpcrun_zeCommandListDestroy enter: command list %p\n", hCommandList);
 
   // Entry action
-  level0_command_list_destroy_entry(hCommandList, dispatch);
+  level0_command_list_destroy_entry(hCommandList);
   // Execute the real level0 API
-  ze_result_t ret = f_zeCommandListDestroy(hCommandList, dispatch);
+  ze_result_t ret = f_zeCommandListDestroy(hCommandList);
   // Exit action
 
   PRINT("hpcrun_zeCommandListDestroy exit\n");
@@ -749,16 +728,15 @@ hpcrun_zeCommandListDestroy
 ze_result_t
 hpcrun_zeCommandListReset
 (
-  ze_command_list_handle_t hCommandList,          ///< [in] handle of command list object to reset
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_handle_t hCommandList           ///< [in] handle of command list object to reset
 )
 {
   PRINT("hpcrun_zeCommandListReset enter: command list %p\n", hCommandList);
 
   // Entry action
-  level0_command_list_reset_entry(hCommandList, dispatch);
+  level0_command_list_reset_entry(hCommandList);
   // Execute the real level0 API
-  ze_result_t ret = f_zeCommandListReset(hCommandList, dispatch);
+  ze_result_t ret = f_zeCommandListReset(hCommandList);
   // Exit action
 
   PRINT("hpcrun_zeCommandListReset exitp\n");
@@ -774,8 +752,7 @@ hpcrun_zeCommandQueueExecuteCommandLists
   uint32_t numCommandLists,                       ///< [in] number of command lists to execute
   ze_command_list_handle_t* phCommandLists,       ///< [in][range(0, numCommandLists)] list of handles of the command lists
                                                   ///< to execute
-  ze_fence_handle_t hFence,                       ///< [in][optional] handle of the fence to signal on completion
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_fence_handle_t hFence                        ///< [in][optional] handle of the fence to signal on completion
 )
 {
   PRINT("hpcrun_zeCommandQueueExecuteCommandLists enter: command queue %p, fence %p\n",
@@ -786,7 +763,7 @@ hpcrun_zeCommandQueueExecuteCommandLists
   level0_fence_map_insert(hFence, numCommandLists, phCommandLists);
   level0_command_queue_map_insert(hCommandQueue, numCommandLists, phCommandLists);
   // Execute the real level0 API
-  ze_result_t ret = f_zeCommandQueueExecuteCommandLists(hCommandQueue, numCommandLists, phCommandLists, hFence, dispatch);
+  ze_result_t ret = f_zeCommandQueueExecuteCommandLists(hCommandQueue, numCommandLists, phCommandLists, hFence);
   // Exit action
 
   PRINT("hpcrun_zeCommandQueueExecuteCommandLists exit\n");
@@ -806,8 +783,7 @@ hpcrun_zeEventPoolCreate
                                                   ///< have visibility to the event pool.
                                                   ///< if nullptr, then event pool is visible to all devices supported by the
                                                   ///< driver instance.
-  ze_event_pool_handle_t* phEventPool,            ///< [out] pointer handle of event pool object created
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_event_pool_handle_t* phEventPool             ///< [out] pointer handle of event pool object created
 )
 {
   PRINT("hpcrun_zeEventPoolCreate enter\n");
@@ -818,9 +794,9 @@ hpcrun_zeEventPoolCreate
   // Execute the real level0 API
   ze_result_t ret;
   if (desc == NULL) {
-    ret = f_zeEventPoolCreate(hContext, NULL, numDevices, phDevices, phEventPool, dispatch);
+    ret = f_zeEventPoolCreate(hContext, NULL, numDevices, phDevices, phEventPool);
   } else {
-    ret = f_zeEventPoolCreate(hContext, &pool_desc, numDevices, phDevices, phEventPool, dispatch);
+    ret = f_zeEventPoolCreate(hContext, &pool_desc, numDevices, phDevices, phEventPool);
   }
   // Exit action
 
@@ -833,16 +809,15 @@ hpcrun_zeEventPoolCreate
 ze_result_t
 hpcrun_zeEventDestroy
 (
-  ze_event_handle_t hEvent,                       ///< [in][release] handle of event object to destroy
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_event_handle_t hEvent                        ///< [in][release] handle of event object to destroy
 )
 {
   PRINT("hpcrun_zeEventDestroy enter\n");
 
   // Entry action
-  level0_attribute_event(hEvent, dispatch);
+  level0_attribute_event(hEvent);
   // Execute the real level0 API
-  ze_result_t ret = f_zeEventDestroy(hEvent, dispatch);
+  ze_result_t ret = f_zeEventDestroy(hEvent);
   // Exit action
 
   PRINT("hpcrun_zeEventDestroy exit\n");
@@ -854,16 +829,15 @@ hpcrun_zeEventDestroy
 ze_result_t
 hpcrun_zeEventHostReset
 (
-  ze_event_handle_t hEvent,                       ///< [in] handle of the event
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_event_handle_t hEvent                        ///< [in] handle of the event
 )
 {
   PRINT("hpcrun_zeEventHostReset enter\n");
 
   // Entry action
-  level0_attribute_event(hEvent, dispatch);
+  level0_attribute_event(hEvent);
   // Execute the real level0 API
-  ze_result_t ret = f_zeEventHostReset(hEvent, dispatch);
+  ze_result_t ret = f_zeEventHostReset(hEvent);
 
   // Exit action
 
@@ -880,8 +854,7 @@ hpcrun_zeModuleCreate
   ze_device_handle_t hDevice,                  // [in] handle of the device
   const ze_module_desc_t *desc,                // [in] pointer to module descriptor
   ze_module_handle_t *phModule,                // [out] pointer to handle of module object created
-  ze_module_build_log_handle_t *phBuildLog,    // [out][optional] pointer to handle of module’s build log.
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_module_build_log_handle_t *phBuildLog     // [out][optional] pointer to handle of module’s build log.
 )
 {
   char compile_flags[128] = {0};
@@ -895,11 +868,11 @@ hpcrun_zeModuleCreate
     new_desc.pBuildFlags = compile_flags;
   }
 
-  ze_result_t ret = f_zeModuleCreate(hContext, hDevice, &new_desc, phModule, phBuildLog, dispatch);
+  ze_result_t ret = f_zeModuleCreate(hContext, hDevice, &new_desc, phModule, phBuildLog);
   PRINT("hpcrun_zeModuleCreate: module handle %p\n", *phModule);
 
   // Exit action
-  level0_binary_process(*phModule, dispatch);
+  level0_binary_process(*phModule);
 
   return ret;
 }
@@ -907,8 +880,7 @@ hpcrun_zeModuleCreate
 ze_result_t
 hpcrun_zeModuleDestroy
 (
-  ze_module_handle_t hModule,      // [in][release] handle of the module
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_module_handle_t hModule       // [in][release] handle of the module
 )
 {
   // Entry action
@@ -921,7 +893,7 @@ hpcrun_zeModuleDestroy
   sscanf(zebin_id, "%8x", &zebin_id_uint32);
   zebin_id_map_delete(zebin_id_uint32);
 
-  ze_result_t ret = f_zeModuleDestroy(hModule, dispatch);
+  ze_result_t ret = f_zeModuleDestroy(hModule);
 
   return ret;
 }
@@ -931,11 +903,10 @@ hpcrun_zeKernelCreate
 (
   ze_module_handle_t hModule,          // [in] handle of the module
   const ze_kernel_desc_t *desc,        // [in] pointer to kernel descriptor
-  ze_kernel_handle_t *phKernel,        // [out] handle of the Function object
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_kernel_handle_t *phKernel         // [out] handle of the Function object
 )
 {
-  ze_result_t ret = f_zeKernelCreate(hModule, desc, phKernel, dispatch);
+  ze_result_t ret = f_zeKernelCreate(hModule, desc, phKernel);
 
   PRINT("hpcrun_zeKernelCreate: module handle %p, kernel handle %p\n",hModule, *phKernel);
 
@@ -948,14 +919,13 @@ hpcrun_zeKernelCreate
 ze_result_t
 hpcrun_zeKernelDestroy
 (
-  ze_kernel_handle_t hKernel,     // [in][release] handle of the kernel object
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_kernel_handle_t hKernel      // [in][release] handle of the kernel object
 )
 {
   // Entry action - remove kernel-module mapping
   level0_kernel_module_map_delete(hKernel);
 
-  ze_result_t ret = f_zeKernelDestroy(hKernel, dispatch);
+  ze_result_t ret = f_zeKernelDestroy(hKernel);
 
   return ret;
 }
@@ -963,14 +933,13 @@ hpcrun_zeKernelDestroy
 ze_result_t
 hpcrun_zeFenceDestroy
 (
-  ze_fence_handle_t hFence,       // [in][release] handle of fence object to destroy
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_fence_handle_t hFence        // [in][release] handle of fence object to destroy
 )
 {
   PRINT("hpcrun_zeFenceDestroy enter: fence %p\n", hFence);
 
-  level0_attribute_fence(hFence, dispatch);
-  ze_result_t ret = f_zeFenceDestroy(hFence, dispatch);
+  level0_attribute_fence(hFence);
+  ze_result_t ret = f_zeFenceDestroy(hFence);
 
   PRINT("hpcrun_zeFenceDestroy exit\n");
 
@@ -981,14 +950,13 @@ hpcrun_zeFenceDestroy
 ze_result_t
 hpcrun_zeFenceReset
 (
-  ze_fence_handle_t hFence,      //  [in] handle of the fence
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_fence_handle_t hFence       //  [in] handle of the fence
 )
 {
   PRINT("hpcrun_zeFenceReset enter: fence %p\n", hFence);
 
-  level0_attribute_fence(hFence, dispatch);
-  ze_result_t ret = f_zeFenceReset(hFence, dispatch);
+  level0_attribute_fence(hFence);
+  ze_result_t ret = f_zeFenceReset(hFence);
 
   PRINT("hpcrun_zeFenceReset exit\n");
 
@@ -999,14 +967,13 @@ ze_result_t
 hpcrun_zeCommandQueueSynchronize
 (
   ze_command_queue_handle_t hCommandQueue,   // [in] handle of the command queue
-  uint64_t timeout,                          // [in] if non-zero, then indicates the maximum time (in nanoseconds) to yield before returning
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  uint64_t timeout                           // [in] if non-zero, then indicates the maximum time (in nanoseconds) to yield before returning
 )
 {
   PRINT("hpcrun_zeCommandQueueSynchronize enter: command queue %p\n", hCommandQueue);
 
-  ze_result_t ret = f_zeCommandQueueSynchronize(hCommandQueue, timeout, dispatch);
-  level0_attribute_command_queue(hCommandQueue, dispatch);
+  ze_result_t ret = f_zeCommandQueueSynchronize(hCommandQueue, timeout);
+  level0_attribute_command_queue(hCommandQueue);
 
   PRINT("hpcrun_zeCommandQueueSynchronize exit\n");
 
@@ -1036,11 +1003,11 @@ level0_init
     // Set the environment variable for Level Zero metrics if not already set
     setenv("ZET_ENABLE_METRICS", "1", 0);  // 0 means don't overwrite if exists
 
-    // If zeInit was already called (saved_dispatch != NULL), initialize PC sampling now
+    // If zeInit was already called, initialize PC sampling now
     // This handles the case where zeInit is called before level0_init (static constructor case)
-    if (saved_dispatch && !level0_pc_sampling_initialized) {
+    if (!level0_pc_sampling_initialized) {
       char error_buffer[256] = {0};  // Initialize to avoid reading garbage
-      level0_pc_result_t result = level0_pc_init(saved_dispatch, error_buffer, sizeof(error_buffer));
+      level0_pc_result_t result = level0_pc_init(error_buffer, sizeof(error_buffer));
       if (result == LEVEL0_PC_SUCCESS) {
         level0_pc_sampling_initialized = true;
         TMSG(LEVEL0, "PC sampling initialized successfully (deferred)");

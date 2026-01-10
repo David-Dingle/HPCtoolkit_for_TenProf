@@ -64,8 +64,7 @@ level0GetMetricGroup
 (
   ze_device_handle_t device,
   const std::string& metric_group_name,
-  zet_metric_group_handle_t& group,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_group_handle_t& group
 );
 
 uint64_t
@@ -73,8 +72,7 @@ level0MetricStreamerReadData
 (
   zet_metric_streamer_handle_t streamer,
   std::vector<uint8_t>& storage,
-  uint64_t ssize,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  uint64_t ssize
 );
 
 void
@@ -84,8 +82,7 @@ level0MetricGroupCalculateMultipleMetricValuesExp
   int raw_size,
   const std::vector<uint8_t>& raw_metrics,
   std::vector<uint32_t>& samples,
-  std::vector<zet_typed_value_t>& metrics,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::vector<zet_typed_value_t>& metrics
 );
 
 void

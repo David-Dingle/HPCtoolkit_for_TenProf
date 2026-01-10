@@ -24,7 +24,6 @@ uint64_t
 level0_convert_device_time_to_host_time
 (
   ze_device_handle_t hDevice,
-  const struct hpcrun_foil_appdispatch_level0 *dispatch,
   uint64_t device_time
 );
 

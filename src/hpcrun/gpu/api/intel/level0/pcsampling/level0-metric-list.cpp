@@ -44,8 +44,7 @@ getMetricUnits
 static uint32_t
 getMetricCount
 (
-  zet_metric_group_handle_t group,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_group_handle_t group
 )
 {
   if (group == nullptr) {
@@ -56,7 +55,7 @@ getMetricCount
   zet_metric_group_properties_t group_props{};
   group_props.stype = ZET_STRUCTURE_TYPE_METRIC_GROUP_PROPERTIES;
 
-  ze_result_t status = pcsampling::callZetMetricGroupGetProperties(group, &group_props, dispatch);
+  ze_result_t status = f_zetMetricGroupGetProperties(group, &group_props);
   level0_check_result(status, __LINE__);
   return group_props.metricCount;
 }
@@ -65,8 +64,7 @@ static std::vector<zet_metric_handle_t>
 getMetricHandles
 (
   zet_metric_group_handle_t group,
-  uint32_t metric_count,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  uint32_t metric_count
 )
 {
   if (group == nullptr) {
@@ -80,7 +78,7 @@ getMetricHandles
   }
 
   std::vector<zet_metric_handle_t> metric_list(metric_count);
-  ze_result_t status = pcsampling::callZetMetricGet(group, &metric_count, metric_list.data(), dispatch);
+  ze_result_t status = f_zetMetricGet(group, &metric_count, metric_list.data());
   level0_check_result(status, __LINE__);
   // Verify that the retrieved metric count matches the vector size
   if (metric_count != metric_list.size()) {
@@ -95,8 +93,7 @@ getMetricHandles
 static zet_metric_properties_t
 getMetricProperties
 (
-  zet_metric_handle_t metric,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_handle_t metric
 )
 {
   zet_metric_properties_t metric_props{ZET_STRUCTURE_TYPE_METRIC_PROPERTIES};
@@ -106,7 +103,7 @@ getMetricProperties
     return metric_props;
   }
 
-  ze_result_t status = pcsampling::callZetMetricGetProperties(metric, &metric_props, dispatch);
+  ze_result_t status = f_zetMetricGetProperties(metric, &metric_props);
   level0_check_result(status, __LINE__);
   return metric_props;
 }
@@ -169,8 +166,7 @@ void
 level0GetMetricList
 (
   zet_metric_group_handle_t group,
-  std::vector<std::string>& name_list,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::vector<std::string>& name_list
 )
 {
   // Clear the output list before populating it
@@ -182,14 +178,14 @@ level0GetMetricList
   }
 
   // Get the number of metrics in the group
-  uint32_t metric_count = getMetricCount(group, dispatch);
+  uint32_t metric_count = getMetricCount(group);
   if (metric_count == 0) {
     pcsampling::warn("No metrics found in the metric group");
     return;
   }
 
   // Retrieve metric handles
-  std::vector<zet_metric_handle_t> metric_handles = getMetricHandles(group, metric_count, dispatch);
+  std::vector<zet_metric_handle_t> metric_handles = getMetricHandles(group, metric_count);
   if (metric_handles.empty()) {
     pcsampling::warn("Failed to retrieve metric handles");
     return;
@@ -202,7 +198,7 @@ level0GetMetricList
       continue;
     }
 
-    zet_metric_properties_t metric_props = getMetricProperties(metric, dispatch);
+    zet_metric_properties_t metric_props = getMetricProperties(metric);
     std::string name = buildMetricName(metric_props);
     name_list.push_back(std::move(name));
   }

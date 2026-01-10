@@ -41,14 +41,12 @@
 void
 level0GetVersion
 (
-  ze_api_version_t& version,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_api_version_t& version
 );
 
 std::vector<ze_driver_handle_t>
 level0GetDrivers
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 );
 
 bool
@@ -56,8 +54,7 @@ level0CheckDriverVersion
 (
   uint32_t requiredMajor,
   uint32_t requiredMinor,
-  bool printVersion,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  bool printVersion
 );
 
 

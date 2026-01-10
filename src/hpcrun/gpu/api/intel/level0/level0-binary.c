@@ -99,8 +99,7 @@ level0_module_handle_map_insert
 void
 level0_binary_process
 (
-  ze_module_handle_t module,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_module_handle_t module
 )
 {
   size_t debug_zebin_size;
@@ -108,8 +107,7 @@ level0_binary_process
     module,
     ZET_MODULE_DEBUG_INFO_FORMAT_ELF_DWARF,
     &debug_zebin_size,
-    NULL,
-    dispatch
+    NULL
   );
 
   uint8_t* debug_zebin = (uint8_t*) malloc(debug_zebin_size);
@@ -117,8 +115,7 @@ level0_binary_process
     module,
     ZET_MODULE_DEBUG_INFO_FORMAT_ELF_DWARF,
     &debug_zebin_size,
-    debug_zebin,
-    dispatch
+    debug_zebin
   );
 
   uint32_t loadmap_module_id;
@@ -213,8 +210,7 @@ level0_module_handle_map_delete
 ip_normalized_t
 level0_func_ip_resolve
 (
-  ze_kernel_handle_t hKernel,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_kernel_handle_t hKernel
 )
 {
   ze_module_handle_t hModule = level0_kernel_module_map_lookup(hKernel);
@@ -227,7 +223,7 @@ level0_func_ip_resolve
     return ip_normalized_NULL;
   }
 
-  ip_normalized_t ip_norm = zebin_id_transform(hModule, hKernel, 0, dispatch);
+  ip_normalized_t ip_norm = zebin_id_transform(hModule, hKernel, 0);
 
   return ip_norm;
 }

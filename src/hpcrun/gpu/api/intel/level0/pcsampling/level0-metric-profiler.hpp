@@ -12,8 +12,6 @@
 #ifndef LEVEL0_METRIC_PROFILER_H_
 #define LEVEL0_METRIC_PROFILER_H_
 
-struct hpcrun_foil_appdispatch_level0;
-
 //*****************************************************************************
 // system includes
 //*****************************************************************************
@@ -70,7 +68,7 @@ constexpr static uint32_t max_metric_size = 512;
 
 class ZeMetricProfiler {
  public:
-  static ZeMetricProfiler* Create(const struct hpcrun_foil_appdispatch_level0* dispatch);
+  static ZeMetricProfiler* Create();
   static void Destroy(ZeMetricProfiler* profiler);
   ~ZeMetricProfiler();
   ZeMetricProfiler(const ZeMetricProfiler& that) = delete;
@@ -79,16 +77,15 @@ class ZeMetricProfiler {
  static void* ThreadMain(void* arg);
 
  private:
-  ZeMetricProfiler(const struct hpcrun_foil_appdispatch_level0* dispatch);
+  ZeMetricProfiler();
   void StartProfilingMetrics();
   void StopProfilingMetrics();
 
-  static void MetricProfilingThread(ZeMetricProfiler* profiler, ZeDeviceDescriptor *desc, const struct hpcrun_foil_appdispatch_level0* dispatch);
-  static void RunProfilingLoop(ZeDeviceDescriptor* desc, zet_metric_streamer_handle_t& streamer, std::vector<std::string>& metric_list, const struct hpcrun_foil_appdispatch_level0* dispatch);
-  static void CollectAndProcessMetrics(ZeDeviceDescriptor* desc, zet_metric_streamer_handle_t& streamer, std::vector<uint8_t>& raw_metrics, std::vector<std::string>& metric_list, const struct hpcrun_foil_appdispatch_level0* dispatch);
+  static void MetricProfilingThread(ZeMetricProfiler* profiler, ZeDeviceDescriptor *desc);
+  static void RunProfilingLoop(ZeDeviceDescriptor* desc, zet_metric_streamer_handle_t& streamer, std::vector<std::string>& metric_list);
+  static void CollectAndProcessMetrics(ZeDeviceDescriptor* desc, zet_metric_streamer_handle_t& streamer, std::vector<uint8_t>& raw_metrics, std::vector<std::string>& metric_list);
 
  private: // Data
-  const struct hpcrun_foil_appdispatch_level0* dispatch_;
   std::vector<ze_context_handle_t> metric_contexts_;
 };
 

@@ -40,8 +40,6 @@ static ZeMetricProfiler* metric_profiler = nullptr;
 static pthread_once_t level0_pc_init_once = PTHREAD_ONCE_INIT;
 static std::string level0_pc_enabled_str = (std::getenv("ZET_ENABLE_METRICS") ? std::getenv("ZET_ENABLE_METRICS") : "");
 
-// Thread-safe dispatch pointer for initialization
-static const struct hpcrun_foil_appdispatch_level0* saved_dispatch = nullptr;
 static bool level0_pc_init_succeeded = false;
 
 
@@ -61,10 +59,9 @@ isPcSamplingEnabled
 static void
 enableProfiling
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
-  metric_profiler = ZeMetricProfiler::Create(dispatch);
+  metric_profiler = ZeMetricProfiler::Create();
 }
 
 static void
@@ -82,10 +79,9 @@ disableProfiling
 static void
 pcSamplingEnableHelper
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
-  enableProfiling(dispatch);
+  enableProfiling();
 
   // Check if profiler was created successfully
   if (metric_profiler == nullptr) {
@@ -94,7 +90,7 @@ pcSamplingEnableHelper
     return;
   }
 
-  ze_collector = ZeCollector::Create(dispatch);
+  ze_collector = ZeCollector::Create();
   if (ze_collector == nullptr) {
     EEMSG("Level0: Failed to create ZeCollector instance");
     // Disable profiling since we couldn't initialize collector
@@ -138,13 +134,10 @@ pcSamplingEnableHelper
 void
 level0PCSamplingInit
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
   if (isPcSamplingEnabled()) {
-    // Save the dispatch pointer in a static variable for use in the lambda
-    saved_dispatch = dispatch;
-    pthread_once(&level0_pc_init_once, []() { pcSamplingEnableHelper(saved_dispatch); });
+    pthread_once(&level0_pc_init_once, []() { pcSamplingEnableHelper(); });
   } else {
     TMSG(LEVEL0, "PC sampling is not enabled in the current configuration");
   }
@@ -180,7 +173,6 @@ level0PCSamplingFini
 
     // Reset initialization state
     level0_pc_init_succeeded = false;
-    saved_dispatch = nullptr;
 
     // Reset initialization flag to allow re-initialization if needed
     pthread_once_t once_init = PTHREAD_ONCE_INIT;

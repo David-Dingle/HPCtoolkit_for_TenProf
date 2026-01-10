@@ -24,13 +24,12 @@
 static uint32_t
 getNumberOfMetricGroups
 (
-  ze_device_handle_t device,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_device_handle_t device
 )
 {
   // Retrieve the number of metric groups available for the given device
   uint32_t num_groups = 0;
-  ze_result_t status = pcsampling::callZetMetricGroupGet(device, &num_groups, nullptr, dispatch);
+  ze_result_t status = f_zetMetricGroupGet(device, &num_groups, nullptr);
   level0_check_result(status, __LINE__);
   return num_groups;
 }
@@ -39,13 +38,12 @@ static std::vector<zet_metric_group_handle_t>
 getMetricGroups
 (
   ze_device_handle_t device,
-  uint32_t num_groups,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  uint32_t num_groups
 )
 {
   // Retrieve all metric group handles for the given device
   std::vector<zet_metric_group_handle_t> groups(num_groups, nullptr);
-  ze_result_t status = pcsampling::callZetMetricGroupGet(device, &num_groups, groups.data(), dispatch);
+  ze_result_t status = f_zetMetricGroupGet(device, &num_groups, groups.data());
   level0_check_result(status, __LINE__);
   return groups;
 }
@@ -53,14 +51,13 @@ getMetricGroups
 static zet_metric_group_properties_t
 getMetricGroupProperties
 (
-  zet_metric_group_handle_t group,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_group_handle_t group
 )
 {
   // Retrieve the properties of a metric group
   zet_metric_group_properties_t group_props{};
   group_props.stype = ZET_STRUCTURE_TYPE_METRIC_GROUP_PROPERTIES;
-  ze_result_t status = pcsampling::callZetMetricGroupGetProperties(group, &group_props, dispatch);
+  ze_result_t status = f_zetMetricGroupGetProperties(group, &group_props);
   level0_check_result(status, __LINE__);
   return group_props;
 }
@@ -80,13 +77,12 @@ static zet_metric_group_handle_t
 findMatchingMetricGroup
 (
   const std::vector<zet_metric_group_handle_t>& groups,
-  const std::string& metric_group_name,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  const std::string& metric_group_name
 )
 {
   // Find the metric group handle that matches the specified name and properties
   for (auto& current_group : groups) {
-    zet_metric_group_properties_t group_props = getMetricGroupProperties(current_group, dispatch);
+    zet_metric_group_properties_t group_props = getMetricGroupProperties(current_group);
     if (isMatchingMetricGroup(group_props, metric_group_name)) {
       return current_group;
     }
@@ -169,8 +165,7 @@ calculateMetricValues
   int raw_size,
   const std::vector<uint8_t>& raw_metrics,
   std::vector<uint32_t>& samples,
-  std::vector<zet_typed_value_t>& metrics,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::vector<zet_typed_value_t>& metrics
 )
 {
   uint32_t num_samples = 0;
@@ -188,10 +183,10 @@ calculateMetricValues
   //   samples[0] contains data from tile 0, samples[1] from tile 1, etc.
 
   // First call: get the number of samples and metrics.
-  ze_result_t status = pcsampling::callZetMetricGroupCalculateMultipleMetricValuesExp(
+  ze_result_t status = f_zetMetricGroupCalculateMultipleMetricValuesExp(
     metric_group, ZET_METRIC_GROUP_CALCULATION_TYPE_METRIC_VALUES,
     raw_size, raw_metrics.data(), &num_samples, &num_metrics,
-    nullptr, nullptr, dispatch);
+    nullptr, nullptr);
 
   if (status != ZE_RESULT_SUCCESS) {
     return false;
@@ -206,10 +201,10 @@ calculateMetricValues
   metrics.resize(num_metrics);
 
   // Second call: retrieve the calculated metric values.
-  status = pcsampling::callZetMetricGroupCalculateMultipleMetricValuesExp(
+  status = f_zetMetricGroupCalculateMultipleMetricValuesExp(
     metric_group, ZET_METRIC_GROUP_CALCULATION_TYPE_METRIC_VALUES,
     raw_size, raw_metrics.data(), &num_samples, &num_metrics,
-    samples.data(), metrics.data(), dispatch);
+    samples.data(), metrics.data());
 
   if (status != ZE_RESULT_SUCCESS && status != ZE_RESULT_WARNING_DROPPED_DATA) {
     return false;
@@ -243,20 +238,19 @@ level0GetMetricGroup
 (
   ze_device_handle_t device,
   const std::string& metric_group_name,
-  zet_metric_group_handle_t& group,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_group_handle_t& group
 )
 {
   // Retrieve a matching metric group handle based on the metric group name
-  uint32_t num_groups = getNumberOfMetricGroups(device, dispatch);
+  uint32_t num_groups = getNumberOfMetricGroups(device);
   if (num_groups == 0) {
     pcsampling::warn("No metric groups found");
     group = nullptr;
     return;
   }
 
-  std::vector<zet_metric_group_handle_t> groups = getMetricGroups(device, num_groups, dispatch);
-  group = findMatchingMetricGroup(groups, metric_group_name, dispatch);
+  std::vector<zet_metric_group_handle_t> groups = getMetricGroups(device, num_groups);
+  group = findMatchingMetricGroup(groups, metric_group_name);
   if (group == nullptr) {
     pcsampling::error("Invalid metric group %s", metric_group_name.c_str());
     // Leave group as nullptr to indicate failure
@@ -269,14 +263,13 @@ level0MetricStreamerReadData
 (
   zet_metric_streamer_handle_t streamer,
   std::vector<uint8_t>& storage,
-  uint64_t max_size,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  uint64_t max_size
 )
 {
   // Read metric streamer data while ensuring the data does not exceed a maximum size
   uint64_t actual_data_size = 0;
   // First call: determine the available data size
-  ze_result_t status = pcsampling::callZetMetricStreamerReadData(streamer, UINT32_MAX, &actual_data_size, nullptr, dispatch);
+  ze_result_t status = f_zetMetricStreamerReadData(streamer, UINT32_MAX, &actual_data_size, nullptr);
   level0_check_result(status, __LINE__);
   if (actual_data_size == 0) {
     // No data available yet, which is valid
@@ -290,7 +283,7 @@ level0MetricStreamerReadData
   }
 
   // Second call: read the data into the storage buffer
-  status = pcsampling::callZetMetricStreamerReadData(streamer, UINT32_MAX, &actual_data_size, storage.data(), dispatch);
+  status = f_zetMetricStreamerReadData(streamer, UINT32_MAX, &actual_data_size, storage.data());
   level0_check_result(status, __LINE__);
   return actual_data_size;
 }
@@ -302,12 +295,11 @@ level0MetricGroupCalculateMultipleMetricValuesExp
   int raw_size,
   const std::vector<uint8_t>& raw_metrics,
   std::vector<uint32_t>& samples,
-  std::vector<zet_typed_value_t>& metrics,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::vector<zet_typed_value_t>& metrics
 )
 {
   // Calculate multiple metric values from raw metric data
-  bool success = calculateMetricValues(metric_group, raw_size, raw_metrics, samples, metrics, dispatch);
+  bool success = calculateMetricValues(metric_group, raw_size, raw_metrics, samples, metrics);
   if (!success) {
     pcsampling::warn("Unable to calculate metrics");
     samples.clear();

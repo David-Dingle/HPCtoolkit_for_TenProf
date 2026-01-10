@@ -31,8 +31,7 @@ static zel_tracer_handle_t tracer_ = nullptr;
 static void
 configureTracerCallbacks
 (
-  zel_tracer_handle_t tracer,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zel_tracer_handle_t tracer
 )
 {
   // Initialize the prologue and epilogue callback structures with zero
@@ -50,15 +49,15 @@ configureTracerCallbacks
   epilogue.CommandList.pfnCreateImmediateCb = zeCommandListCreateImmediateOnExit;
 
   // Set the prologue callbacks
-  ze_result_t status = pcsampling::callZelTracerSetPrologues(tracer, &prologue, dispatch);
+  ze_result_t status = f_zelTracerSetPrologues(tracer, &prologue);
   level0_check_result(status, __LINE__);
 
   // Set the epilogue callbacks
-  status = pcsampling::callZelTracerSetEpilogues(tracer, &epilogue, dispatch);
+  status = f_zelTracerSetEpilogues(tracer, &epilogue);
   level0_check_result(status, __LINE__);
 
   // Enable the tracer
-  status = pcsampling::callZelTracerSetEnabled(tracer, true, dispatch);
+  status = f_zelTracerSetEnabled(tracer, true);
   level0_check_result(status, __LINE__);
 }
 
@@ -70,8 +69,7 @@ configureTracerCallbacks
 bool
 level0CreateTracer
 (
-  ZeCollector* collector,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ZeCollector* collector
 )
 {
   // Configure the tracer descriptor.
@@ -84,20 +82,19 @@ level0CreateTracer
   };
 
   // Create the tracer
-  ze_result_t status = pcsampling::callZelTracerCreate(&tracer_desc, &tracer_, dispatch);
+  ze_result_t status = f_zelTracerCreate(&tracer_desc, &tracer_);
   if (status != ZE_RESULT_SUCCESS) {
     pcsampling::warn("Unable to create Level Zero tracer");
     return false;
   }
 
-  configureTracerCallbacks(tracer_, dispatch);
+  configureTracerCallbacks(tracer_);
   return true;
 }
 
 void
 level0DestroyTracer
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
   if (tracer_ == nullptr) {
@@ -106,11 +103,11 @@ level0DestroyTracer
 
   try {
     // Disable the tracer
-    ze_result_t status = pcsampling::callZelTracerSetEnabled(tracer_, false, dispatch);
+    ze_result_t status = f_zelTracerSetEnabled(tracer_, false);
     level0_check_result(status, __LINE__);
 
     // Destroy the tracer
-    status = pcsampling::callZelTracerDestroy(tracer_, dispatch);
+    status = f_zelTracerDestroy(tracer_);
     if (status != ZE_RESULT_SUCCESS) {
       pcsampling::warn("Failed to destroy Level Zero tracer: %s", ze_result_to_string(status));
     } else {

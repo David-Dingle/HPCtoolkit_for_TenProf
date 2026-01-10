@@ -58,30 +58,26 @@ struct ZeModule {
 std::string
 level0GetKernelName
 (
-  ze_kernel_handle_t kernel,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_kernel_handle_t kernel
 );
 
 uint64_t
 level0GetFunctionPointer
 (
   ze_module_handle_t module,
-  const std::string& kernel_name,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  const std::string& kernel_name
 );
 
 std::vector<uint8_t>
 level0GetModuleDebugInfo
 (
-  ze_module_handle_t module,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_module_handle_t module
 );
 
 std::vector<std::string>
 level0GetModuleKernelNames
 (
-  ze_module_handle_t module,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_module_handle_t module
 );
 
 

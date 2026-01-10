@@ -397,7 +397,6 @@ int main(int argc, char* argv[]) {
 #endif
       } else if (ev == "gpu=level0") {
 #ifdef USE_LEVEL0
-        preload_list.emplace_back(HPCRUN_PRELOAD_LEVEL0_SO);
 #else
         std::cerr << "hpcrun: HPCToolkit was not compiled with Level0 support enabled" << diemsg;
         return 1;
@@ -418,7 +417,6 @@ int main(int argc, char* argv[]) {
 #ifdef USE_GTPIN
         env["ZET_ENABLE_PROGRAM_INSTRUMENTATION"] = "1";
         env["ZE_ENABLE_TRACING_LAYER"] = "1";
-        preload_list.emplace_back(HPCRUN_PRELOAD_LEVEL0_SO);
         env["HPCRUN_AUDIT_FAKE_AUDITOR"] = "1";
         namespace_default = NsDefault::single_if_auditing;
 #else

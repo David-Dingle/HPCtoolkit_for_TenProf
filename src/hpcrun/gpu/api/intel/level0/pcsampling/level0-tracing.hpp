@@ -41,14 +41,12 @@ class ZeCollector;
 bool
 level0CreateTracer
 (
-  ZeCollector* collector,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ZeCollector* collector
 );
 
 void
 level0DestroyTracer
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 );
 
 

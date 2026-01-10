@@ -84,6 +84,7 @@ struct hpcrun_foil_appdispatch_level0 {
                                              zet_metric_group_properties_t*);
   ze_result_t (*zeContextCreate)(ze_driver_handle_t, const ze_context_desc_t*,
                                  ze_context_handle_t*);
+  ze_result_t (*zeContextDestroy)(ze_context_handle_t);
   ze_result_t (*zeDeviceGetSubDevices)(ze_device_handle_t, uint32_t*,
                                        ze_device_handle_t*);
   ze_result_t (*zeDeviceGetRootDevice)(ze_device_handle_t, ze_device_handle_t*);
@@ -118,59 +119,6 @@ struct hpcrun_foil_appdispatch_level0 {
   ze_result_t (*zelTracerSetEnabled)(zel_tracer_handle_t, ze_bool_t);
   ze_result_t (*zelTracerCreate)(const zel_tracer_desc_t*, zel_tracer_handle_t*);
   ze_result_t (*zelTracerDestroy)(zel_tracer_handle_t);
-};
-
-struct hpcrun_foil_hookdispatch_level0 {
-  ze_result_t (*zeInit)(ze_init_flag_t, const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeCommandListAppendLaunchKernel)(
-      ze_command_list_handle_t, ze_kernel_handle_t, const ze_group_count_t*,
-      ze_event_handle_t, uint32_t, ze_event_handle_t*,
-      const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeCommandListAppendMemoryCopy)(
-      ze_command_list_handle_t, void*, const void*, size_t, ze_event_handle_t, uint32_t,
-      ze_event_handle_t*, const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeCommandListCreate)(ze_context_handle_t, ze_device_handle_t,
-                                     const ze_command_list_desc_t*,
-                                     ze_command_list_handle_t*,
-                                     const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeCommandListCreateImmediate)(
-      ze_context_handle_t, ze_device_handle_t, const ze_command_queue_desc_t*,
-      ze_command_list_handle_t*, const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeCommandListDestroy)(ze_command_list_handle_t,
-                                      const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeCommandListReset)(ze_command_list_handle_t,
-                                    const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeCommandQueueExecuteCommandLists)(
-      ze_command_queue_handle_t, uint32_t, ze_command_list_handle_t*, ze_fence_handle_t,
-      const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeEventPoolCreate)(ze_context_handle_t, const ze_event_pool_desc_t*,
-                                   uint32_t, ze_device_handle_t*,
-                                   ze_event_pool_handle_t*,
-                                   const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeEventDestroy)(ze_event_handle_t,
-                                const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeEventHostReset)(ze_event_handle_t,
-                                  const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeModuleCreate)(ze_context_handle_t, ze_device_handle_t,
-                                const ze_module_desc_t*, ze_module_handle_t*,
-                                ze_module_build_log_handle_t*,
-                                const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeModuleDestroy)(ze_module_handle_t,
-                                 const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeKernelCreate)(ze_module_handle_t, const ze_kernel_desc_t*,
-                                ze_kernel_handle_t*,
-                                const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeKernelDestroy)(ze_kernel_handle_t,
-                                 const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeFenceDestroy)(ze_fence_handle_t,
-                                const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeFenceReset)(ze_fence_handle_t,
-                              const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeCommandQueueSynchronize)(ze_command_queue_handle_t, uint64_t,
-                                           const struct hpcrun_foil_appdispatch_level0*);
-  ze_result_t (*zeDeviceGetGlobalTimestamps)(
-      ze_device_handle_t hDevice, uint64_t* hostTimestamp, uint64_t* deviceTimestamp,
-      const struct hpcrun_foil_appdispatch_level0*);
 };
 
 #endif // HPCRUN_FOIL_LEVEL0_PRIVATE_H

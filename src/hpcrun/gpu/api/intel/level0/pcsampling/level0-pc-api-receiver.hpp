@@ -26,6 +26,7 @@
 //*****************************************************************************
 
 #include "../level0-pc-hpcrun-api.h"
+#include "../../../../../foil/level0.h"
 #include "../../../../../../common/lean/mcs-lock.h"
 
 
@@ -133,117 +134,38 @@ void mcsUnlock(mcs_lock_t* lock, mcs_node_t* node);
 // Level Zero function wrappers
 //-----------------------------------------------------------------------------
 
-ze_result_t callZeDriverGet(uint32_t* pCount, ze_driver_handle_t* phDrivers,
-                           const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZeDriverGetApiVersion(ze_driver_handle_t hDriver, ze_api_version_t* version,
-                                     const struct hpcrun_foil_appdispatch_level0* dispatch);
+ze_result_t callZeDriverGet(uint32_t* pCount, ze_driver_handle_t* phDrivers);
+ze_result_t callZeDriverGetApiVersion(ze_driver_handle_t hDriver, ze_api_version_t* version);
 ze_result_t callZeContextCreate(ze_driver_handle_t hDriver, const ze_context_desc_t* desc,
-                                ze_context_handle_t* phContext,
-                                const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZeContextDestroy(ze_context_handle_t hContext,
-                                 const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                ze_context_handle_t* phContext);
+ze_result_t callZeContextDestroy(ze_context_handle_t hContext);
 ze_result_t callZeDeviceGet(ze_driver_handle_t hDriver, uint32_t* pCount,
-                           ze_device_handle_t* phDevices,
-                           const struct hpcrun_foil_appdispatch_level0* dispatch);
+                           ze_device_handle_t* phDevices);
 ze_result_t callZeDeviceGetSubDevices(ze_device_handle_t hDevice, uint32_t* pCount,
-                                     ze_device_handle_t* phSubdevices,
-                                     const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                     ze_device_handle_t* phSubdevices);
 ze_result_t callZeDeviceGetProperties(ze_device_handle_t hDevice,
-                                     ze_device_properties_t* pDeviceProperties,
-                                     const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                     ze_device_properties_t* pDeviceProperties);
 ze_result_t callZeDeviceGetRootDevice(ze_device_handle_t hDevice,
-                                     ze_device_handle_t* phRootDevice,
-                                     const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                     ze_device_handle_t* phRootDevice);
 ze_result_t callZeDriverGetExtensionFunctionAddress(ze_driver_handle_t hDriver, const char* name,
-                                                   void** ppFunctionAddress,
-                                                   const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                                   void** ppFunctionAddress);
 ze_result_t callZeEventCreate(ze_event_pool_handle_t hEventPool, const ze_event_desc_t* desc,
-                             ze_event_handle_t* phEvent,
-                             const struct hpcrun_foil_appdispatch_level0* dispatch);
+                             ze_event_handle_t* phEvent);
 ze_result_t callZeEventPoolCreate(ze_context_handle_t hContext, const ze_event_pool_desc_t* desc,
                                  uint32_t numDevices, ze_device_handle_t* phDevices,
-                                 ze_event_pool_handle_t* phEventPool,
-                                 const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZeEventQueryStatus(ze_event_handle_t hEvent,
-                                  const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                 ze_event_pool_handle_t* phEventPool);
+ze_result_t callZeEventQueryStatus(ze_event_handle_t hEvent);
 ze_result_t callZeEventQueryKernelTimestamp(ze_event_handle_t hEvent,
-                                           ze_kernel_timestamp_result_t* dstptr,
-                                           const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZeKernelGetName(ze_kernel_handle_t hKernel, size_t* pSize, char* pName,
-                               const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                           ze_kernel_timestamp_result_t* dstptr);
+ze_result_t callZeKernelGetName(ze_kernel_handle_t hKernel, size_t* pSize, char* pName);
 ze_result_t callZeKernelGetProperties(ze_kernel_handle_t hKernel,
-                                     ze_kernel_properties_t* pKernelProperties,
-                                     const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                     ze_kernel_properties_t* pKernelProperties);
 ze_result_t callZeModuleGetFunctionPointer(ze_module_handle_t hModule, const char* pFunctionName,
-                                          void** pfnFunction,
-                                          const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                          void** pfnFunction);
 ze_result_t callZeModuleGetKernelNames(ze_module_handle_t hModule, uint32_t* pCount,
-                                      const char** pNames,
-                                      const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                      const char** pNames);
 ze_result_t callZeCommandListGetDeviceHandle(ze_command_list_handle_t hCommandList,
-                                            ze_device_handle_t* phDevice,
-                                            const struct hpcrun_foil_appdispatch_level0* dispatch);
-
-//-----------------------------------------------------------------------------
-// Level Zero Tools API wrappers
-//-----------------------------------------------------------------------------
-
-ze_result_t callZetContextActivateMetricGroups(zet_context_handle_t hContext, ze_device_handle_t hDevice,
-                                              uint32_t count, zet_metric_group_handle_t* phMetricGroups,
-                                              const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZetMetricGet(zet_metric_group_handle_t hMetricGroup, uint32_t* pCount,
-                            zet_metric_handle_t* phMetrics,
-                            const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZetMetricGroupGet(ze_device_handle_t hDevice, uint32_t* pCount,
-                                 zet_metric_group_handle_t* phMetricGroups,
-                                 const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZetMetricGetProperties(zet_metric_handle_t hMetric,
-                                      zet_metric_properties_t* pProperties,
-                                      const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZetMetricGroupGetProperties(zet_metric_group_handle_t hMetricGroup,
-                                           zet_metric_group_properties_t* pProperties,
-                                           const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZetMetricGroupCalculateMultipleMetricValuesExp(
-                                      zet_metric_group_handle_t hMetricGroup,
-                                      zet_metric_group_calculation_type_t type, size_t rawDataSize,
-                                      const uint8_t* pRawData, uint32_t* pSetCount,
-                                      uint32_t* pTotalMetricValueCount,
-                                      uint32_t* pMetricCounts,
-                                      zet_typed_value_t* pMetricValues,
-                                      const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZetModuleGetDebugInfo(ze_module_handle_t hModule, zet_module_debug_info_format_t format,
-                                     size_t* pSize, uint8_t* pDebugInfo,
-                                     const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZetMetricStreamerOpen(ze_context_handle_t hContext, ze_device_handle_t hDevice,
-                                     zet_metric_group_handle_t hMetricGroup, const zet_metric_streamer_desc_t* desc,
-                                     ze_event_handle_t hNotificationEvent,
-                                     zet_metric_streamer_handle_t* phMetricStreamer,
-                                     const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZetMetricStreamerClose(zet_metric_streamer_handle_t hMetricStreamer,
-                                      const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZetMetricStreamerReadData(zet_metric_streamer_handle_t hMetricStreamer, uint32_t maxReportCount,
-                                         size_t* pRawDataSize, uint8_t* pRawData,
-                                         const struct hpcrun_foil_appdispatch_level0* dispatch);
-
-// Additional Level Zero Core API wrappers
-ze_result_t callZeEventPoolCreate(ze_context_handle_t hContext, const ze_event_pool_desc_t* desc,
-                                 uint32_t numDevices, ze_device_handle_t* phDevices,
-                                 ze_event_pool_handle_t* phEventPool,
-                                 const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZeEventCreate(ze_event_pool_handle_t hEventPool, const ze_event_desc_t* desc,
-                             ze_event_handle_t* phEvent,
-                             const struct hpcrun_foil_appdispatch_level0* dispatch);
-// Level Zero Loader API wrappers
-ze_result_t callZelTracerCreate(const zel_tracer_desc_t* desc, zel_tracer_handle_t* phTracer,
-                               const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZelTracerDestroy(zel_tracer_handle_t hTracer,
-                                const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZelTracerSetPrologues(zel_tracer_handle_t hTracer, zel_core_callbacks_t* pCoreCbs,
-                                     const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZelTracerSetEpilogues(zel_tracer_handle_t hTracer, zel_core_callbacks_t* pCoreCbs,
-                                     const struct hpcrun_foil_appdispatch_level0* dispatch);
-ze_result_t callZelTracerSetEnabled(zel_tracer_handle_t hTracer, ze_bool_t enable,
-                                   const struct hpcrun_foil_appdispatch_level0* dispatch);
+                                            ze_device_handle_t* phDevice);
 
 //-----------------------------------------------------------------------------
 // Zebin ID map wrappers

@@ -74,20 +74,19 @@ messages_error_wrapper(const char* fmt, ...)
 
 static ze_result_t
 zeDriverGetExtensionFunctionAddress_wrapper(ze_driver_handle_t hDriver, const char* name,
-                                            void** ppFunctionAddress,
-                                            const struct hpcrun_foil_appdispatch_level0* dispatch)
+                                            void** ppFunctionAddress)
 {
-    return f_zeDriverGetExtensionFunctionAddress(hDriver, name, ppFunctionAddress, dispatch);
+    return f_zeDriverGetExtensionFunctionAddress(hDriver, name, ppFunctionAddress);
 }
 
 // Function pointers to PC sampling library
 static uint32_t (*level0_pc_get_api_version_fn)(void);
 static const level0_pc_capabilities_t* (*level0_pc_get_capabilities_fn)(void);
 static void (*level0_pc_hpcrun_api_set_fn)(level0_pc_hpcrun_api_t*);
-static level0_pc_result_t (*level0_pc_init_fn)(const struct hpcrun_foil_appdispatch_level0*, char*, size_t);
+static level0_pc_result_t (*level0_pc_init_fn)(char*, size_t);
 static level0_pc_result_t (*level0_pc_shutdown_fn)(void);
 static bool (*level0_pc_enabled_fn)(void);
-static void* (*level0_pc_profiler_create_fn)(const struct hpcrun_foil_appdispatch_level0*, level0_pc_result_t*);
+static void* (*level0_pc_profiler_create_fn)(level0_pc_result_t*);
 static void (*level0_pc_profiler_destroy_fn)(void*);
 static void (*level0_pc_update_correlation_id_fn)(uint64_t, gpu_activity_channel_t*, void*);
 
@@ -402,46 +401,7 @@ static level0_pc_hpcrun_api_t level0_pc_hpcrun_api = {
     .zebin_id_map_lookup = zebin_id_map_lookup,
     .zebin_id_map_entry_hpctoolkit_id_get = zebin_id_map_entry_hpctoolkit_id_get,
     .level0FillKernelSizeMap = level0_fill_kernel_size_map_wrapper,  // Wrapper to access opaque pointer fields
-    .kernel_size_lookup = NULL,
-
-    // Level Zero functions - pass through to the real implementations
-    // Core API functions
-    .f_zeDriverGet = f_zeDriverGet,
-    .f_zeDriverGetApiVersion = f_zeDriverGetApiVersion,
-    .f_zeContextCreate = f_zeContextCreate,
-    .f_zeDeviceGet = f_zeDeviceGet,
-    .f_zeDeviceGetSubDevices = f_zeDeviceGetSubDevices,
-    .f_zeDeviceGetProperties = f_zeDeviceGetProperties,
-    .f_zeDeviceGetRootDevice = f_zeDeviceGetRootDevice,
-    .f_zeEventCreate = f_zeEventCreate,
-    .f_zeEventPoolCreate = f_zeEventPoolCreate,
-    .f_zeEventQueryStatus = f_zeEventQueryStatus,
-    .f_zeEventQueryKernelTimestamp = f_zeEventQueryKernelTimestamp,
-    .f_zeKernelGetName = f_zeKernelGetName,
-    .f_zeKernelGetProperties = f_zeKernelGetProperties,
-    .f_zeModuleGetFunctionPointer = f_zeModuleGetFunctionPointer,
-    .f_zeModuleGetKernelNames = f_zeModuleGetKernelNames,
-    .f_zeCommandListGetDeviceHandle = f_zeCommandListGetDeviceHandle,
-    .f_zeDriverGetExtensionFunctionAddress = zeDriverGetExtensionFunctionAddress_wrapper,
-
-    // Tools API functions
-    .f_zetContextActivateMetricGroups = f_zetContextActivateMetricGroups,
-    .f_zetMetricGet = f_zetMetricGet,
-    .f_zetMetricGetProperties = f_zetMetricGetProperties,
-    .f_zetMetricGroupCalculateMultipleMetricValuesExp = f_zetMetricGroupCalculateMultipleMetricValuesExp,
-    .f_zetMetricGroupGet = f_zetMetricGroupGet,
-    .f_zetMetricGroupGetProperties = f_zetMetricGroupGetProperties,
-    .f_zetMetricStreamerClose = f_zetMetricStreamerClose,
-    .f_zetMetricStreamerOpen = f_zetMetricStreamerOpen,
-    .f_zetMetricStreamerReadData = f_zetMetricStreamerReadData,
-    .f_zetModuleGetDebugInfo = f_zetModuleGetDebugInfo,
-
-    // Level Zero Loader API functions (zel_*)
-    .f_zelTracerCreate = f_zelTracerCreate,
-    .f_zelTracerDestroy = f_zelTracerDestroy,
-    .f_zelTracerSetPrologues = f_zelTracerSetPrologues,
-    .f_zelTracerSetEpilogues = f_zelTracerSetEpilogues,
-    .f_zelTracerSetEnabled = f_zelTracerSetEnabled
+    .kernel_size_lookup = NULL
 };
 
 
@@ -545,7 +505,7 @@ init(void)
 //******************************************************************************
 
 level0_pc_result_t
-level0_pc_init(const struct hpcrun_foil_appdispatch_level0* dispatch, char* error_buffer, size_t error_buffer_size)
+level0_pc_init(char* error_buffer, size_t error_buffer_size)
 {
     pthread_once(&once_control, init);
 
@@ -554,7 +514,7 @@ level0_pc_init(const struct hpcrun_foil_appdispatch_level0* dispatch, char* erro
     }
 
     if (level0_pc_init_fn) {
-        level0_pc_result_t result = level0_pc_init_fn(dispatch, error_buffer, error_buffer_size);
+        level0_pc_result_t result = level0_pc_init_fn(error_buffer, error_buffer_size);
         if (result != LEVEL0_PC_SUCCESS && error_buffer && error_buffer_size > 0) {
             EEMSG("PC sampling initialization failed: %s", error_buffer);
         }
@@ -611,7 +571,7 @@ level0_pc_enabled(void)
 
 
 void*
-level0_pc_profiler_create(const struct hpcrun_foil_appdispatch_level0* dispatch, level0_pc_result_t* result)
+level0_pc_profiler_create(level0_pc_result_t* result)
 {
     pthread_once(&once_control, init);
 
@@ -621,7 +581,7 @@ level0_pc_profiler_create(const struct hpcrun_foil_appdispatch_level0* dispatch,
     }
 
     if (level0_pc_profiler_create_fn) {
-        return level0_pc_profiler_create_fn(dispatch, result);
+        return level0_pc_profiler_create_fn(result);
     }
 
     if (result) *result = LEVEL0_PC_ERROR_INIT_FAILED;

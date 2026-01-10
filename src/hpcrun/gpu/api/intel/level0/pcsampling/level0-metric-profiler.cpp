@@ -47,7 +47,6 @@ namespace {
 struct MetricProfilingThreadArgs {
   ZeMetricProfiler* profiler;
   ZeDeviceDescriptor* descriptor;
-  const struct hpcrun_foil_appdispatch_level0* dispatch;
 };
 
 static void
@@ -78,7 +77,6 @@ static bool
 WaitForNextInterval
 (
   ZeDeviceDescriptor* desc,
-  const struct hpcrun_foil_appdispatch_level0* dispatch,
   ze_result_t& status
 )
 {
@@ -89,7 +87,7 @@ WaitForNextInterval
   }
 
   while (true) {
-    status = pcsampling::callZeEventQueryStatus(desc->running_kernel_end_, dispatch);
+    status = f_zeEventQueryStatus(desc->running_kernel_end_);
     if (status == ZE_RESULT_SUCCESS) return true;
     if (desc->profiler_IsDisabled()) return false;
     std::this_thread::yield();
@@ -103,22 +101,21 @@ ProcessMetricData
   zet_metric_streamer_handle_t& streamer,
   std::vector<uint8_t>& raw_metrics,
   const std::vector<std::string>& metric_list,
-  const std::map<uint64_t, KernelProperties>& kprops,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  const std::map<uint64_t, KernelProperties>& kprops
 )
 {
   // Define the buffer size
   uint64_t ssize = MAX_METRIC_BUFFER + 512;
 
   // Read raw metric data from the streamer
-  uint64_t raw_size = level0MetricStreamerReadData(streamer, raw_metrics, ssize, dispatch);
+  uint64_t raw_size = level0MetricStreamerReadData(streamer, raw_metrics, ssize);
   if (raw_size == 0) return false;
 
   // Calculate metric values from the raw data
   std::vector<uint32_t> samples;
   std::vector<zet_typed_value_t> metrics;
   level0MetricGroupCalculateMultipleMetricValuesExp(desc->metric_group_, raw_size, raw_metrics,
-                                                  samples, metrics, dispatch);
+                                                  samples, metrics);
   if (samples.empty() || metrics.empty()) {
     pcsampling::warn("No metric samples decoded for device %d; raw buffer size=%" PRIu64,
                      desc->device_id_, raw_size);
@@ -134,7 +131,7 @@ ProcessMetricData
   // then send these activities to the consumer
   std::deque<gpu_activity_t*> activities;
   level0GenerateActivities(kprops, eustalls, desc->correlation_id_, desc->running_kernel_,
-                         activities, dispatch);
+                         activities);
   level0SendActivities(activities);
 
   // Clean up the dynamically allocated activity objects
@@ -155,9 +152,8 @@ ZeMetricProfiler::ThreadMain
   MetricProfilingThreadArgs* args = static_cast<MetricProfilingThreadArgs*>(arg);
   ZeMetricProfiler* profiler = args->profiler;
   ZeDeviceDescriptor* desc = args->descriptor;
-  const struct hpcrun_foil_appdispatch_level0* dispatch = args->dispatch;
   pcsampling::freeMemory(args);
-  MetricProfilingThread(profiler, desc, dispatch);
+  MetricProfilingThread(profiler, desc);
   return nullptr;
 }
 
@@ -165,8 +161,7 @@ void
 ZeMetricProfiler::MetricProfilingThread
 (
   ZeMetricProfiler* profiler,
-  ZeDeviceDescriptor* desc,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ZeDeviceDescriptor* desc
 )
 {
   ze_context_handle_t context = desc->context_;
@@ -174,7 +169,7 @@ ZeMetricProfiler::MetricProfilingThread
   zet_metric_group_handle_t group = desc->metric_group_;
   zet_metric_streamer_handle_t streamer = nullptr;
 
-  level0InitializeMetricStreamer(context, device, group, streamer, dispatch);
+  level0InitializeMetricStreamer(context, device, group, streamer);
   if (streamer == nullptr) {
     // Initialization failed, set error state
     desc->profiler_UpdateState(PROFILER_ERROR);
@@ -183,18 +178,18 @@ ZeMetricProfiler::MetricProfilingThread
 
   // Get the list of metrics
   std::vector<std::string> metric_list;
-  level0GetMetricList(group, metric_list, dispatch);
+  level0GetMetricList(group, metric_list);
   if (!level0IsValidMetricList(metric_list)) {
     // Set error state before returning
     desc->profiler_UpdateState(PROFILER_ERROR);
     // Clean up streamer before returning
-    level0CleanupMetricStreamer(context, device, group, streamer, dispatch);
+    level0CleanupMetricStreamer(context, device, group, streamer);
     return;
   }
 
-  RunProfilingLoop(desc, streamer, metric_list, dispatch);
+  RunProfilingLoop(desc, streamer, metric_list);
 
-  level0CleanupMetricStreamer(context, device, group, streamer, dispatch);
+  level0CleanupMetricStreamer(context, device, group, streamer);
 
   // Ensure we're in a terminal state when thread exits
   // If still UNKNOWN, set to DISABLED (thread exited without setting a state)
@@ -208,8 +203,7 @@ ZeMetricProfiler::RunProfilingLoop
 (
   ZeDeviceDescriptor* desc,
   zet_metric_streamer_handle_t& streamer,
-  std::vector<std::string>& metric_list,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::vector<std::string>& metric_list
 )
 {
   std::vector<uint8_t> raw_metrics(MAX_METRIC_BUFFER + 512);
@@ -233,16 +227,16 @@ ZeMetricProfiler::RunProfilingLoop
     pcsampling::receiveCorrelationChannel(channel_idx, level0UpdateCorrelationId, desc);
 
     // Wait for the next sampling interval; continuously collect metrics until the event is signaled
-    if (!WaitForNextInterval(desc, dispatch, status)) return; // Rename to WaitForKernelEnd
+    if (!WaitForNextInterval(desc, status)) return; // Rename to WaitForKernelEnd
 
     while (status != ZE_RESULT_SUCCESS) {
-      CollectAndProcessMetrics(desc, streamer, raw_metrics, metric_list, dispatch);
+      CollectAndProcessMetrics(desc, streamer, raw_metrics, metric_list);
       if (desc->profiler_IsDisabled()) return;
-      if (!WaitForNextInterval(desc, dispatch, status)) return;
+      if (!WaitForNextInterval(desc, status)) return;
     }
 
     // Final sampling after the kernel has finished running
-    CollectAndProcessMetrics(desc, streamer, raw_metrics, metric_list, dispatch);
+    CollectAndProcessMetrics(desc, streamer, raw_metrics, metric_list);
 
     FinalizeKernelProcessing(desc);
   }
@@ -254,8 +248,7 @@ ZeMetricProfiler::CollectAndProcessMetrics
   ZeDeviceDescriptor* desc,
   zet_metric_streamer_handle_t& streamer,
   std::vector<uint8_t>& raw_metrics,
-  std::vector<std::string>& metric_list,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::vector<std::string>& metric_list
 )
 {
   // Read kernel properties from memory cache
@@ -271,7 +264,7 @@ ZeMetricProfiler::CollectAndProcessMetrics
   // This ensures we drain all available data from the streamer buffer
   while (desc->profiler_IsActive()) {
     // FIXME(Yuning): To check the status of the streamer whether it is empty.
-    if (!ProcessMetricData(desc, streamer, raw_metrics, metric_list, kprops, dispatch))
+    if (!ProcessMetricData(desc, streamer, raw_metrics, metric_list, kprops))
       break;  // No more data available
   }
 }
@@ -284,7 +277,6 @@ ZeMetricProfiler::CollectAndProcessMetrics
 ZeMetricProfiler*
 ZeMetricProfiler::Create
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
   void* raw = pcsampling::allocMemory(sizeof(ZeMetricProfiler));
@@ -296,7 +288,7 @@ ZeMetricProfiler::Create
   ZeMetricProfiler* profiler = static_cast<ZeMetricProfiler*>(raw);
 
   try {
-    new (profiler) ZeMetricProfiler(dispatch);
+    new (profiler) ZeMetricProfiler();
     profiler->StartProfilingMetrics();
     return profiler;
   } catch (const std::exception& e) {
@@ -309,11 +301,9 @@ ZeMetricProfiler::Create
 
 ZeMetricProfiler::ZeMetricProfiler
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
-  : dispatch_(dispatch)
 {
-  level0EnumerateDevices(device_descriptors_, metric_contexts_, dispatch_);
+  level0EnumerateDevices(device_descriptors_, metric_contexts_);
 }
 
 ZeMetricProfiler::~ZeMetricProfiler()
@@ -352,7 +342,6 @@ ZeMetricProfiler::StartProfilingMetrics
 
     args->profiler = this;
     args->descriptor = it->second;
-    args->dispatch = dispatch_;
 
     pcsampling::disableNewThreads();
     int thread_id = pcsampling::createProfilingThread(ZeMetricProfiler::ThreadMain, args, "pcsampling");
@@ -405,7 +394,7 @@ ZeMetricProfiler::StopProfilingMetrics
 
   for (auto& context : metric_contexts_) {
     if (context != nullptr) {
-      ze_result_t status = pcsampling::callZeContextDestroy(context, dispatch_);
+      ze_result_t status = f_zeContextDestroy(context);
       if (status != ZE_RESULT_SUCCESS) {
         pcsampling::warn("Failed to destroy Level Zero context: %d", int(status));
       }

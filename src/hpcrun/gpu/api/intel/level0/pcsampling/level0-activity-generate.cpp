@@ -163,8 +163,7 @@ level0GenerateActivities
   std::map<uint64_t, EuStalls>& eustalls,
   uint64_t& correlation_id,
   ze_kernel_handle_t running_kernel,
-  std::deque<gpu_activity_t*>& activities,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::deque<gpu_activity_t*>& activities
 )
 {
   if (running_kernel == nullptr) {
@@ -178,7 +177,7 @@ level0GenerateActivities
   activities.clear();
 
   // Extract the running kernel name and strip quotes once
-  std::string running_kernel_name = level0GetKernelName(running_kernel, dispatch);
+  std::string running_kernel_name = level0GetKernelName(running_kernel);
   std::string stripped_kernel_name = stripEdgeQuotes(running_kernel_name);
 
   // Generate kernel correlation IDs using stripped kernel names
