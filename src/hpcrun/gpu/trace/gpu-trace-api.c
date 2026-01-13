@@ -42,6 +42,8 @@
 #include "../../write_data.h"
 #include "../../memory/hpcrun-malloc.h"
 
+#include "../../../common/lean/hpcrun-fmt.h"
+
 #include "../common/gpu-monitoring.h"
 #include "gpu-trace-api.h"
 #include "gpu-trace-item.h"
@@ -181,6 +183,10 @@ gpu_trace_stream_acquire
 
   td->core_profile_trace_data.trace_expected_disorder = 30;
 
+  // Mark this trace as using pair format for GPU activities
+  HPCTRACE_HDR_FLAGS_SET_BIT(td->core_profile_trace_data.trace_flags, 
+                             HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS, true);
+
   return td;
 }
 
@@ -253,7 +259,8 @@ gpu_trace_channel_release
 
 static void
 consume_trace_item(gpu_trace_item_t *trace_item, thread_data_t *thread_data, void *arg) {
-  cct_node_t *no_activity = arg;
+  // arg is no longer used (was no_activity node)
+  (void)arg;
   cct_node_t *call_path = trace_item->call_path_leaf;
   uint64_t start_time = trace_item->start;
   uint64_t end_time = trace_item->end;
@@ -287,13 +294,15 @@ consume_trace_item(gpu_trace_item_t *trace_item, thread_data_t *thread_data, voi
   }
 
   if (append) {
-    gpu_trace_stream_append(thread_data, leaf, start);
+    // Write a SINGLE pair record instead of two separate records
+    hpcrun_trace_append_pair(&thread_data->core_profile_trace_data,
+                            leaf,
+                            0,  // metric_id
+                            thread_data->prev_dLCA,
+                            start,  // start time
+                            end);   // end time
 
-    // note: adding 1 to end makes sense. however, with AMD OMPT, this
-    // causes adjacent events to share a timestamp. so, don't add 1.
-    gpu_trace_stream_append(thread_data, no_activity, end);
-
-    PRINT("%p Append trace activity [%lu, %lu)\n", thread_data, start, end);
+    PRINT("%p Append trace activity PAIR [%lu, %lu)\n", thread_data, start, end);
   }
 }
 
@@ -307,9 +316,10 @@ consume_trace_channel
 {
   thread_data_t *thread_data = gpu_trace_channel_get_thread_data(channel);
   hpcrun_set_thread_data(thread_data);
-  cct_node_t *no_activity = gpu_trace_cct_no_activity(thread_data);
+  // no_activity node no longer needed for pair format
+  // cct_node_t *no_activity = gpu_trace_cct_no_activity(thread_data);
 
-  gpu_trace_channel_receive_all(channel, consume_trace_item, no_activity);
+  gpu_trace_channel_receive_all(channel, consume_trace_item, NULL);
 }
 
 

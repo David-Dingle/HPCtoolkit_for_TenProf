@@ -33,6 +33,9 @@ void hpcrun_trace_close(core_profile_trace_data_t * cptd);
 
 void hpcrun_trace_append_stream(core_profile_trace_data_t *cptd, cct_node_t *node, unsigned int metric_id, uint32_t dLCA, uint64_t nanotime);
 
+// Append a trace record with both start and end timestamps (pair format for GPU traces)
+void hpcrun_trace_append_pair(core_profile_trace_data_t *cptd, cct_node_t *node, unsigned int metric_id, uint32_t dLCA, uint64_t start_nanotime, uint64_t end_nanotime);
+
 int hpcrun_trace_isactive();
 
 // When a sample source finds that a metric suitable for tracing

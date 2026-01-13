@@ -14,9 +14,11 @@
 #include "../util/ref_wrappers.hpp"
 
 #include <memory>
+#include <cstdint>
 
-// Forward declaration of a structure.
+// Forward declaration of structures.
 extern "C" typedef struct hpcrun_sparse_file hpcrun_sparse_file_t;
+extern "C" typedef std::uint64_t hpctrace_hdr_flags_t;
 
 namespace hpctoolkit::sources {
 
@@ -55,6 +57,7 @@ private:
   bool setupTrace(unsigned int) noexcept;
   PerThreadTemporary* thread;
   bool callTrace;
+  hpctrace_hdr_flags_t trace_flags;
 
   // The actual file. Details for reading handled in prof-lean.
   hpcrun_sparse_file_t* file;
