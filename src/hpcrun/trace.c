@@ -138,6 +138,8 @@ hpcrun_trace_open(core_profile_trace_data_t * cptd, hpcrun_trace_type_t type)
       break;
     case HPCRUN_CALL_TRACE:
       HPCTRACE_HDR_FLAGS_SET_BIT(flags, HPCTRACE_HDR_FLAGS_CALL_TRACE_BIT_POS, 1);
+      // GPU traces use CALL_TRACE type and pair format
+      HPCTRACE_HDR_FLAGS_SET_BIT(flags, HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS, 1);
       break;
     case HPCRUN_NO_TRACE:
     default:

@@ -183,10 +183,6 @@ gpu_trace_stream_acquire
 
   td->core_profile_trace_data.trace_expected_disorder = 30;
 
-  // Mark this trace as using pair format for GPU activities
-  HPCTRACE_HDR_FLAGS_SET_BIT(td->core_profile_trace_data.trace_flags, 
-                             HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS, true);
-
   return td;
 }
 

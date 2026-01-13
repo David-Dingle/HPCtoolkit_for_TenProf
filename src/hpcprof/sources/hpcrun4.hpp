@@ -13,8 +13,8 @@
 #include "../util/locked_unordered.hpp"
 #include "../util/ref_wrappers.hpp"
 
-#include <memory>
 #include <cstdint>
+#include <memory>
 
 // Forward declaration of structures.
 extern "C" typedef struct hpcrun_sparse_file hpcrun_sparse_file_t;

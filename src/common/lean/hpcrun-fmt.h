@@ -837,20 +837,20 @@ typedef struct hpctrace_fmt_datum_pair_t {
 
 int
 hpctrace_fmt_datum_pair_fread(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
-                               FILE* fs);
+                              FILE* fs);
 
 int
 hpctrace_fmt_datum_pair_outbuf(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
-                                hpcio_outbuf_t* outbuf);
+                               hpcio_outbuf_t* outbuf);
 
 // N.B.: not async safe
 int
 hpctrace_fmt_datum_pair_fwrite(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
-                                FILE* outfs);
+                               FILE* outfs);
 
 int
 hpctrace_fmt_datum_pair_fprint(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
-                                FILE* fs);
+                               FILE* fs);
 
 
 //***************************************************************************

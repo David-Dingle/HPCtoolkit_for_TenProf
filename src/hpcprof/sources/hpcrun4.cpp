@@ -42,7 +42,7 @@ template <class F> scope_exit<std::decay_t<F>> make_scope_exit(F&& f) {
 Hpcrun4::Hpcrun4(const stdshim::filesystem::path& fn,
                  const stdshim::filesystem::path& meas)
     : ProfileSource(), fileValid(true), attrsValid(true), tattrsValid(true),
-      thread(nullptr), callTrace(false), trace_flags(0), path(fn), 
+      thread(nullptr), callTrace(false), trace_flags(0), path(fn),
       measDirPath(fs::weakly_canonical(meas)), tracepath(fn) {
   tracepath.replace_extension(".hpctrace");
   // Try to open up the file. Errors handled inside somewhere.
@@ -183,38 +183,38 @@ bool Hpcrun4::setupTrace(unsigned int traceDisorder) noexcept {
     std::fclose(file);
     return false;
   }
-  
+
   // Store trace flags for use during reading
   trace_flags = thdr.flags;
-  
+
   callTrace =
       HPCTRACE_HDR_FLAGS_GET_BIT(thdr.flags, HPCTRACE_HDR_FLAGS_CALL_TRACE_BIT_POS);
-  
-  bool isPairFormat = 
+
+  bool isPairFormat =
       HPCTRACE_HDR_FLAGS_GET_BIT(thdr.flags, HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS);
-  
+
   // The file is now placed right at the start of the data.
   trace_off = std::ftell(file);
 
   // Count the number of timepoints in the file, and save it for later.
   std::fseek(file, 0, SEEK_END);
   auto trace_end = std::ftell(file);
-  
+
   // Calculate record size based on format
   // Pair format: 8 (start) + 8 (end) + 4 (cpId) = 20 bytes
   // Single format: 8 (time) + 4 (cpId) = 12 bytes
   size_t record_size = isPairFormat ? 20 : 12;
-  
+
   if ((trace_end - trace_off) % record_size != 0) {
     std::fclose(file);
     return false;
   }
-  
+
   // For pair format, each record generates 2 timepoints (start and end)
   // For single format, each record is 1 timepoint
   size_t num_records = (trace_end - trace_off) / record_size;
   size_t num_timepoints = isPairFormat ? (num_records * 2) : num_records;
-  
+
   tattrs.ctxTimepointStats(num_timepoints, traceDisorder);
 
   std::fclose(file);
@@ -660,11 +660,11 @@ bool Hpcrun4::realread(const DataClass& needed) try {
 
     std::FILE* f = std::fopen(tracepath.c_str(), "rb");
     std::fseek(f, trace_off, SEEK_SET);
-    
+
     // Check if this trace uses pair format
-    bool isPairFormat = HPCTRACE_HDR_FLAGS_GET_BIT(trace_flags, 
-                                                    HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS);
-    
+    bool isPairFormat =
+        HPCTRACE_HDR_FLAGS_GET_BIT(trace_flags, HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS);
+
     if (isPairFormat) {
       // Read pair format traces (GPU traces)
       Context& global = sink.global();
@@ -682,23 +682,21 @@ bool Hpcrun4::realread(const DataClass& needed) try {
         if (it != nodes.end()) {
           if (auto* p_x = std::get_if<singleCtx_t>(&it->second)) {
             // Emit start timepoint with the actual GPU activity context
-            auto status = sink.timepoint(
-                *thread, callTrace ? p_x->rel : p_x->full,
-                std::chrono::nanoseconds(tpoint.start_time));
-            
+            auto status = sink.timepoint(*thread, callTrace ? p_x->rel : p_x->full,
+                                         std::chrono::nanoseconds(tpoint.start_time));
+
             if (status == ProfilePipeline::Source::TimepointStatus::rewindStart) {
               // Put the cursor back at the beginning
               std::fseek(f, trace_off, SEEK_SET);
               continue;
             }
-            
+
             // Emit end timepoint with global (no-activity) context
             // This matches the behavior of the old two-record format where
             // the end was marked with a no_activity node
-            status = sink.timepoint(
-                *thread, global,
-                std::chrono::nanoseconds(tpoint.end_time));
-            
+            status = sink.timepoint(*thread, global,
+                                    std::chrono::nanoseconds(tpoint.end_time));
+
             if (status == ProfilePipeline::Source::TimepointStatus::rewindStart) {
               // Put the cursor back at the beginning
               std::fseek(f, trace_off, SEEK_SET);
