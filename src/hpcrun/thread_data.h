@@ -250,8 +250,6 @@ typedef struct thread_data_t {
   // attributed to main thread (thread 0) and not background threads.
   bool application_thread_0;
 
-  uint64_t gpu_trace_prev_time;
-
   uint64_t ga_idleness_count;
 
 } thread_data_t;

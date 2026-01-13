@@ -221,26 +221,7 @@ gpu_trace_stream_append
                            td->prev_dLCA, time);
 }
 
-static uint64_t
-gpu_trace_start_adjust
-(
- thread_data_t* td,
- uint64_t start,
- uint64_t end
-)
-{
-  uint64_t last_end = td->gpu_trace_prev_time;
 
-  if(start < last_end) {
-    // If we have a hardware measurement error (Power9),
-    // set the offset as the end of the last activity
-    start = last_end + 1;
-  }
-
-  td->gpu_trace_prev_time = end;
-
-  return start;
-}
 
 
 static cct_node_t *
@@ -283,8 +264,6 @@ consume_trace_item(gpu_trace_item_t *trace_item, thread_data_t *thread_data, voi
   uint64_t end   = end_time;
 
   stream_start_set(start_time);
-
-  start = gpu_trace_start_adjust(thread_data, start, end);
 
   uint32_t period = gpu_monitoring_trace_sampling_period_get();
 
