@@ -183,13 +183,13 @@ meta: !meta.db/v4
       flags: !meta.db/v4/Function.Flags []
   context: !meta.db/v4/ContextTree
     entry_points:
-    - !meta.db/v4/EntryPoint  # main thread (= main_thread)  #18
-      ctx_id: 18
+    - !meta.db/v4/EntryPoint  # main thread (= main_thread)  #16
+      ctx_id: 16
       entry_point: !meta.db/v4/EntryPoint.EntryPoint main_thread
       pretty_name: main thread
       children:
-      - !meta.db/v4/Context  # -call> [function] main  #4
-        ctx_id: 4
+      - !meta.db/v4/Context  # -call> [function] main  #6
+        ctx_id: 6
         flags: !meta.db/v4/Context.Flags [has_function]
         relation: !meta.db/v4/Context.Relation call
         lexical_type: !meta.db/v4/Context.LexicalType function
@@ -200,8 +200,8 @@ meta: !meta.db/v4
         module:
         offset:
         children:
-        - !meta.db/v4/Context  # -lexical> [line] /small.c:15  #7 ^M[0]
-          ctx_id: 7
+        - !meta.db/v4/Context  # -lexical> [line] /small.c:15  #15 ^M[0]
+          ctx_id: 15
           flags: !meta.db/v4/Context.Flags [has_srcloc]
           relation: !meta.db/v4/Context.Relation lexical
           lexical_type: !meta.db/v4/Context.LexicalType line
@@ -212,8 +212,8 @@ meta: !meta.db/v4
           module:
           offset:
           children:
-          - !meta.db/v4/Context  # -call> [function] caller  #10
-            ctx_id: 10
+          - !meta.db/v4/Context  # -call> [function] caller  #11
+            ctx_id: 11
             flags: !meta.db/v4/Context.Flags [has_function]
             relation: !meta.db/v4/Context.Relation call
             lexical_type: !meta.db/v4/Context.LexicalType function
@@ -224,8 +224,8 @@ meta: !meta.db/v4
             module:
             offset:
             children:
-            - !meta.db/v4/Context  # -lexical> [line] /small.c:11  #20 ^M[0]
-              ctx_id: 20
+            - !meta.db/v4/Context  # -lexical> [line] /small.c:11  #12 ^M[0]
+              ctx_id: 12
               flags: !meta.db/v4/Context.Flags [has_srcloc]
               relation: !meta.db/v4/Context.Relation lexical
               lexical_type: !meta.db/v4/Context.LexicalType line
@@ -236,8 +236,8 @@ meta: !meta.db/v4
               module:
               offset:
               children:
-              - !meta.db/v4/Context  # -call> [function] spinsleep  #23
-                ctx_id: 23
+              - !meta.db/v4/Context  # -call> [function] spinsleep  #5
+                ctx_id: 5
                 flags: !meta.db/v4/Context.Flags [has_function]
                 relation: !meta.db/v4/Context.Relation call
                 lexical_type: !meta.db/v4/Context.LexicalType function
@@ -248,8 +248,8 @@ meta: !meta.db/v4
                 module:
                 offset:
                 children:
-                - !meta.db/v4/Context  # -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #22 ^M[0]
-                  ctx_id: 22
+                - !meta.db/v4/Context  # -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #7 ^M[0]
+                  ctx_id: 7
                   flags: !meta.db/v4/Context.Flags [has_point, has_srcloc]
                   relation: !meta.db/v4/Context.Relation lexical
                   lexical_type: !meta.db/v4/Context.LexicalType loop
@@ -260,8 +260,8 @@ meta: !meta.db/v4
                   module: *id005
                   offset: 4457
                   children:
-                  - !meta.db/v4/Context  # -lexical> [line] /small.c:8  #3 ^M[0]
-                    ctx_id: 3
+                  - !meta.db/v4/Context  # -lexical> [line] /small.c:8  #2 ^M[0]
+                    ctx_id: 2
                     flags: !meta.db/v4/Context.Flags [has_srcloc]
                     relation: !meta.db/v4/Context.Relation lexical
                     lexical_type: !meta.db/v4/Context.LexicalType line
@@ -272,8 +272,8 @@ meta: !meta.db/v4
                     module:
                     offset:
                     children: []
-        - !meta.db/v4/Context # -lexical> [line] /small.c:14  #8 ^M[0]
-          ctx_id: 8
+        - !meta.db/v4/Context # -lexical> [line] /small.c:14  #10 ^M[0]
+          ctx_id: 10
           flags: !meta.db/v4/Context.Flags [has_srcloc]
           relation: !meta.db/v4/Context.Relation lexical
           lexical_type: !meta.db/v4/Context.LexicalType line
@@ -284,8 +284,8 @@ meta: !meta.db/v4
           module:
           offset:
           children:
-          - !meta.db/v4/Context  # -call> [function] spinsleep  #13
-            ctx_id: 13
+          - !meta.db/v4/Context  # -call> [function] spinsleep  #4
+            ctx_id: 4
             flags: !meta.db/v4/Context.Flags [has_function]
             relation: !meta.db/v4/Context.Relation call
             lexical_type: !meta.db/v4/Context.LexicalType function
@@ -296,8 +296,8 @@ meta: !meta.db/v4
             module:
             offset:
             children:
-            - !meta.db/v4/Context  # -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #6 ^M[0]
-              ctx_id: 6
+            - !meta.db/v4/Context  # -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #9 ^M[0]
+              ctx_id: 9
               flags: !meta.db/v4/Context.Flags [has_point, has_srcloc]
               relation: !meta.db/v4/Context.Relation lexical
               lexical_type: !meta.db/v4/Context.LexicalType loop
@@ -308,19 +308,7 @@ meta: !meta.db/v4
               module: *id005
               offset: 4457
               children:
-              - !meta.db/v4/Context  # -lexical> [line] /small.c:7  #2 ^M[0]
-                ctx_id: 2
-                flags: !meta.db/v4/Context.Flags [has_srcloc]
-                relation: !meta.db/v4/Context.Relation lexical
-                lexical_type: !meta.db/v4/Context.LexicalType line
-                propagation: 1
-                function:
-                file: *id006
-                line: 7
-                module:
-                offset:
-                children: []
-              - !meta.db/v4/Context # -lexical> [line] /small.c:8  #1 ^M[0]
+              - !meta.db/v4/Context  # -lexical> [line] /small.c:8  #1 ^M[0]
                 ctx_id: 1
                 flags: !meta.db/v4/Context.Flags [has_srcloc]
                 relation: !meta.db/v4/Context.Relation lexical
@@ -341,323 +329,265 @@ profile: !profile.db/v4
       values:
         0:  # for <root>
           3: 1.0  # for sum / '1' / execution  #3
-          7: 1.211497 # for sum / '$$' / execution  #7
-          11: 1.467724981009 # for sum / '($$^2)' / execution  #11
-          15: 1.211497 # for min / '$$' / execution  #15
-          19: 1.211497 # for max / '$$' / execution  #19
+          7: 1.2110569999999998 # for sum / '$$' / execution  #7
+          11: 1.4666590572489995 # for sum / '($$^2)' / execution  #11
+          15: 1.2110569999999998 # for min / '$$' / execution  #15
+          19: 1.2110569999999998 # for max / '$$' / execution  #19
         1: # for -lexical> [line] /small.c:8  #1 ^M[0]
           1: 1.0  # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          5: 0.403717 # for sum / '$$' / function  #5
-          6: 0.403717 # for sum / '$$' / lex_aware  #6
-          7: 0.403717 # for sum / '$$' / execution  #7
-          9: 0.162987416089 # for sum / '($$^2)' / function  #9
-          10: 0.162987416089 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.162987416089 # for sum / '($$^2)' / execution  #11
-          13: 0.403717 # for min / '$$' / function  #13
-          14: 0.403717 # for min / '$$' / lex_aware  #14
-          15: 0.403717 # for min / '$$' / execution  #15
-          17: 0.403717 # for max / '$$' / function  #17
-          18: 0.403717 # for max / '$$' / lex_aware  #18
-          19: 0.403717 # for max / '$$' / execution  #19
-        2: # for -lexical> [line] /small.c:7  #2 ^M[0]
+          5: 0.605212 # for sum / '$$' / function  #5
+          6: 0.605212 # for sum / '$$' / lex_aware  #6
+          7: 0.605212 # for sum / '$$' / execution  #7
+          9: 0.366281564944 # for sum / '($$^2)' / function  #9
+          10: 0.366281564944 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.366281564944 # for sum / '($$^2)' / execution  #11
+          13: 0.605212 # for min / '$$' / function  #13
+          14: 0.605212 # for min / '$$' / lex_aware  #14
+          15: 0.605212 # for min / '$$' / execution  #15
+          17: 0.605212 # for max / '$$' / function  #17
+          18: 0.605212 # for max / '$$' / lex_aware  #18
+          19: 0.605212 # for max / '$$' / execution  #19
+        2: # for -lexical> [line] /small.c:8  #2 ^M[0]
           1: 1.0  # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          5: 0.201888 # for sum / '$$' / function  #5
-          6: 0.201888 # for sum / '$$' / lex_aware  #6
-          7: 0.201888 # for sum / '$$' / execution  #7
-          9: 0.04075876454400001 # for sum / '($$^2)' / function  #9
-          10: 0.04075876454400001 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.04075876454400001 # for sum / '($$^2)' / execution  #11
-          13: 0.201888 # for min / '$$' / function  #13
-          14: 0.201888 # for min / '$$' / lex_aware  #14
-          15: 0.201888 # for min / '$$' / execution  #15
-          17: 0.201888 # for max / '$$' / function  #17
-          18: 0.201888 # for max / '$$' / lex_aware  #18
-          19: 0.201888 # for max / '$$' / execution  #19
-        3: # for -lexical> [line] /small.c:8  #3 ^M[0]
-          1: 1.0  # for sum / '1' / function  #1
-          2: 1.0 # for sum / '1' / lex_aware  #2
-          3: 1.0 # for sum / '1' / execution  #3
-          5: 0.605892 # for sum / '$$' / function  #5
-          6: 0.605892 # for sum / '$$' / lex_aware  #6
-          7: 0.605892 # for sum / '$$' / execution  #7
-          9: 0.367105115664 # for sum / '($$^2)' / function  #9
-          10: 0.367105115664 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          13: 0.605892 # for min / '$$' / function  #13
-          14: 0.605892 # for min / '$$' / lex_aware  #14
-          15: 0.605892 # for min / '$$' / execution  #15
-          17: 0.605892 # for max / '$$' / function  #17
-          18: 0.605892 # for max / '$$' / lex_aware  #18
-          19: 0.605892 # for max / '$$' / execution  #19
-        4: # for -call> [function] main  #4
+          5: 0.605845 # for sum / '$$' / function  #5
+          6: 0.605845 # for sum / '$$' / lex_aware  #6
+          7: 0.605845 # for sum / '$$' / execution  #7
+          9: 0.36704816402499996 # for sum / '($$^2)' / function  #9
+          10: 0.36704816402499996 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          13: 0.605845 # for min / '$$' / function  #13
+          14: 0.605845 # for min / '$$' / lex_aware  #14
+          15: 0.605845 # for min / '$$' / execution  #15
+          17: 0.605845 # for max / '$$' / function  #17
+          18: 0.605845 # for max / '$$' / lex_aware  #18
+          19: 0.605845 # for max / '$$' / execution  #19
+        3:
           3: 1.0  # for sum / '1' / execution  #3
-          7: 1.211497 # for sum / '$$' / execution  #7
-          11: 1.467724981009 # for sum / '($$^2)' / execution  #11
-          15: 1.211497 # for min / '$$' / execution  #15
-          19: 1.211497 # for max / '$$' / execution  #19
-        5:
+          7: 0.605845 # for sum / '$$' / execution  #7
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          15: 0.605845 # for min / '$$' / execution  #15
+          19: 0.605845 # for max / '$$' / execution  #19
+        4: # for -call> [function] spinsleep  #4
+          1: 1.0  # for sum / '1' / function  #1
+          2: 1.0 # for sum / '1' / lex_aware  #2
+          3: 1.0 # for sum / '1' / execution  #3
+          5: 0.605212 # for sum / '$$' / function  #5
+          6: 0.605212 # for sum / '$$' / lex_aware  #6
+          7: 0.605212 # for sum / '$$' / execution  #7
+          9: 0.366281564944 # for sum / '($$^2)' / function  #9
+          10: 0.366281564944 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.366281564944 # for sum / '($$^2)' / execution  #11
+          13: 0.605212 # for min / '$$' / function  #13
+          14: 0.605212 # for min / '$$' / lex_aware  #14
+          15: 0.605212 # for min / '$$' / execution  #15
+          17: 0.605212 # for max / '$$' / function  #17
+          18: 0.605212 # for max / '$$' / lex_aware  #18
+          19: 0.605212 # for max / '$$' / execution  #19
+        5: # for -call> [function] spinsleep  #5
+          1: 1.0  # for sum / '1' / function  #1
+          2: 1.0 # for sum / '1' / lex_aware  #2
+          3: 1.0 # for sum / '1' / execution  #3
+          5: 0.605845 # for sum / '$$' / function  #5
+          6: 0.605845 # for sum / '$$' / lex_aware  #6
+          7: 0.605845 # for sum / '$$' / execution  #7
+          9: 0.36704816402499996 # for sum / '($$^2)' / function  #9
+          10: 0.36704816402499996 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          13: 0.605845 # for min / '$$' / function  #13
+          14: 0.605845 # for min / '$$' / lex_aware  #14
+          15: 0.605845 # for min / '$$' / execution  #15
+          17: 0.605845 # for max / '$$' / function  #17
+          18: 0.605845 # for max / '$$' / lex_aware  #18
+          19: 0.605845 # for max / '$$' / execution  #19
+        6: # for -call> [function] main  #6
+          3: 1.0  # for sum / '1' / execution  #3
+          7: 1.2110569999999998 # for sum / '$$' / execution  #7
+          11: 1.4666590572489995 # for sum / '($$^2)' / execution  #11
+          15: 1.2110569999999998 # for min / '$$' / execution  #15
+          19: 1.2110569999999998 # for max / '$$' / execution  #19
+        7: # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #7 ^M[0]
+          1: 1.0  # for sum / '1' / function  #1
+          2: 1.0 # for sum / '1' / lex_aware  #2
+          3: 1.0 # for sum / '1' / execution  #3
+          5: 0.605845 # for sum / '$$' / function  #5
+          6: 0.605845 # for sum / '$$' / lex_aware  #6
+          7: 0.605845 # for sum / '$$' / execution  #7
+          9: 0.36704816402499996 # for sum / '($$^2)' / function  #9
+          10: 0.36704816402499996 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          13: 0.605845 # for min / '$$' / function  #13
+          14: 0.605845 # for min / '$$' / lex_aware  #14
+          15: 0.605845 # for min / '$$' / execution  #15
+          17: 0.605845 # for max / '$$' / function  #17
+          18: 0.605845 # for max / '$$' / lex_aware  #18
+          19: 0.605845 # for max / '$$' / execution  #19
+        8:
           0: 1.0  # for sum / '1' / point  #0
           1: 1.0 # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          4: 0.10099 # for sum / '$$' / point  #4
-          5: 0.10099 # for sum / '$$' / function  #5
-          6: 0.10099 # for sum / '$$' / lex_aware  #6
-          7: 0.10099 # for sum / '$$' / execution  #7
-          8: 0.0101989801 # for sum / '($$^2)' / point  #8
-          9: 0.0101989801 # for sum / '($$^2)' / function  #9
-          10: 0.0101989801 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.0101989801 # for sum / '($$^2)' / execution  #11
-          12: 0.10099 # for min / '$$' / point  #12
-          13: 0.10099 # for min / '$$' / function  #13
-          14: 0.10099 # for min / '$$' / lex_aware  #14
-          15: 0.10099 # for min / '$$' / execution  #15
-          16: 0.10099 # for max / '$$' / point  #16
-          17: 0.10099 # for max / '$$' / function  #17
-          18: 0.10099 # for max / '$$' / lex_aware  #18
-          19: 0.10099 # for max / '$$' / execution  #19
-        6: # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #6 ^M[0]
+          4: 0.403755 # for sum / '$$' / point  #4
+          5: 0.403755 # for sum / '$$' / function  #5
+          6: 0.403755 # for sum / '$$' / lex_aware  #6
+          7: 0.403755 # for sum / '$$' / execution  #7
+          8: 0.16301810002499997 # for sum / '($$^2)' / point  #8
+          9: 0.16301810002499997 # for sum / '($$^2)' / function  #9
+          10: 0.16301810002499997 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.16301810002499997 # for sum / '($$^2)' / execution  #11
+          12: 0.403755 # for min / '$$' / point  #12
+          13: 0.403755 # for min / '$$' / function  #13
+          14: 0.403755 # for min / '$$' / lex_aware  #14
+          15: 0.403755 # for min / '$$' / execution  #15
+          16: 0.403755 # for max / '$$' / point  #16
+          17: 0.403755 # for max / '$$' / function  #17
+          18: 0.403755 # for max / '$$' / lex_aware  #18
+          19: 0.403755 # for max / '$$' / execution  #19
+        9: # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #9 ^M[0]
           1: 1.0  # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          5: 0.605605 # for sum / '$$' / function  #5
-          6: 0.605605 # for sum / '$$' / lex_aware  #6
-          7: 0.605605 # for sum / '$$' / execution  #7
-          9: 0.36675741602499995 # for sum / '($$^2)' / function  #9
-          10: 0.36675741602499995 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.36675741602499995 # for sum / '($$^2)' / execution  #11
-          13: 0.605605 # for min / '$$' / function  #13
-          14: 0.605605 # for min / '$$' / lex_aware  #14
-          15: 0.605605 # for min / '$$' / execution  #15
-          17: 0.605605 # for max / '$$' / function  #17
-          18: 0.605605 # for max / '$$' / lex_aware  #18
-          19: 0.605605 # for max / '$$' / execution  #19
-        7: # for -lexical> [line] /small.c:15  #7 ^M[0]
+          5: 0.605212 # for sum / '$$' / function  #5
+          6: 0.605212 # for sum / '$$' / lex_aware  #6
+          7: 0.605212 # for sum / '$$' / execution  #7
+          9: 0.366281564944 # for sum / '($$^2)' / function  #9
+          10: 0.366281564944 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.366281564944 # for sum / '($$^2)' / execution  #11
+          13: 0.605212 # for min / '$$' / function  #13
+          14: 0.605212 # for min / '$$' / lex_aware  #14
+          15: 0.605212 # for min / '$$' / execution  #15
+          17: 0.605212 # for max / '$$' / function  #17
+          18: 0.605212 # for max / '$$' / lex_aware  #18
+          19: 0.605212 # for max / '$$' / execution  #19
+        10: # for -lexical> [line] /small.c:14  #10 ^M[0]
           3: 1.0  # for sum / '1' / execution  #3
-          7: 0.605892 # for sum / '$$' / execution  #7
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          15: 0.605892 # for min / '$$' / execution  #15
-          19: 0.605892 # for max / '$$' / execution  #19
-        8: # for -lexical> [line] /small.c:14  #8 ^M[0]
+          7: 0.605212 # for sum / '$$' / execution  #7
+          11: 0.366281564944 # for sum / '($$^2)' / execution  #11
+          15: 0.605212 # for min / '$$' / execution  #15
+          19: 0.605212 # for max / '$$' / execution  #19
+        11: # for -call> [function] caller  #11
           3: 1.0  # for sum / '1' / execution  #3
-          7: 0.605605 # for sum / '$$' / execution  #7
-          11: 0.36675741602499995 # for sum / '($$^2)' / execution  #11
-          15: 0.605605 # for min / '$$' / execution  #15
-          19: 0.605605 # for max / '$$' / execution  #19
-        9:
+          7: 0.605845 # for sum / '$$' / execution  #7
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          15: 0.605845 # for min / '$$' / execution  #15
+          19: 0.605845 # for max / '$$' / execution  #19
+        12: # for -lexical> [line] /small.c:11  #12 ^M[0]
           3: 1.0  # for sum / '1' / execution  #3
-          7: 0.605892 # for sum / '$$' / execution  #7
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          15: 0.605892 # for min / '$$' / execution  #15
-          19: 0.605892 # for max / '$$' / execution  #19
-        10: # for -call> [function] caller  #10
-          3: 1.0  # for sum / '1' / execution  #3
-          7: 0.605892 # for sum / '$$' / execution  #7
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          15: 0.605892 # for min / '$$' / execution  #15
-          19: 0.605892 # for max / '$$' / execution  #19
-        11:
-          3: 1.0  # for sum / '1' / execution  #3
-          7: 0.605605 # for sum / '$$' / execution  #7
-          11: 0.36675741602499995 # for sum / '($$^2)' / execution  #11
-          15: 0.605605 # for min / '$$' / execution  #15
-          19: 0.605605 # for max / '$$' / execution  #19
-        12:
+          7: 0.605845 # for sum / '$$' / execution  #7
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          15: 0.605845 # for min / '$$' / execution  #15
+          19: 0.605845 # for max / '$$' / execution  #19
+        13:
           0: 1.0  # for sum / '1' / point  #0
           1: 1.0 # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          4: 0.403904 # for sum / '$$' / point  #4
-          5: 0.403904 # for sum / '$$' / function  #5
-          6: 0.403904 # for sum / '$$' / lex_aware  #6
-          7: 0.403904 # for sum / '$$' / execution  #7
-          8: 0.163138441216 # for sum / '($$^2)' / point  #8
-          9: 0.163138441216 # for sum / '($$^2)' / function  #9
-          10: 0.163138441216 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.163138441216 # for sum / '($$^2)' / execution  #11
-          12: 0.403904 # for min / '$$' / point  #12
-          13: 0.403904 # for min / '$$' / function  #13
-          14: 0.403904 # for min / '$$' / lex_aware  #14
-          15: 0.403904 # for min / '$$' / execution  #15
-          16: 0.403904 # for max / '$$' / point  #16
-          17: 0.403904 # for max / '$$' / function  #17
-          18: 0.403904 # for max / '$$' / lex_aware  #18
-          19: 0.403904 # for max / '$$' / execution  #19
-        13: # for -call> [function] spinsleep  #13
-          1: 1.0  # for sum / '1' / function  #1
-          2: 1.0 # for sum / '1' / lex_aware  #2
-          3: 1.0 # for sum / '1' / execution  #3
-          5: 0.605605 # for sum / '$$' / function  #5
-          6: 0.605605 # for sum / '$$' / lex_aware  #6
-          7: 0.605605 # for sum / '$$' / execution  #7
-          9: 0.36675741602499995 # for sum / '($$^2)' / function  #9
-          10: 0.36675741602499995 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.36675741602499995 # for sum / '($$^2)' / execution  #11
-          13: 0.605605 # for min / '$$' / function  #13
-          14: 0.605605 # for min / '$$' / lex_aware  #14
-          15: 0.605605 # for min / '$$' / execution  #15
-          17: 0.605605 # for max / '$$' / function  #17
-          18: 0.605605 # for max / '$$' / lex_aware  #18
-          19: 0.605605 # for max / '$$' / execution  #19
+          4: 0.100946 # for sum / '$$' / point  #4
+          5: 0.100946 # for sum / '$$' / function  #5
+          6: 0.100946 # for sum / '$$' / lex_aware  #6
+          7: 0.100946 # for sum / '$$' / execution  #7
+          8: 0.010190094915999998 # for sum / '($$^2)' / point  #8
+          9: 0.010190094915999998 # for sum / '($$^2)' / function  #9
+          10: 0.010190094915999998 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.010190094915999998 # for sum / '($$^2)' / execution  #11
+          12: 0.100946 # for min / '$$' / point  #12
+          13: 0.100946 # for min / '$$' / function  #13
+          14: 0.100946 # for min / '$$' / lex_aware  #14
+          15: 0.100946 # for min / '$$' / execution  #15
+          16: 0.100946 # for max / '$$' / point  #16
+          17: 0.100946 # for max / '$$' / function  #17
+          18: 0.100946 # for max / '$$' / lex_aware  #18
+          19: 0.100946 # for max / '$$' / execution  #19
         14:
-          0: 1.0  # for sum / '1' / point  #0
-          1: 1.0 # for sum / '1' / function  #1
-          2: 1.0 # for sum / '1' / lex_aware  #2
-          3: 1.0 # for sum / '1' / execution  #3
-          4: 0.100998 # for sum / '$$' / point  #4
-          5: 0.100998 # for sum / '$$' / function  #5
-          6: 0.100998 # for sum / '$$' / lex_aware  #6
-          7: 0.100998 # for sum / '$$' / execution  #7
-          8: 0.010200596004000001 # for sum / '($$^2)' / point  #8
-          9: 0.010200596004000001 # for sum / '($$^2)' / function  #9
-          10: 0.010200596004000001 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.010200596004000001 # for sum / '($$^2)' / execution  #11
-          12: 0.100998 # for min / '$$' / point  #12
-          13: 0.100998 # for min / '$$' / function  #13
-          14: 0.100998 # for min / '$$' / lex_aware  #14
-          15: 0.100998 # for min / '$$' / execution  #15
-          16: 0.100998 # for max / '$$' / point  #16
-          17: 0.100998 # for max / '$$' / function  #17
-          18: 0.100998 # for max / '$$' / lex_aware  #18
-          19: 0.100998 # for max / '$$' / execution  #19
-        15:
-          0: 1.0  # for sum / '1' / point  #0
-          1: 1.0 # for sum / '1' / function  #1
-          2: 1.0 # for sum / '1' / lex_aware  #2
-          3: 1.0 # for sum / '1' / execution  #3
-          4: 0.100977 # for sum / '$$' / point  #4
-          5: 0.100977 # for sum / '$$' / function  #5
-          6: 0.100977 # for sum / '$$' / lex_aware  #6
-          7: 0.100977 # for sum / '$$' / execution  #7
-          8: 0.010196354529 # for sum / '($$^2)' / point  #8
-          9: 0.010196354529 # for sum / '($$^2)' / function  #9
-          10: 0.010196354529 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.010196354529 # for sum / '($$^2)' / execution  #11
-          12: 0.100977 # for min / '$$' / point  #12
-          13: 0.100977 # for min / '$$' / function  #13
-          14: 0.100977 # for min / '$$' / lex_aware  #14
-          15: 0.100977 # for min / '$$' / execution  #15
-          16: 0.100977 # for max / '$$' / point  #16
-          17: 0.100977 # for max / '$$' / function  #17
-          18: 0.100977 # for max / '$$' / lex_aware  #18
-          19: 0.100977 # for max / '$$' / execution  #19
-        16:
-          0: 1.0  # for sum / '1' / point  #0
-          1: 1.0 # for sum / '1' / function  #1
-          2: 1.0 # for sum / '1' / lex_aware  #2
-          3: 1.0 # for sum / '1' / execution  #3
-          4: 0.100786 # for sum / '$$' / point  #4
-          5: 0.100786 # for sum / '$$' / function  #5
-          6: 0.100786 # for sum / '$$' / lex_aware  #6
-          7: 0.100786 # for sum / '$$' / execution  #7
-          8: 0.010157817796 # for sum / '($$^2)' / point  #8
-          9: 0.010157817796 # for sum / '($$^2)' / function  #9
-          10: 0.010157817796 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.010157817796 # for sum / '($$^2)' / execution  #11
-          12: 0.100786 # for min / '$$' / point  #12
-          13: 0.100786 # for min / '$$' / function  #13
-          14: 0.100786 # for min / '$$' / lex_aware  #14
-          15: 0.100786 # for min / '$$' / execution  #15
-          16: 0.100786 # for max / '$$' / point  #16
-          17: 0.100786 # for max / '$$' / function  #17
-          18: 0.100786 # for max / '$$' / lex_aware  #18
-          19: 0.100786 # for max / '$$' / execution  #19
+          3: 1.0  # for sum / '1' / execution  #3
+          7: 0.605212 # for sum / '$$' / execution  #7
+          11: 0.366281564944 # for sum / '($$^2)' / execution  #11
+          15: 0.605212 # for min / '$$' / execution  #15
+          19: 0.605212 # for max / '$$' / execution  #19
+        15: # for -lexical> [line] /small.c:15  #15 ^M[0]
+          3: 1.0  # for sum / '1' / execution  #3
+          7: 0.605845 # for sum / '$$' / execution  #7
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          15: 0.605845 # for min / '$$' / execution  #15
+          19: 0.605845 # for max / '$$' / execution  #19
+        16: # for main thread (= main_thread)  #16
+          3: 1.0  # for sum / '1' / execution  #3
+          7: 1.2110569999999998 # for sum / '$$' / execution  #7
+          11: 1.4666590572489995 # for sum / '($$^2)' / execution  #11
+          15: 1.2110569999999998 # for min / '$$' / execution  #15
+          19: 1.2110569999999998 # for max / '$$' / execution  #19
         17:
           0: 1.0  # for sum / '1' / point  #0
           1: 1.0 # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          4: 0.201888 # for sum / '$$' / point  #4
-          5: 0.201888 # for sum / '$$' / function  #5
-          6: 0.201888 # for sum / '$$' / lex_aware  #6
-          7: 0.201888 # for sum / '$$' / execution  #7
-          8: 0.04075876454400001 # for sum / '($$^2)' / point  #8
-          9: 0.04075876454400001 # for sum / '($$^2)' / function  #9
-          10: 0.04075876454400001 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.04075876454400001 # for sum / '($$^2)' / execution  #11
-          12: 0.201888 # for min / '$$' / point  #12
-          13: 0.201888 # for min / '$$' / function  #13
-          14: 0.201888 # for min / '$$' / lex_aware  #14
-          15: 0.201888 # for min / '$$' / execution  #15
-          16: 0.201888 # for max / '$$' / point  #16
-          17: 0.201888 # for max / '$$' / function  #17
-          18: 0.201888 # for max / '$$' / lex_aware  #18
-          19: 0.201888 # for max / '$$' / execution  #19
-        18: # for main thread (= main_thread)  #18
-          3: 1.0  # for sum / '1' / execution  #3
-          7: 1.211497 # for sum / '$$' / execution  #7
-          11: 1.467724981009 # for sum / '($$^2)' / execution  #11
-          15: 1.211497 # for min / '$$' / execution  #15
-          19: 1.211497 # for max / '$$' / execution  #19
+          4: 0.302942 # for sum / '$$' / point  #4
+          5: 0.302942 # for sum / '$$' / function  #5
+          6: 0.302942 # for sum / '$$' / lex_aware  #6
+          7: 0.302942 # for sum / '$$' / execution  #7
+          8: 0.091773855364 # for sum / '($$^2)' / point  #8
+          9: 0.091773855364 # for sum / '($$^2)' / function  #9
+          10: 0.091773855364 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.091773855364 # for sum / '($$^2)' / execution  #11
+          12: 0.302942 # for min / '$$' / point  #12
+          13: 0.302942 # for min / '$$' / function  #13
+          14: 0.302942 # for min / '$$' / lex_aware  #14
+          15: 0.302942 # for min / '$$' / execution  #15
+          16: 0.302942 # for max / '$$' / point  #16
+          17: 0.302942 # for max / '$$' / function  #17
+          18: 0.302942 # for max / '$$' / lex_aware  #18
+          19: 0.302942 # for max / '$$' / execution  #19
+        18:
+          0: 1.0  # for sum / '1' / point  #0
+          1: 1.0 # for sum / '1' / function  #1
+          2: 1.0 # for sum / '1' / lex_aware  #2
+          3: 1.0 # for sum / '1' / execution  #3
+          4: 0.201957 # for sum / '$$' / point  #4
+          5: 0.201957 # for sum / '$$' / function  #5
+          6: 0.201957 # for sum / '$$' / lex_aware  #6
+          7: 0.201957 # for sum / '$$' / execution  #7
+          8: 0.040786629849 # for sum / '($$^2)' / point  #8
+          9: 0.040786629849 # for sum / '($$^2)' / function  #9
+          10: 0.040786629849 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.040786629849 # for sum / '($$^2)' / execution  #11
+          12: 0.201957 # for min / '$$' / point  #12
+          13: 0.201957 # for min / '$$' / function  #13
+          14: 0.201957 # for min / '$$' / lex_aware  #14
+          15: 0.201957 # for min / '$$' / execution  #15
+          16: 0.201957 # for max / '$$' / point  #16
+          17: 0.201957 # for max / '$$' / function  #17
+          18: 0.201957 # for max / '$$' / lex_aware  #18
+          19: 0.201957 # for max / '$$' / execution  #19
         19:
           0: 1.0  # for sum / '1' / point  #0
           1: 1.0 # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          4: 0.20195400000000002 # for sum / '$$' / point  #4
-          5: 0.20195400000000002 # for sum / '$$' / function  #5
-          6: 0.20195400000000002 # for sum / '$$' / lex_aware  #6
-          7: 0.20195400000000002 # for sum / '$$' / execution  #7
-          8: 0.04078541811600001 # for sum / '($$^2)' / point  #8
-          9: 0.04078541811600001 # for sum / '($$^2)' / function  #9
-          10: 0.04078541811600001 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.04078541811600001 # for sum / '($$^2)' / execution  #11
-          12: 0.20195400000000002 # for min / '$$' / point  #12
-          13: 0.20195400000000002 # for min / '$$' / function  #13
-          14: 0.20195400000000002 # for min / '$$' / lex_aware  #14
-          15: 0.20195400000000002 # for min / '$$' / execution  #15
-          16: 0.20195400000000002 # for max / '$$' / point  #16
-          17: 0.20195400000000002 # for max / '$$' / function  #17
-          18: 0.20195400000000002 # for max / '$$' / lex_aware  #18
-          19: 0.20195400000000002 # for max / '$$' / execution  #19
-        20: # for -lexical> [line] /small.c:11  #20 ^M[0]
+          4: 0.201457 # for sum / '$$' / point  #4
+          5: 0.201457 # for sum / '$$' / function  #5
+          6: 0.201457 # for sum / '$$' / lex_aware  #6
+          7: 0.201457 # for sum / '$$' / execution  #7
+          8: 0.040584922849 # for sum / '($$^2)' / point  #8
+          9: 0.040584922849 # for sum / '($$^2)' / function  #9
+          10: 0.040584922849 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.040584922849 # for sum / '($$^2)' / execution  #11
+          12: 0.201457 # for min / '$$' / point  #12
+          13: 0.201457 # for min / '$$' / function  #13
+          14: 0.201457 # for min / '$$' / lex_aware  #14
+          15: 0.201457 # for min / '$$' / execution  #15
+          16: 0.201457 # for max / '$$' / point  #16
+          17: 0.201457 # for max / '$$' / function  #17
+          18: 0.201457 # for max / '$$' / lex_aware  #18
+          19: 0.201457 # for max / '$$' / execution  #19
+        20:
           3: 1.0  # for sum / '1' / execution  #3
-          7: 0.605892 # for sum / '$$' / execution  #7
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          15: 0.605892 # for min / '$$' / execution  #15
-          19: 0.605892 # for max / '$$' / execution  #19
-        21:
-          3: 1.0  # for sum / '1' / execution  #3
-          7: 0.605892 # for sum / '$$' / execution  #7
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          15: 0.605892 # for min / '$$' / execution  #15
-          19: 0.605892 # for max / '$$' / execution  #19
-        22: # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #22 ^M[0]
-          1: 1.0  # for sum / '1' / function  #1
-          2: 1.0 # for sum / '1' / lex_aware  #2
-          3: 1.0 # for sum / '1' / execution  #3
-          5: 0.605892 # for sum / '$$' / function  #5
-          6: 0.605892 # for sum / '$$' / lex_aware  #6
-          7: 0.605892 # for sum / '$$' / execution  #7
-          9: 0.367105115664 # for sum / '($$^2)' / function  #9
-          10: 0.367105115664 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          13: 0.605892 # for min / '$$' / function  #13
-          14: 0.605892 # for min / '$$' / lex_aware  #14
-          15: 0.605892 # for min / '$$' / execution  #15
-          17: 0.605892 # for max / '$$' / function  #17
-          18: 0.605892 # for max / '$$' / lex_aware  #18
-          19: 0.605892 # for max / '$$' / execution  #19
-        23: # for -call> [function] spinsleep  #23
-          1: 1.0  # for sum / '1' / function  #1
-          2: 1.0 # for sum / '1' / lex_aware  #2
-          3: 1.0 # for sum / '1' / execution  #3
-          5: 0.605892 # for sum / '$$' / function  #5
-          6: 0.605892 # for sum / '$$' / lex_aware  #6
-          7: 0.605892 # for sum / '$$' / execution  #7
-          9: 0.367105115664 # for sum / '($$^2)' / function  #9
-          10: 0.367105115664 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          13: 0.605892 # for min / '$$' / function  #13
-          14: 0.605892 # for min / '$$' / lex_aware  #14
-          15: 0.605892 # for min / '$$' / execution  #15
-          17: 0.605892 # for max / '$$' / function  #17
-          18: 0.605892 # for max / '$$' / lex_aware  #18
-          19: 0.605892 # for max / '$$' / execution  #19
+          7: 0.605845 # for sum / '$$' / execution  #7
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          15: 0.605845 # for min / '$$' / execution  #15
+          19: 0.605845 # for max / '$$' / execution  #19
     - !profile.db/v4/Profile # {NODE 0 [0x11ac0300] / THREAD 0} []
       id_tuple: !profile.db/v4/IdentifierTuple  # NODE 0 [0x11ac0300] / THREAD 0
         ids:
@@ -674,302 +604,260 @@ profile: !profile.db/v4
       flags: !profile.db/v4/Profile.Flags []
       values:
         0:  # for <root>
-          3: 1.211497  # for execution  #3
+          3: 1.2110569999999998  # for execution  #3
         1: # for -lexical> [line] /small.c:8  #1 ^M[0]
-          1: 0.403717  # for function  #1
-          2: 0.403717 # for lex_aware  #2
-          3: 0.403717 # for execution  #3
-        2: # for -lexical> [line] /small.c:7  #2 ^M[0]
-          1: 0.201888  # for function  #1
-          2: 0.201888 # for lex_aware  #2
-          3: 0.201888 # for execution  #3
-        3: # for -lexical> [line] /small.c:8  #3 ^M[0]
-          1: 0.605892  # for function  #1
-          2: 0.605892 # for lex_aware  #2
-          3: 0.605892 # for execution  #3
-        4: # for -call> [function] main  #4
-          3: 1.211497  # for execution  #3
-        5:
-          0: 0.10099  # for point  #0
-          1: 0.10099 # for function  #1
-          2: 0.10099 # for lex_aware  #2
-          3: 0.10099 # for execution  #3
-        6: # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #6 ^M[0]
-          1: 0.605605  # for function  #1
-          2: 0.605605 # for lex_aware  #2
-          3: 0.605605 # for execution  #3
-        7: # for -lexical> [line] /small.c:15  #7 ^M[0]
-          3: 0.605892  # for execution  #3
-        8: # for -lexical> [line] /small.c:14  #8 ^M[0]
-          3: 0.605605  # for execution  #3
-        9:
-          3: 0.605892  # for execution  #3
-        10: # for -call> [function] caller  #10
-          3: 0.605892  # for execution  #3
-        11:
-          3: 0.605605  # for execution  #3
-        12:
-          0: 0.403904  # for point  #0
-          1: 0.403904 # for function  #1
-          2: 0.403904 # for lex_aware  #2
-          3: 0.403904 # for execution  #3
-        13: # for -call> [function] spinsleep  #13
-          1: 0.605605  # for function  #1
-          2: 0.605605 # for lex_aware  #2
-          3: 0.605605 # for execution  #3
+          1: 0.605212  # for function  #1
+          2: 0.605212 # for lex_aware  #2
+          3: 0.605212 # for execution  #3
+        2: # for -lexical> [line] /small.c:8  #2 ^M[0]
+          1: 0.605845  # for function  #1
+          2: 0.605845 # for lex_aware  #2
+          3: 0.605845 # for execution  #3
+        3:
+          3: 0.605845  # for execution  #3
+        4: # for -call> [function] spinsleep  #4
+          1: 0.605212  # for function  #1
+          2: 0.605212 # for lex_aware  #2
+          3: 0.605212 # for execution  #3
+        5: # for -call> [function] spinsleep  #5
+          1: 0.605845  # for function  #1
+          2: 0.605845 # for lex_aware  #2
+          3: 0.605845 # for execution  #3
+        6: # for -call> [function] main  #6
+          3: 1.2110569999999998  # for execution  #3
+        7: # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #7 ^M[0]
+          1: 0.605845  # for function  #1
+          2: 0.605845 # for lex_aware  #2
+          3: 0.605845 # for execution  #3
+        8:
+          0: 0.403755  # for point  #0
+          1: 0.403755 # for function  #1
+          2: 0.403755 # for lex_aware  #2
+          3: 0.403755 # for execution  #3
+        9: # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #9 ^M[0]
+          1: 0.605212  # for function  #1
+          2: 0.605212 # for lex_aware  #2
+          3: 0.605212 # for execution  #3
+        10: # for -lexical> [line] /small.c:14  #10 ^M[0]
+          3: 0.605212  # for execution  #3
+        11: # for -call> [function] caller  #11
+          3: 0.605845  # for execution  #3
+        12: # for -lexical> [line] /small.c:11  #12 ^M[0]
+          3: 0.605845  # for execution  #3
+        13:
+          0: 0.100946  # for point  #0
+          1: 0.100946 # for function  #1
+          2: 0.100946 # for lex_aware  #2
+          3: 0.100946 # for execution  #3
         14:
-          0: 0.100998  # for point  #0
-          1: 0.100998 # for function  #1
-          2: 0.100998 # for lex_aware  #2
-          3: 0.100998 # for execution  #3
-        15:
-          0: 0.100977  # for point  #0
-          1: 0.100977 # for function  #1
-          2: 0.100977 # for lex_aware  #2
-          3: 0.100977 # for execution  #3
-        16:
-          0: 0.100786  # for point  #0
-          1: 0.100786 # for function  #1
-          2: 0.100786 # for lex_aware  #2
-          3: 0.100786 # for execution  #3
+          3: 0.605212  # for execution  #3
+        15: # for -lexical> [line] /small.c:15  #15 ^M[0]
+          3: 0.605845  # for execution  #3
+        16: # for main thread (= main_thread)  #16
+          3: 1.2110569999999998  # for execution  #3
         17:
-          0: 0.201888  # for point  #0
-          1: 0.201888 # for function  #1
-          2: 0.201888 # for lex_aware  #2
-          3: 0.201888 # for execution  #3
-        18: # for main thread (= main_thread)  #18
-          3: 1.211497  # for execution  #3
+          0: 0.302942  # for point  #0
+          1: 0.302942 # for function  #1
+          2: 0.302942 # for lex_aware  #2
+          3: 0.302942 # for execution  #3
+        18:
+          0: 0.201957  # for point  #0
+          1: 0.201957 # for function  #1
+          2: 0.201957 # for lex_aware  #2
+          3: 0.201957 # for execution  #3
         19:
-          0: 0.20195400000000002  # for point  #0
-          1: 0.20195400000000002 # for function  #1
-          2: 0.20195400000000002 # for lex_aware  #2
-          3: 0.20195400000000002 # for execution  #3
-        20: # for -lexical> [line] /small.c:11  #20 ^M[0]
-          3: 0.605892  # for execution  #3
-        21:
-          3: 0.605892  # for execution  #3
-        22: # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #22 ^M[0]
-          1: 0.605892  # for function  #1
-          2: 0.605892 # for lex_aware  #2
-          3: 0.605892 # for execution  #3
-        23: # for -call> [function] spinsleep  #23
-          1: 0.605892  # for function  #1
-          2: 0.605892 # for lex_aware  #2
-          3: 0.605892 # for execution  #3
+          0: 0.201457  # for point  #0
+          1: 0.201457 # for function  #1
+          2: 0.201457 # for lex_aware  #2
+          3: 0.201457 # for execution  #3
+        20:
+          3: 0.605845  # for execution  #3
 context: !cct.db/v4
   ctx_infos: !cct.db/v4/ContextInfos
     contexts:
     - !cct.db/v4/PerContext  # for <root>
       values:
         3:  # for execution  #3
-          1: 1.211497  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 1.2110569999999998  # for {NODE 0 [0x11ac0300] / THREAD 0}
     - !cct.db/v4/PerContext # for -lexical> [line] /small.c:8  #1 ^M[0]
       values:
         1:  # for function  #1
-          1: 0.403717  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.403717  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.403717  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -lexical> [line] /small.c:7  #2 ^M[0]
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -lexical> [line] /small.c:8  #2 ^M[0]
       values:
         1:  # for function  #1
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -lexical> [line] /small.c:8  #3 ^M[0]
-      values:
-        1:  # for function  #1
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        2: # for lex_aware  #2
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        3: # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [function] main  #4
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for [3]
       values:
         3:  # for execution  #3
-          1: 1.211497  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for [5]
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [function] spinsleep  #4
+      values:
+        1:  # for function  #1
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        2: # for lex_aware  #2
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        3: # for execution  #3
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [function] spinsleep  #5
+      values:
+        1:  # for function  #1
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        2: # for lex_aware  #2
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        3: # for execution  #3
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [function] main  #6
+      values:
+        3:  # for execution  #3
+          1: 1.2110569999999998  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #7 ^M[0]
+      values:
+        1:  # for function  #1
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        2: # for lex_aware  #2
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        3: # for execution  #3
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for [8]
       values:
         0:  # for point  #0
-          1: 0.10099  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.403755  # for {NODE 0 [0x11ac0300] / THREAD 0}
         1: # for function  #1
-          1: 0.10099  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.403755  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.10099  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.403755  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.10099  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #6 ^M[0]
+          1: 0.403755  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #9 ^M[0]
       values:
         1:  # for function  #1
-          1: 0.605605  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.605605  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.605605  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -lexical> [line] /small.c:15  #7 ^M[0]
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -lexical> [line] /small.c:14  #10 ^M[0]
       values:
         3:  # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -lexical> [line] /small.c:14  #8 ^M[0]
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [function] caller  #11
       values:
         3:  # for execution  #3
-          1: 0.605605  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for [9]
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -lexical> [line] /small.c:11  #12 ^M[0]
       values:
         3:  # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [function] caller  #10
-      values:
-        3:  # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for [11]
-      values:
-        3:  # for execution  #3
-          1: 0.605605  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for [12]
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for [13]
       values:
         0:  # for point  #0
-          1: 0.403904  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.100946  # for {NODE 0 [0x11ac0300] / THREAD 0}
         1: # for function  #1
-          1: 0.403904  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.100946  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.403904  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.100946  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.403904  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [function] spinsleep  #13
-      values:
-        1:  # for function  #1
-          1: 0.605605  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        2: # for lex_aware  #2
-          1: 0.605605  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        3: # for execution  #3
-          1: 0.605605  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.100946  # for {NODE 0 [0x11ac0300] / THREAD 0}
     - !cct.db/v4/PerContext # for [14]
       values:
-        0:  # for point  #0
-          1: 0.100998  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        1: # for function  #1
-          1: 0.100998  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        2: # for lex_aware  #2
-          1: 0.100998  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        3: # for execution  #3
-          1: 0.100998  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for [15]
+        3:  # for execution  #3
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -lexical> [line] /small.c:15  #15 ^M[0]
       values:
-        0:  # for point  #0
-          1: 0.100977  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        1: # for function  #1
-          1: 0.100977  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        2: # for lex_aware  #2
-          1: 0.100977  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        3: # for execution  #3
-          1: 0.100977  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for [16]
+        3:  # for execution  #3
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for main thread (= main_thread)  #16
       values:
-        0:  # for point  #0
-          1: 0.100786  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        1: # for function  #1
-          1: 0.100786  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        2: # for lex_aware  #2
-          1: 0.100786  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        3: # for execution  #3
-          1: 0.100786  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        3:  # for execution  #3
+          1: 1.2110569999999998  # for {NODE 0 [0x11ac0300] / THREAD 0}
     - !cct.db/v4/PerContext # for [17]
       values:
         0:  # for point  #0
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.302942  # for {NODE 0 [0x11ac0300] / THREAD 0}
         1: # for function  #1
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.302942  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.302942  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for main thread (= main_thread)  #18
+          1: 0.302942  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for [18]
       values:
-        3:  # for execution  #3
-          1: 1.211497  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        0:  # for point  #0
+          1: 0.201957  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        1: # for function  #1
+          1: 0.201957  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        2: # for lex_aware  #2
+          1: 0.201957  # for {NODE 0 [0x11ac0300] / THREAD 0}
+        3: # for execution  #3
+          1: 0.201957  # for {NODE 0 [0x11ac0300] / THREAD 0}
     - !cct.db/v4/PerContext # for [19]
       values:
         0:  # for point  #0
-          1: 0.20195400000000002  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.201457  # for {NODE 0 [0x11ac0300] / THREAD 0}
         1: # for function  #1
-          1: 0.20195400000000002  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.201457  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.20195400000000002  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.201457  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.20195400000000002  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -lexical> [line] /small.c:11  #20 ^M[0]
+          1: 0.201457  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for [20]
       values:
         3:  # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for [21]
-      values:
-        3:  # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -lexical> [loop] /small.c:7 /testmeas-small+0x1169  #22 ^M[0]
-      values:
-        1:  # for function  #1
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        2: # for lex_aware  #2
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        3: # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [function] spinsleep  #23
-      values:
-        1:  # for function  #1
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        2: # for lex_aware  #2
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        3: # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
 trace: !trace.db/v4
   ctx_traces: !trace.db/v4/ContextTraceHeaders
     timestamp_range:
-      min: 1764945433463602000
-      max: 1764945434675418000
+      min: 1768710907755688000
+      max: 1768710908967184000
     traces:
-    - !trace.db/v4/ContextTrace  # 1.211816000s (1764945433.463602066-1764945434.675417900) for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !trace.db/v4/ContextTrace  # 1.211496000s (1768710907.755687952-1768710908.967184067) for {NODE 0 [0x11ac0300] / THREAD 0}
       prof_index: 1
       line:
       - !trace.db/v4/ContextTraceElement  # +0.000000000s at <root>
-        timestamp: 1764945433463602000
+        timestamp: 1768710907755688000
         ctx_id: 0
-      - !trace.db/v4/ContextTraceElement # +0.100917000s at -lexical> [line] /small.c:8  #1 ^M[0]
-        timestamp: 1764945433564519000
+      - !trace.db/v4/ContextTraceElement # +0.100602000s at -lexical> [line] /small.c:8  #1 ^M[0]
+        timestamp: 1768710907856290000
         ctx_id: 1
-      - !trace.db/v4/ContextTraceElement # +0.201834000s at -lexical> [line] /small.c:7  #2 ^M[0]
-        timestamp: 1764945433665436000
+      - !trace.db/v4/ContextTraceElement # +0.201494000s at -lexical> [line] /small.c:8  #1 ^M[0]
+        timestamp: 1768710907957182000
+        ctx_id: 1
+      - !trace.db/v4/ContextTraceElement # +0.302493000s at -lexical> [line] /small.c:8  #1 ^M[0]
+        timestamp: 1768710908058181000
+        ctx_id: 1
+      - !trace.db/v4/ContextTraceElement # +0.403497000s at -lexical> [line] /small.c:8  #1 ^M[0]
+        timestamp: 1768710908159185000
+        ctx_id: 1
+      - !trace.db/v4/ContextTraceElement # +0.504478000s at -lexical> [line] /small.c:8  #1 ^M[0]
+        timestamp: 1768710908260166000
+        ctx_id: 1
+      - !trace.db/v4/ContextTraceElement # +0.605497000s at -lexical> [line] /small.c:8  #1 ^M[0]
+        timestamp: 1768710908361185000
+        ctx_id: 1
+      - !trace.db/v4/ContextTraceElement # +0.706519000s at -lexical> [line] /small.c:8  #2 ^M[0]
+        timestamp: 1768710908462207000
         ctx_id: 2
-      - !trace.db/v4/ContextTraceElement # +0.302821000s at -lexical> [line] /small.c:8  #1 ^M[0]
-        timestamp: 1764945433766423000
-        ctx_id: 1
-      - !trace.db/v4/ContextTraceElement # +0.403816000s at -lexical> [line] /small.c:8  #1 ^M[0]
-        timestamp: 1764945433867418000
-        ctx_id: 1
-      - !trace.db/v4/ContextTraceElement # +0.504826000s at -lexical> [line] /small.c:7  #2 ^M[0]
-        timestamp: 1764945433968428000
+      - !trace.db/v4/ContextTraceElement # +0.807487000s at -lexical> [line] /small.c:8  #2 ^M[0]
+        timestamp: 1768710908563175000
         ctx_id: 2
-      - !trace.db/v4/ContextTraceElement # +0.605819000s at -lexical> [line] /small.c:8  #1 ^M[0]
-        timestamp: 1764945434069421000
-        ctx_id: 1
-      - !trace.db/v4/ContextTraceElement # +0.706843000s at -lexical> [line] /small.c:8  #3 ^M[0]
-        timestamp: 1764945434170445000
-        ctx_id: 3
-      - !trace.db/v4/ContextTraceElement # +0.807816000s at -lexical> [line] /small.c:8  #3 ^M[0]
-        timestamp: 1764945434271418000
-        ctx_id: 3
-      - !trace.db/v4/ContextTraceElement # +0.908820000s at -lexical> [line] /small.c:8  #3 ^M[0]
-        timestamp: 1764945434372422000
-        ctx_id: 3
-      - !trace.db/v4/ContextTraceElement # +1.009813000s at -lexical> [line] /small.c:8  #3 ^M[0]
-        timestamp: 1764945434473415000
-        ctx_id: 3
-      - !trace.db/v4/ContextTraceElement # +1.110829000s at -lexical> [line] /small.c:8  #3 ^M[0]
-        timestamp: 1764945434574431000
-        ctx_id: 3
-      - !trace.db/v4/ContextTraceElement # +1.211816000s at -lexical> [line] /small.c:8  #3 ^M[0]
-        timestamp: 1764945434675418000
-        ctx_id: 3
+      - !trace.db/v4/ContextTraceElement # +0.908487000s at -lexical> [line] /small.c:8  #2 ^M[0]
+        timestamp: 1768710908664175000
+        ctx_id: 2
+      - !trace.db/v4/ContextTraceElement # +1.009476000s at -lexical> [line] /small.c:8  #2 ^M[0]
+        timestamp: 1768710908765164000
+        ctx_id: 2
+      - !trace.db/v4/ContextTraceElement # +1.110496000s at -lexical> [line] /small.c:8  #2 ^M[0]
+        timestamp: 1768710908866184000
+        ctx_id: 2
+      - !trace.db/v4/ContextTraceElement # +1.211496000s at -lexical> [line] /small.c:8  #2 ^M[0]
+        timestamp: 1768710908967184000
+        ctx_id: 2
