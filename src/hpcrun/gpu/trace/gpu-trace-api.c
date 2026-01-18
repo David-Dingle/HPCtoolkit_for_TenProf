@@ -212,34 +212,6 @@ gpu_trace_cct_insert_context
 
 
 static void
-gpu_trace_stream_append
-(
- thread_data_t* td,
- cct_node_t *leaf,
- uint64_t time
-)
-{
-  hpcrun_trace_append_stream(&td->core_profile_trace_data, leaf, 0,
-                           td->prev_dLCA, time);
-}
-
-
-
-
-static cct_node_t *
-gpu_trace_cct_no_activity
-(
- thread_data_t* td
-)
-{
-  cct_node_t *no_activity =
-    hpcrun_cct_bundle_get_no_activity_node(&(td->core_profile_trace_data.epoch->csdata));
-
-  return no_activity;
-}
-
-
-static void
 gpu_trace_channel_release
 (
   gpu_trace_channel_t *channel,
