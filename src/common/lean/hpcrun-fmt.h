@@ -771,6 +771,25 @@ hpctrace_fmt_hdr_fwrite(hpctrace_hdr_flags_t flags, FILE* fs);
 int
 hpctrace_fmt_hdr_fprint(hpctrace_fmt_hdr_t* hdr, FILE* fs);
 
+inline bool
+hpctrace_fmt_hdr_data_centric(hpctrace_hdr_flags_t flags) {
+  return HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS);
+}
+
+inline bool
+hpctrace_fmt_hdr_lca(hpctrace_hdr_flags_t flags) {
+  return HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_LCA_RECORDED_BIT_POS);
+}
+
+inline bool
+hpctrace_fmt_hdr_call(hpctrace_hdr_flags_t flags) {
+  return HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_CALL_TRACE_BIT_POS);
+}
+
+inline bool
+hpctrace_fmt_hdr_pair(hpctrace_hdr_flags_t flags) {
+  return HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS);
+}
 
 //***************************************************************************
 // [hpctrace] trace record/datum

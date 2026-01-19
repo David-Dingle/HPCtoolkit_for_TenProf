@@ -42,7 +42,7 @@ template <class F> scope_exit<std::decay_t<F>> make_scope_exit(F&& f) {
 Hpcrun4::Hpcrun4(const stdshim::filesystem::path& fn,
                  const stdshim::filesystem::path& meas)
     : ProfileSource(), fileValid(true), attrsValid(true), tattrsValid(true),
-      thread(nullptr), callTrace(false), trace_flags(0), path(fn),
+      thread(nullptr), trace_flags(0), path(fn),
       measDirPath(fs::weakly_canonical(meas)), tracepath(fn) {
   tracepath.replace_extension(".hpctrace");
   // Try to open up the file. Errors handled inside somewhere.
@@ -179,19 +179,15 @@ bool Hpcrun4::setupTrace(unsigned int traceDisorder) noexcept {
     std::fclose(file);
     return false;
   }
-  if (HPCTRACE_HDR_FLAGS_GET_BIT(thdr.flags, HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS)) {
+  if (hpctrace_fmt_hdr_data_centric(thdr.flags)) {
     std::fclose(file);
     return false;
   }
 
-  // Store trace flags for use during reading
+  // save trace flags for use by trace API
   trace_flags = thdr.flags;
 
-  callTrace =
-      HPCTRACE_HDR_FLAGS_GET_BIT(thdr.flags, HPCTRACE_HDR_FLAGS_CALL_TRACE_BIT_POS);
-
-  bool isPairFormat =
-      HPCTRACE_HDR_FLAGS_GET_BIT(thdr.flags, HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS);
+  bool isPairFormat = hpctrace_fmt_hdr_pair(trace_flags);
 
   // The file is now placed right at the start of the data.
   trace_off = std::ftell(file);
@@ -232,6 +228,9 @@ void Hpcrun4::read(const DataClass& needed) {
 }
 
 bool Hpcrun4::realread(const DataClass& needed) try {
+  bool callTrace = hpctrace_fmt_hdr_call(trace_flags);
+  bool isPairFormat = hpctrace_fmt_hdr_pair(trace_flags);
+
   // If attributes or threads are requested, we emit 'em.
   if (needed.hasAttributes() && attrsValid) {
     sink.attributes(std::move(attrs));
@@ -662,9 +661,6 @@ bool Hpcrun4::realread(const DataClass& needed) try {
     std::fseek(f, trace_off, SEEK_SET);
 
     // Check if this trace uses pair format
-    bool isPairFormat =
-        HPCTRACE_HDR_FLAGS_GET_BIT(trace_flags, HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS);
-
     if (isPairFormat) {
       // Read pair format traces (GPU traces)
       Context& global = sink.global();

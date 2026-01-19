@@ -56,7 +56,7 @@ private:
   // Tracefile setup and arrangements.
   bool setupTrace(unsigned int) noexcept;
   PerThreadTemporary* thread;
-  bool callTrace;
+
   hpctrace_hdr_flags_t trace_flags;
 
   // The actual file. Details for reading handled in prof-lean.

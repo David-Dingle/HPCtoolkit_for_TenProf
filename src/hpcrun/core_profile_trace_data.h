@@ -51,7 +51,7 @@ typedef struct core_profile_trace_data_t {
   // ----------------------------------------
   // trace format flags
   // ----------------------------------------
-  uint64_t trace_flags; // hpctrace_hdr_flags_t
+  hpctrace_hdr_flags_t trace_flags;
 
 } core_profile_trace_data_t;
 

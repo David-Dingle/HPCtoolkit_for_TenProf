@@ -284,9 +284,6 @@ consume_trace_channel
 {
   thread_data_t *thread_data = gpu_trace_channel_get_thread_data(channel);
   hpcrun_set_thread_data(thread_data);
-  // no_activity node no longer needed for pair format
-  // cct_node_t *no_activity = gpu_trace_cct_no_activity(thread_data);
-
   gpu_trace_channel_receive_all(channel, consume_trace_item, NULL);
 }
 
