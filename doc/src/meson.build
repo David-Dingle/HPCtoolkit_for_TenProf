@@ -2,6 +2,10 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+if get_option('manual').disabled()
+  subdir_done()
+endif
+
 # We need latexmk to generate a PDF version of the docs. Since we change the sidebar
 # based on whether this is available, find it first.
 latexmk = find_program(
