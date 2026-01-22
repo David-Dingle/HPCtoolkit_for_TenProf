@@ -717,6 +717,7 @@ typedef struct hpctrace_hdr_flags_bitfield {
 #define HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS 0U
 #define HPCTRACE_HDR_FLAGS_LCA_RECORDED_BIT_POS 1U
 #define HPCTRACE_HDR_FLAGS_CALL_TRACE_BIT_POS 2U
+#define HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS 3U
 
 #define HPCTRACE_HDR_FLAGS_GET_BIT(flag, pos) \
   ((flag >> pos) & 1U)
@@ -770,6 +771,25 @@ hpctrace_fmt_hdr_fwrite(hpctrace_hdr_flags_t flags, FILE* fs);
 int
 hpctrace_fmt_hdr_fprint(hpctrace_fmt_hdr_t* hdr, FILE* fs);
 
+inline bool
+hpctrace_fmt_hdr_data_centric(hpctrace_hdr_flags_t flags) {
+  return HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS);
+}
+
+inline bool
+hpctrace_fmt_hdr_lca(hpctrace_hdr_flags_t flags) {
+  return HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_LCA_RECORDED_BIT_POS);
+}
+
+inline bool
+hpctrace_fmt_hdr_call(hpctrace_hdr_flags_t flags) {
+  return HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_CALL_TRACE_BIT_POS);
+}
+
+inline bool
+hpctrace_fmt_hdr_pair(hpctrace_hdr_flags_t flags) {
+  return HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS);
+}
 
 //***************************************************************************
 // [hpctrace] trace record/datum
@@ -817,6 +837,39 @@ hpctrace_fmt_datum_swrite(hpctrace_fmt_datum_t* x, hpctrace_hdr_flags_t flags,
 int
 hpctrace_fmt_datum_fprint(hpctrace_fmt_datum_t* x, hpctrace_hdr_flags_t flags,
                           FILE* fs);
+
+
+//***************************************************************************
+// [hpctrace] trace record/datum - pair format for GPU traces
+//***************************************************************************
+
+// GPU trace datum with start and end timestamps (pair format)
+// This format is used for GPU activity traces where both the start and end
+// times need to be recorded as a single atomic operation.
+typedef struct hpctrace_fmt_datum_pair_t {
+  uint64_t start_time;   // Start timestamp in nanoseconds
+  uint64_t end_time;     // End timestamp in nanoseconds
+  uint32_t cpId;         // Call path id (CCT leaf id); cf. HPCRUN_FMT_CCTNodeId_NULL
+  uint32_t metricId;     // Metric id (if applicable)
+} hpctrace_fmt_datum_pair_t;
+
+
+int
+hpctrace_fmt_datum_pair_fread(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
+                              FILE* fs);
+
+int
+hpctrace_fmt_datum_pair_outbuf(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
+                               hpcio_outbuf_t* outbuf);
+
+// N.B.: not async safe
+int
+hpctrace_fmt_datum_pair_fwrite(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
+                               FILE* outfs);
+
+int
+hpctrace_fmt_datum_pair_fprint(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
+                               FILE* fs);
 
 
 //***************************************************************************

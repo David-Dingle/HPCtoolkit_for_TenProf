@@ -42,8 +42,8 @@ template <class F> scope_exit<std::decay_t<F>> make_scope_exit(F&& f) {
 Hpcrun4::Hpcrun4(const stdshim::filesystem::path& fn,
                  const stdshim::filesystem::path& meas)
     : ProfileSource(), fileValid(true), attrsValid(true), tattrsValid(true),
-      thread(nullptr), path(fn), measDirPath(fs::weakly_canonical(meas)),
-      tracepath(fn) {
+      thread(nullptr), trace_flags(0), path(fn),
+      measDirPath(fs::weakly_canonical(meas)), tracepath(fn) {
   tracepath.replace_extension(".hpctrace");
   // Try to open up the file. Errors handled inside somewhere.
   file = hpcrun_sparse_open(path.c_str(), 0, 0);
@@ -179,23 +179,39 @@ bool Hpcrun4::setupTrace(unsigned int traceDisorder) noexcept {
     std::fclose(file);
     return false;
   }
-  if (HPCTRACE_HDR_FLAGS_GET_BIT(thdr.flags, HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS)) {
+  if (hpctrace_fmt_hdr_data_centric(thdr.flags)) {
     std::fclose(file);
     return false;
   }
-  callTrace =
-      HPCTRACE_HDR_FLAGS_GET_BIT(thdr.flags, HPCTRACE_HDR_FLAGS_CALL_TRACE_BIT_POS);
+
+  // save trace flags for use by trace API
+  trace_flags = thdr.flags;
+
+  bool isPairFormat = hpctrace_fmt_hdr_pair(trace_flags);
+
   // The file is now placed right at the start of the data.
   trace_off = std::ftell(file);
 
   // Count the number of timepoints in the file, and save it for later.
   std::fseek(file, 0, SEEK_END);
   auto trace_end = std::ftell(file);
-  if ((trace_end - trace_off) % (8 + 4) != 0) {
+
+  // Calculate record size based on format
+  // Pair format: 8 (start) + 8 (end) + 4 (cpId) = 20 bytes
+  // Single format: 8 (time) + 4 (cpId) = 12 bytes
+  size_t record_size = isPairFormat ? 20 : 12;
+
+  if ((trace_end - trace_off) % record_size != 0) {
     std::fclose(file);
     return false;
   }
-  tattrs.ctxTimepointStats((trace_end - trace_off) / (8 + 4), traceDisorder);
+
+  // For pair format, each record generates 2 timepoints (start and end)
+  // For single format, each record is 1 timepoint
+  size_t num_records = (trace_end - trace_off) / record_size;
+  size_t num_timepoints = isPairFormat ? (num_records * 2) : num_records;
+
+  tattrs.ctxTimepointStats(num_timepoints, traceDisorder);
 
   std::fclose(file);
   return true;
@@ -212,6 +228,9 @@ void Hpcrun4::read(const DataClass& needed) {
 }
 
 bool Hpcrun4::realread(const DataClass& needed) try {
+  bool callTrace = hpctrace_fmt_hdr_call(trace_flags);
+  bool isPairFormat = hpctrace_fmt_hdr_pair(trace_flags);
+
   // If attributes or threads are requested, we emit 'em.
   if (needed.hasAttributes() && attrsValid) {
     sink.attributes(std::move(attrs));
@@ -640,28 +659,73 @@ bool Hpcrun4::realread(const DataClass& needed) try {
 
     std::FILE* f = std::fopen(tracepath.c_str(), "rb");
     std::fseek(f, trace_off, SEEK_SET);
-    hpctrace_fmt_datum_t tpoint;
-    while (1) {
-      int err = hpctrace_fmt_datum_fread(&tpoint, 0, f);
-      if (err == HPCFMT_EOF)
-        break;
-      else if (err != HPCFMT_OK) {
-        util::log::info{} << "Error reading trace datum from "
-                          << tracepath.filename().string();
-        return false;
+
+    // Check if this trace uses pair format
+    if (isPairFormat) {
+      // Read pair format traces (GPU traces)
+      Context& global = sink.global();
+      hpctrace_fmt_datum_pair_t tpoint;
+      while (1) {
+        int err = hpctrace_fmt_datum_pair_fread(&tpoint, trace_flags, f);
+        if (err == HPCFMT_EOF)
+          break;
+        else if (err != HPCFMT_OK) {
+          util::log::info{} << "Error reading trace datum pair from "
+                            << tracepath.filename().string();
+          return false;
+        }
+        auto it = nodes.find(tpoint.cpId);
+        if (it != nodes.end()) {
+          if (auto* p_x = std::get_if<singleCtx_t>(&it->second)) {
+            // Emit start timepoint with the actual GPU activity context
+            auto status = sink.timepoint(*thread, callTrace ? p_x->rel : p_x->full,
+                                         std::chrono::nanoseconds(tpoint.start_time));
+
+            if (status == ProfilePipeline::Source::TimepointStatus::rewindStart) {
+              // Put the cursor back at the beginning
+              std::fseek(f, trace_off, SEEK_SET);
+              continue;
+            }
+
+            // Emit end timepoint with global (no-activity) context
+            // This matches the behavior of the old two-record format where
+            // the end was marked with a no_activity node
+            status = sink.timepoint(*thread, global,
+                                    std::chrono::nanoseconds(tpoint.end_time));
+
+            if (status == ProfilePipeline::Source::TimepointStatus::rewindStart) {
+              // Put the cursor back at the beginning
+              std::fseek(f, trace_off, SEEK_SET);
+              continue;
+            }
+          }
+        }
       }
-      auto it = nodes.find(tpoint.cpId);
-      if (it != nodes.end()) {
-        if (auto* p_x = std::get_if<singleCtx_t>(&it->second)) {
-          switch (sink.timepoint(
-              *thread, callTrace ? p_x->rel : p_x->full,
-              std::chrono::nanoseconds(HPCTRACE_FMT_GET_TIME(tpoint.comp)))) {
-          case ProfilePipeline::Source::TimepointStatus::next:
-            break; // 'Round the loop
-          case ProfilePipeline::Source::TimepointStatus::rewindStart:
-            // Put the cursor back at the beginning
-            std::fseek(f, trace_off, SEEK_SET);
-            break;
+    } else {
+      // Read single timestamp format traces (CPU traces, old format)
+      hpctrace_fmt_datum_t tpoint;
+      while (1) {
+        int err = hpctrace_fmt_datum_fread(&tpoint, trace_flags, f);
+        if (err == HPCFMT_EOF)
+          break;
+        else if (err != HPCFMT_OK) {
+          util::log::info{} << "Error reading trace datum from "
+                            << tracepath.filename().string();
+          return false;
+        }
+        auto it = nodes.find(tpoint.cpId);
+        if (it != nodes.end()) {
+          if (auto* p_x = std::get_if<singleCtx_t>(&it->second)) {
+            switch (sink.timepoint(
+                *thread, callTrace ? p_x->rel : p_x->full,
+                std::chrono::nanoseconds(HPCTRACE_FMT_GET_TIME(tpoint.comp)))) {
+            case ProfilePipeline::Source::TimepointStatus::next:
+              break; // 'Round the loop
+            case ProfilePipeline::Source::TimepointStatus::rewindStart:
+              // Put the cursor back at the beginning
+              std::fseek(f, trace_off, SEEK_SET);
+              break;
+            }
           }
         }
       }

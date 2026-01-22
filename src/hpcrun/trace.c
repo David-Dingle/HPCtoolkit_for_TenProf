@@ -138,12 +138,17 @@ hpcrun_trace_open(core_profile_trace_data_t * cptd, hpcrun_trace_type_t type)
       break;
     case HPCRUN_CALL_TRACE:
       HPCTRACE_HDR_FLAGS_SET_BIT(flags, HPCTRACE_HDR_FLAGS_CALL_TRACE_BIT_POS, 1);
+      // GPU traces use CALL_TRACE type and pair format
+      HPCTRACE_HDR_FLAGS_SET_BIT(flags, HPCTRACE_HDR_FLAGS_PAIR_FORMAT_BIT_POS, 1);
       break;
     case HPCRUN_NO_TRACE:
     default:
       assert(false && "Invalid trace type!");
       hpcrun_terminate();
     }
+
+    // Store flags for later use (e.g., when writing trace data)
+    cptd->trace_flags = flags;
 
     ret = hpctrace_fmt_hdr_outbuf(flags, cptd->trace_outbuf);
     hpcrun_trace_file_validate(ret == HPCFMT_OK, "write header to");
@@ -204,6 +209,46 @@ hpcrun_trace_append_stream(core_profile_trace_data_t *cptd, cct_node_t* node,
     int32_t call_path_id = hpcrun_cct_persistent_id(node);
 
     hpcrun_trace_append_with_time_real(cptd, call_path_id, metric_id, dLCA, nanotime);
+  }
+}
+
+
+void
+hpcrun_trace_append_pair(core_profile_trace_data_t *cptd, cct_node_t* node,
+  unsigned int metric_id, uint32_t dLCA, uint64_t start_nanotime, uint64_t end_nanotime)
+{
+  if (tracing && hpcrun_sample_prob_active()) {
+    // Update min/max times for the trace
+    if (cptd->trace_min_time_us == 0) {
+      cptd->trace_min_time_us = start_nanotime;
+    }
+    if (cptd->trace_max_time_us < end_nanotime) {
+      cptd->trace_max_time_us = end_nanotime;
+    }
+
+    // Check ordering (based on start time)
+    if (cptd->trace_last_time > start_nanotime) {
+      cptd->trace_is_ordered = false;
+    }
+    cptd->trace_last_time = end_nanotime; // Use end as last time
+
+    // Mark the leaf of a call path recorded in a trace record for retention
+    // so that the call path associated with the trace record can be recovered.
+    hpcrun_cct_retain(node);
+    int32_t call_path_id = hpcrun_cct_persistent_id(node);
+
+    // Create pair datum
+    hpctrace_fmt_datum_pair_t trace_datum;
+    trace_datum.start_time = start_nanotime;
+    trace_datum.end_time = end_nanotime;
+    trace_datum.cpId = (uint32_t)call_path_id;
+    trace_datum.metricId = (uint32_t)metric_id;
+
+    // Use the stored trace flags
+    hpctrace_hdr_flags_t flags = cptd->trace_flags;
+
+    int ret = hpctrace_fmt_datum_pair_outbuf(&trace_datum, flags, cptd->trace_outbuf);
+    hpcrun_trace_file_validate(ret == HPCFMT_OK, "append_pair");
   }
 }
 

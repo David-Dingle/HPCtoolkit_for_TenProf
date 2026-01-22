@@ -1523,6 +1523,119 @@ hpctrace_fmt_datum_fprint(hpctrace_fmt_datum_t* x, hpctrace_hdr_flags_t flags,
 
 
 //***************************************************************************
+// [hpctrace] trace record/datum - pair format
+//***************************************************************************
+
+int
+hpctrace_fmt_datum_pair_fread(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
+                               FILE* fs)
+{
+  int ret = HPCFMT_OK;
+
+  // Read start_time (8 bytes)
+  ret = hpcfmt_int8_fread(&(x->start_time), fs);
+  if (ret != HPCFMT_OK) {
+    return ret; // can be HPCFMT_EOF
+  }
+
+  // Read end_time (8 bytes)
+  HPCFMT_ThrowIfError(hpcfmt_int8_fread(&(x->end_time), fs));
+
+  // Read cpId (4 bytes)
+  HPCFMT_ThrowIfError(hpcfmt_int4_fread(&(x->cpId), fs));
+
+  // Optionally read metricId
+  if (HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS)) {
+    HPCFMT_ThrowIfError(hpcfmt_int4_fread(&(x->metricId), fs));
+  } else {
+    x->metricId = HPCTRACE_FMT_MetricId_NULL;
+  }
+
+  return HPCFMT_OK;
+}
+
+
+int
+hpctrace_fmt_datum_pair_outbuf(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
+                                hpcio_outbuf_t* outbuf)
+{
+  unsigned char buf[32]; // Maximum size: 8 + 8 + 4 + 4 = 24 bytes
+  int shift, k;
+
+  k = 0;
+
+  // Write start_time (8 bytes)
+  uint64_t start = x->start_time;
+  for (shift = 56; shift >= 0; shift -= 8) {
+    buf[k] = (start >> shift) & 0xff;
+    k++;
+  }
+
+  // Write end_time (8 bytes)
+  uint64_t end = x->end_time;
+  for (shift = 56; shift >= 0; shift -= 8) {
+    buf[k] = (end >> shift) & 0xff;
+    k++;
+  }
+
+  // Write cpId (4 bytes)
+  uint32_t cpId = x->cpId;
+  for (shift = 24; shift >= 0; shift -= 8) {
+    buf[k] = (cpId >> shift) & 0xff;
+    k++;
+  }
+
+  // Optionally write metricId
+  if (HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS)) {
+    uint32_t metricId = x->metricId;
+    for (shift = 24; shift >= 0; shift -= 8) {
+      buf[k] = (metricId >> shift) & 0xff;
+      k++;
+    }
+  }
+
+  if (hpcio_outbuf_write(outbuf, buf, k) != k) {
+    return HPCFMT_ERR;
+  }
+
+  return HPCFMT_OK;
+}
+
+
+int
+hpctrace_fmt_datum_pair_fwrite(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
+                                FILE* outfs)
+{
+  HPCFMT_ThrowIfError(hpcfmt_int8_fwrite(x->start_time, outfs));
+  HPCFMT_ThrowIfError(hpcfmt_int8_fwrite(x->end_time, outfs));
+  HPCFMT_ThrowIfError(hpcfmt_int4_fwrite(x->cpId, outfs));
+  if (HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS)) {
+    HPCFMT_ThrowIfError(hpcfmt_int4_fwrite(x->metricId, outfs));
+  }
+
+  return HPCFMT_OK;
+}
+
+
+int
+hpctrace_fmt_datum_pair_fprint(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
+                                FILE* fs)
+{
+  fprintf(fs, "( start: %llu end: %llu duration: %llu ctxId: %u",
+          (unsigned long long)x->start_time,
+          (unsigned long long)x->end_time,
+          (unsigned long long)(x->end_time - x->start_time),
+          x->cpId);
+  if (HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS)) {
+    fprintf(fs, " metricId: %u",  x->metricId);
+  }
+  fputs(" )\n", fs);
+
+  return HPCFMT_OK;
+}
+
+
+//***************************************************************************
 // hpcprof-metricdb (located here for now)
 //***************************************************************************
 

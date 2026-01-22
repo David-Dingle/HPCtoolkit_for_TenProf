@@ -48,6 +48,11 @@ typedef struct core_profile_trace_data_t {
   void* trace_buffer;
   hpcio_outbuf_t *trace_outbuf;
 
+  // ----------------------------------------
+  // trace format flags
+  // ----------------------------------------
+  hpctrace_hdr_flags_t trace_flags;
+
 } core_profile_trace_data_t;
 
 

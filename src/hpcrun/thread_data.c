@@ -447,11 +447,6 @@ hpcrun_thread_data_init
   td->inside_dlfcn = false;
 
   // ----------------------------------------
-  // gpu trace line support
-  // ----------------------------------------
-  td->gpu_trace_prev_time = 0;
-
-  // ----------------------------------------
   // blame-shifting
   // ----------------------------------------
   td->application_thread_0 = false;

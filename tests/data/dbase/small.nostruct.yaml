@@ -159,13 +159,13 @@ meta: !meta.db/v4
     functions: []
   context: !meta.db/v4/ContextTree
     entry_points:
-    - !meta.db/v4/EntryPoint  # main thread (= main_thread)  #10
-      ctx_id: 10
+    - !meta.db/v4/EntryPoint  # main thread (= main_thread)  #8
+      ctx_id: 8
       entry_point: !meta.db/v4/EntryPoint.EntryPoint main_thread
       pretty_name: main thread
       children:
-      - !meta.db/v4/Context  # -call> [instruction] /testmeas-small+0x11a6  #9
-        ctx_id: 9
+      - !meta.db/v4/Context  # -call> [instruction] /testmeas-small+0x11a6  #7
+        ctx_id: 7
         flags: !meta.db/v4/Context.Flags [has_point]
         relation: !meta.db/v4/Context.Relation call
         lexical_type: !meta.db/v4/Context.LexicalType instruction
@@ -176,8 +176,8 @@ meta: !meta.db/v4
         module: *id005
         offset: 4518
         children:
-        - !meta.db/v4/Context  # -call> [instruction] /testmeas-small+0x1187  #8
-          ctx_id: 8
+        - !meta.db/v4/Context  # -call> [instruction] /testmeas-small+0x1187  #6
+          ctx_id: 6
           flags: !meta.db/v4/Context.Flags [has_point]
           relation: !meta.db/v4/Context.Relation call
           lexical_type: !meta.db/v4/Context.LexicalType instruction
@@ -200,8 +200,8 @@ meta: !meta.db/v4
             module: *id005
             offset: 4436
             children: []
-          - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x1160  #7
-            ctx_id: 7
+          - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x1160  #4
+            ctx_id: 4
             flags: !meta.db/v4/Context.Flags [has_point]
             relation: !meta.db/v4/Context.Relation call
             lexical_type: !meta.db/v4/Context.LexicalType instruction
@@ -212,8 +212,8 @@ meta: !meta.db/v4
             module: *id005
             offset: 4448
             children: []
-          - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x114c  #6
-            ctx_id: 6
+          - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x114c  #3
+            ctx_id: 3
             flags: !meta.db/v4/Context.Flags [has_point]
             relation: !meta.db/v4/Context.Relation call
             lexical_type: !meta.db/v4/Context.LexicalType instruction
@@ -224,8 +224,8 @@ meta: !meta.db/v4
             module: *id005
             offset: 4428
             children: []
-      - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x119c  #11
-        ctx_id: 11
+      - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x119c  #9
+        ctx_id: 9
         flags: !meta.db/v4/Context.Flags [has_point]
         relation: !meta.db/v4/Context.Relation call
         lexical_type: !meta.db/v4/Context.LexicalType instruction
@@ -236,32 +236,8 @@ meta: !meta.db/v4
         module: *id005
         offset: 4508
         children:
-        - !meta.db/v4/Context  # -call> [instruction] /testmeas-small+0x1165  #2
-          ctx_id: 2
-          flags: !meta.db/v4/Context.Flags [has_point]
-          relation: !meta.db/v4/Context.Relation call
-          lexical_type: !meta.db/v4/Context.LexicalType instruction
-          propagation: 0
-          function:
-          file:
-          line:
-          module: *id005
-          offset: 4453
-          children: []
-        - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x1160  #4
-          ctx_id: 4
-          flags: !meta.db/v4/Context.Flags [has_point]
-          relation: !meta.db/v4/Context.Relation call
-          lexical_type: !meta.db/v4/Context.LexicalType instruction
-          propagation: 0
-          function:
-          file:
-          line:
-          module: *id005
-          offset: 4448
-          children: []
-        - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x1154  #3
-          ctx_id: 3
+        - !meta.db/v4/Context  # -call> [instruction] /testmeas-small+0x1154  #1
+          ctx_id: 1
           flags: !meta.db/v4/Context.Flags [has_point]
           relation: !meta.db/v4/Context.Relation call
           lexical_type: !meta.db/v4/Context.LexicalType instruction
@@ -272,8 +248,8 @@ meta: !meta.db/v4
           module: *id005
           offset: 4436
           children: []
-        - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x114c  #1
-          ctx_id: 1
+        - !meta.db/v4/Context # -call> [instruction] /testmeas-small+0x114c  #2
+          ctx_id: 2
           flags: !meta.db/v4/Context.Flags [has_point]
           relation: !meta.db/v4/Context.Relation call
           lexical_type: !meta.db/v4/Context.LexicalType instruction
@@ -293,181 +269,139 @@ profile: !profile.db/v4
       values:
         0:  # for <root>
           3: 1.0  # for sum / '1' / execution  #3
-          7: 1.211497 # for sum / '$$' / execution  #7
-          11: 1.467724981009 # for sum / '($$^2)' / execution  #11
-          15: 1.211497 # for min / '$$' / execution  #15
-          19: 1.211497 # for max / '$$' / execution  #19
-        1: # for -call> [instruction] /testmeas-small+0x114c  #1
+          7: 1.2110569999999998 # for sum / '$$' / execution  #7
+          11: 1.4666590572489995 # for sum / '($$^2)' / execution  #11
+          15: 1.2110569999999998 # for min / '$$' / execution  #15
+          19: 1.2110569999999998 # for max / '$$' / execution  #19
+        1: # for -call> [instruction] /testmeas-small+0x1154  #1
           0: 1.0  # for sum / '1' / point  #0
           1: 1.0 # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          4: 0.100786 # for sum / '$$' / point  #4
-          5: 0.100786 # for sum / '$$' / function  #5
-          6: 0.100786 # for sum / '$$' / lex_aware  #6
-          7: 0.100786 # for sum / '$$' / execution  #7
-          8: 0.010157817796 # for sum / '($$^2)' / point  #8
-          9: 0.010157817796 # for sum / '($$^2)' / function  #9
-          10: 0.010157817796 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.010157817796 # for sum / '($$^2)' / execution  #11
-          12: 0.100786 # for min / '$$' / point  #12
-          13: 0.100786 # for min / '$$' / function  #13
-          14: 0.100786 # for min / '$$' / lex_aware  #14
-          15: 0.100786 # for min / '$$' / execution  #15
-          16: 0.100786 # for max / '$$' / point  #16
-          17: 0.100786 # for max / '$$' / function  #17
-          18: 0.100786 # for max / '$$' / lex_aware  #18
-          19: 0.100786 # for max / '$$' / execution  #19
-        2: # for -call> [instruction] /testmeas-small+0x1165  #2
+          4: 0.201457 # for sum / '$$' / point  #4
+          5: 0.201457 # for sum / '$$' / function  #5
+          6: 0.201457 # for sum / '$$' / lex_aware  #6
+          7: 0.201457 # for sum / '$$' / execution  #7
+          8: 0.040584922849 # for sum / '($$^2)' / point  #8
+          9: 0.040584922849 # for sum / '($$^2)' / function  #9
+          10: 0.040584922849 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.040584922849 # for sum / '($$^2)' / execution  #11
+          12: 0.201457 # for min / '$$' / point  #12
+          13: 0.201457 # for min / '$$' / function  #13
+          14: 0.201457 # for min / '$$' / lex_aware  #14
+          15: 0.201457 # for min / '$$' / execution  #15
+          16: 0.201457 # for max / '$$' / point  #16
+          17: 0.201457 # for max / '$$' / function  #17
+          18: 0.201457 # for max / '$$' / lex_aware  #18
+          19: 0.201457 # for max / '$$' / execution  #19
+        2: # for -call> [instruction] /testmeas-small+0x114c  #2
           0: 1.0  # for sum / '1' / point  #0
           1: 1.0 # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          4: 0.201888 # for sum / '$$' / point  #4
-          5: 0.201888 # for sum / '$$' / function  #5
-          6: 0.201888 # for sum / '$$' / lex_aware  #6
-          7: 0.201888 # for sum / '$$' / execution  #7
-          8: 0.04075876454400001 # for sum / '($$^2)' / point  #8
-          9: 0.04075876454400001 # for sum / '($$^2)' / function  #9
-          10: 0.04075876454400001 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.04075876454400001 # for sum / '($$^2)' / execution  #11
-          12: 0.201888 # for min / '$$' / point  #12
-          13: 0.201888 # for min / '$$' / function  #13
-          14: 0.201888 # for min / '$$' / lex_aware  #14
-          15: 0.201888 # for min / '$$' / execution  #15
-          16: 0.201888 # for max / '$$' / point  #16
-          17: 0.201888 # for max / '$$' / function  #17
-          18: 0.201888 # for max / '$$' / lex_aware  #18
-          19: 0.201888 # for max / '$$' / execution  #19
-        3: # for -call> [instruction] /testmeas-small+0x1154  #3
+          4: 0.403755 # for sum / '$$' / point  #4
+          5: 0.403755 # for sum / '$$' / function  #5
+          6: 0.403755 # for sum / '$$' / lex_aware  #6
+          7: 0.403755 # for sum / '$$' / execution  #7
+          8: 0.16301810002499997 # for sum / '($$^2)' / point  #8
+          9: 0.16301810002499997 # for sum / '($$^2)' / function  #9
+          10: 0.16301810002499997 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.16301810002499997 # for sum / '($$^2)' / execution  #11
+          12: 0.403755 # for min / '$$' / point  #12
+          13: 0.403755 # for min / '$$' / function  #13
+          14: 0.403755 # for min / '$$' / lex_aware  #14
+          15: 0.403755 # for min / '$$' / execution  #15
+          16: 0.403755 # for max / '$$' / point  #16
+          17: 0.403755 # for max / '$$' / function  #17
+          18: 0.403755 # for max / '$$' / lex_aware  #18
+          19: 0.403755 # for max / '$$' / execution  #19
+        3: # for -call> [instruction] /testmeas-small+0x114c  #3
           0: 1.0  # for sum / '1' / point  #0
           1: 1.0 # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          4: 0.20195400000000002 # for sum / '$$' / point  #4
-          5: 0.20195400000000002 # for sum / '$$' / function  #5
-          6: 0.20195400000000002 # for sum / '$$' / lex_aware  #6
-          7: 0.20195400000000002 # for sum / '$$' / execution  #7
-          8: 0.04078541811600001 # for sum / '($$^2)' / point  #8
-          9: 0.04078541811600001 # for sum / '($$^2)' / function  #9
-          10: 0.04078541811600001 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.04078541811600001 # for sum / '($$^2)' / execution  #11
-          12: 0.20195400000000002 # for min / '$$' / point  #12
-          13: 0.20195400000000002 # for min / '$$' / function  #13
-          14: 0.20195400000000002 # for min / '$$' / lex_aware  #14
-          15: 0.20195400000000002 # for min / '$$' / execution  #15
-          16: 0.20195400000000002 # for max / '$$' / point  #16
-          17: 0.20195400000000002 # for max / '$$' / function  #17
-          18: 0.20195400000000002 # for max / '$$' / lex_aware  #18
-          19: 0.20195400000000002 # for max / '$$' / execution  #19
+          4: 0.302942 # for sum / '$$' / point  #4
+          5: 0.302942 # for sum / '$$' / function  #5
+          6: 0.302942 # for sum / '$$' / lex_aware  #6
+          7: 0.302942 # for sum / '$$' / execution  #7
+          8: 0.091773855364 # for sum / '($$^2)' / point  #8
+          9: 0.091773855364 # for sum / '($$^2)' / function  #9
+          10: 0.091773855364 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.091773855364 # for sum / '($$^2)' / execution  #11
+          12: 0.302942 # for min / '$$' / point  #12
+          13: 0.302942 # for min / '$$' / function  #13
+          14: 0.302942 # for min / '$$' / lex_aware  #14
+          15: 0.302942 # for min / '$$' / execution  #15
+          16: 0.302942 # for max / '$$' / point  #16
+          17: 0.302942 # for max / '$$' / function  #17
+          18: 0.302942 # for max / '$$' / lex_aware  #18
+          19: 0.302942 # for max / '$$' / execution  #19
         4: # for -call> [instruction] /testmeas-small+0x1160  #4
           0: 1.0  # for sum / '1' / point  #0
           1: 1.0 # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          4: 0.100977 # for sum / '$$' / point  #4
-          5: 0.100977 # for sum / '$$' / function  #5
-          6: 0.100977 # for sum / '$$' / lex_aware  #6
-          7: 0.100977 # for sum / '$$' / execution  #7
-          8: 0.010196354529 # for sum / '($$^2)' / point  #8
-          9: 0.010196354529 # for sum / '($$^2)' / function  #9
-          10: 0.010196354529 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.010196354529 # for sum / '($$^2)' / execution  #11
-          12: 0.100977 # for min / '$$' / point  #12
-          13: 0.100977 # for min / '$$' / function  #13
-          14: 0.100977 # for min / '$$' / lex_aware  #14
-          15: 0.100977 # for min / '$$' / execution  #15
-          16: 0.100977 # for max / '$$' / point  #16
-          17: 0.100977 # for max / '$$' / function  #17
-          18: 0.100977 # for max / '$$' / lex_aware  #18
-          19: 0.100977 # for max / '$$' / execution  #19
+          4: 0.100946 # for sum / '$$' / point  #4
+          5: 0.100946 # for sum / '$$' / function  #5
+          6: 0.100946 # for sum / '$$' / lex_aware  #6
+          7: 0.100946 # for sum / '$$' / execution  #7
+          8: 0.010190094915999998 # for sum / '($$^2)' / point  #8
+          9: 0.010190094915999998 # for sum / '($$^2)' / function  #9
+          10: 0.010190094915999998 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.010190094915999998 # for sum / '($$^2)' / execution  #11
+          12: 0.100946 # for min / '$$' / point  #12
+          13: 0.100946 # for min / '$$' / function  #13
+          14: 0.100946 # for min / '$$' / lex_aware  #14
+          15: 0.100946 # for min / '$$' / execution  #15
+          16: 0.100946 # for max / '$$' / point  #16
+          17: 0.100946 # for max / '$$' / function  #17
+          18: 0.100946 # for max / '$$' / lex_aware  #18
+          19: 0.100946 # for max / '$$' / execution  #19
         5: # for -call> [instruction] /testmeas-small+0x1154  #5
           0: 1.0  # for sum / '1' / point  #0
           1: 1.0 # for sum / '1' / function  #1
           2: 1.0 # for sum / '1' / lex_aware  #2
           3: 1.0 # for sum / '1' / execution  #3
-          4: 0.403904 # for sum / '$$' / point  #4
-          5: 0.403904 # for sum / '$$' / function  #5
-          6: 0.403904 # for sum / '$$' / lex_aware  #6
-          7: 0.403904 # for sum / '$$' / execution  #7
-          8: 0.163138441216 # for sum / '($$^2)' / point  #8
-          9: 0.163138441216 # for sum / '($$^2)' / function  #9
-          10: 0.163138441216 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.163138441216 # for sum / '($$^2)' / execution  #11
-          12: 0.403904 # for min / '$$' / point  #12
-          13: 0.403904 # for min / '$$' / function  #13
-          14: 0.403904 # for min / '$$' / lex_aware  #14
-          15: 0.403904 # for min / '$$' / execution  #15
-          16: 0.403904 # for max / '$$' / point  #16
-          17: 0.403904 # for max / '$$' / function  #17
-          18: 0.403904 # for max / '$$' / lex_aware  #18
-          19: 0.403904 # for max / '$$' / execution  #19
-        6: # for -call> [instruction] /testmeas-small+0x114c  #6
-          0: 1.0  # for sum / '1' / point  #0
-          1: 1.0 # for sum / '1' / function  #1
-          2: 1.0 # for sum / '1' / lex_aware  #2
-          3: 1.0 # for sum / '1' / execution  #3
-          4: 0.10099 # for sum / '$$' / point  #4
-          5: 0.10099 # for sum / '$$' / function  #5
-          6: 0.10099 # for sum / '$$' / lex_aware  #6
-          7: 0.10099 # for sum / '$$' / execution  #7
-          8: 0.0101989801 # for sum / '($$^2)' / point  #8
-          9: 0.0101989801 # for sum / '($$^2)' / function  #9
-          10: 0.0101989801 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.0101989801 # for sum / '($$^2)' / execution  #11
-          12: 0.10099 # for min / '$$' / point  #12
-          13: 0.10099 # for min / '$$' / function  #13
-          14: 0.10099 # for min / '$$' / lex_aware  #14
-          15: 0.10099 # for min / '$$' / execution  #15
-          16: 0.10099 # for max / '$$' / point  #16
-          17: 0.10099 # for max / '$$' / function  #17
-          18: 0.10099 # for max / '$$' / lex_aware  #18
-          19: 0.10099 # for max / '$$' / execution  #19
-        7: # for -call> [instruction] /testmeas-small+0x1160  #7
-          0: 1.0  # for sum / '1' / point  #0
-          1: 1.0 # for sum / '1' / function  #1
-          2: 1.0 # for sum / '1' / lex_aware  #2
-          3: 1.0 # for sum / '1' / execution  #3
-          4: 0.100998 # for sum / '$$' / point  #4
-          5: 0.100998 # for sum / '$$' / function  #5
-          6: 0.100998 # for sum / '$$' / lex_aware  #6
-          7: 0.100998 # for sum / '$$' / execution  #7
-          8: 0.010200596004000001 # for sum / '($$^2)' / point  #8
-          9: 0.010200596004000001 # for sum / '($$^2)' / function  #9
-          10: 0.010200596004000001 # for sum / '($$^2)' / lex_aware  #10
-          11: 0.010200596004000001 # for sum / '($$^2)' / execution  #11
-          12: 0.100998 # for min / '$$' / point  #12
-          13: 0.100998 # for min / '$$' / function  #13
-          14: 0.100998 # for min / '$$' / lex_aware  #14
-          15: 0.100998 # for min / '$$' / execution  #15
-          16: 0.100998 # for max / '$$' / point  #16
-          17: 0.100998 # for max / '$$' / function  #17
-          18: 0.100998 # for max / '$$' / lex_aware  #18
-          19: 0.100998 # for max / '$$' / execution  #19
-        8: # for -call> [instruction] /testmeas-small+0x1187  #8
+          4: 0.201957 # for sum / '$$' / point  #4
+          5: 0.201957 # for sum / '$$' / function  #5
+          6: 0.201957 # for sum / '$$' / lex_aware  #6
+          7: 0.201957 # for sum / '$$' / execution  #7
+          8: 0.040786629849 # for sum / '($$^2)' / point  #8
+          9: 0.040786629849 # for sum / '($$^2)' / function  #9
+          10: 0.040786629849 # for sum / '($$^2)' / lex_aware  #10
+          11: 0.040786629849 # for sum / '($$^2)' / execution  #11
+          12: 0.201957 # for min / '$$' / point  #12
+          13: 0.201957 # for min / '$$' / function  #13
+          14: 0.201957 # for min / '$$' / lex_aware  #14
+          15: 0.201957 # for min / '$$' / execution  #15
+          16: 0.201957 # for max / '$$' / point  #16
+          17: 0.201957 # for max / '$$' / function  #17
+          18: 0.201957 # for max / '$$' / lex_aware  #18
+          19: 0.201957 # for max / '$$' / execution  #19
+        6: # for -call> [instruction] /testmeas-small+0x1187  #6
           3: 1.0  # for sum / '1' / execution  #3
-          7: 0.605892 # for sum / '$$' / execution  #7
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          15: 0.605892 # for min / '$$' / execution  #15
-          19: 0.605892 # for max / '$$' / execution  #19
-        9: # for -call> [instruction] /testmeas-small+0x11a6  #9
+          7: 0.605845 # for sum / '$$' / execution  #7
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          15: 0.605845 # for min / '$$' / execution  #15
+          19: 0.605845 # for max / '$$' / execution  #19
+        7: # for -call> [instruction] /testmeas-small+0x11a6  #7
           3: 1.0  # for sum / '1' / execution  #3
-          7: 0.605892 # for sum / '$$' / execution  #7
-          11: 0.367105115664 # for sum / '($$^2)' / execution  #11
-          15: 0.605892 # for min / '$$' / execution  #15
-          19: 0.605892 # for max / '$$' / execution  #19
-        10: # for main thread (= main_thread)  #10
+          7: 0.605845 # for sum / '$$' / execution  #7
+          11: 0.36704816402499996 # for sum / '($$^2)' / execution  #11
+          15: 0.605845 # for min / '$$' / execution  #15
+          19: 0.605845 # for max / '$$' / execution  #19
+        8: # for main thread (= main_thread)  #8
           3: 1.0  # for sum / '1' / execution  #3
-          7: 1.211497 # for sum / '$$' / execution  #7
-          11: 1.467724981009 # for sum / '($$^2)' / execution  #11
-          15: 1.211497 # for min / '$$' / execution  #15
-          19: 1.211497 # for max / '$$' / execution  #19
-        11: # for -call> [instruction] /testmeas-small+0x119c  #11
+          7: 1.2110569999999998 # for sum / '$$' / execution  #7
+          11: 1.4666590572489995 # for sum / '($$^2)' / execution  #11
+          15: 1.2110569999999998 # for min / '$$' / execution  #15
+          19: 1.2110569999999998 # for max / '$$' / execution  #19
+        9: # for -call> [instruction] /testmeas-small+0x119c  #9
           3: 1.0  # for sum / '1' / execution  #3
-          7: 0.6056050000000001 # for sum / '$$' / execution  #7
-          11: 0.36675741602500006 # for sum / '($$^2)' / execution  #11
-          15: 0.6056050000000001 # for min / '$$' / execution  #15
-          19: 0.6056050000000001 # for max / '$$' / execution  #19
+          7: 0.605212 # for sum / '$$' / execution  #7
+          11: 0.366281564944 # for sum / '($$^2)' / execution  #11
+          15: 0.605212 # for min / '$$' / execution  #15
+          19: 0.605212 # for max / '$$' / execution  #19
     - !profile.db/v4/Profile # {NODE 0 [0x11ac0300] / THREAD 0} []
       id_tuple: !profile.db/v4/IdentifierTuple  # NODE 0 [0x11ac0300] / THREAD 0
         ids:
@@ -484,188 +418,158 @@ profile: !profile.db/v4
       flags: !profile.db/v4/Profile.Flags []
       values:
         0:  # for <root>
-          3: 1.211497  # for execution  #3
-        1: # for -call> [instruction] /testmeas-small+0x114c  #1
-          0: 0.100786  # for point  #0
-          1: 0.100786 # for function  #1
-          2: 0.100786 # for lex_aware  #2
-          3: 0.100786 # for execution  #3
-        2: # for -call> [instruction] /testmeas-small+0x1165  #2
-          0: 0.201888  # for point  #0
-          1: 0.201888 # for function  #1
-          2: 0.201888 # for lex_aware  #2
-          3: 0.201888 # for execution  #3
-        3: # for -call> [instruction] /testmeas-small+0x1154  #3
-          0: 0.20195400000000002  # for point  #0
-          1: 0.20195400000000002 # for function  #1
-          2: 0.20195400000000002 # for lex_aware  #2
-          3: 0.20195400000000002 # for execution  #3
+          3: 1.2110569999999998  # for execution  #3
+        1: # for -call> [instruction] /testmeas-small+0x1154  #1
+          0: 0.201457  # for point  #0
+          1: 0.201457 # for function  #1
+          2: 0.201457 # for lex_aware  #2
+          3: 0.201457 # for execution  #3
+        2: # for -call> [instruction] /testmeas-small+0x114c  #2
+          0: 0.403755  # for point  #0
+          1: 0.403755 # for function  #1
+          2: 0.403755 # for lex_aware  #2
+          3: 0.403755 # for execution  #3
+        3: # for -call> [instruction] /testmeas-small+0x114c  #3
+          0: 0.302942  # for point  #0
+          1: 0.302942 # for function  #1
+          2: 0.302942 # for lex_aware  #2
+          3: 0.302942 # for execution  #3
         4: # for -call> [instruction] /testmeas-small+0x1160  #4
-          0: 0.100977  # for point  #0
-          1: 0.100977 # for function  #1
-          2: 0.100977 # for lex_aware  #2
-          3: 0.100977 # for execution  #3
+          0: 0.100946  # for point  #0
+          1: 0.100946 # for function  #1
+          2: 0.100946 # for lex_aware  #2
+          3: 0.100946 # for execution  #3
         5: # for -call> [instruction] /testmeas-small+0x1154  #5
-          0: 0.403904  # for point  #0
-          1: 0.403904 # for function  #1
-          2: 0.403904 # for lex_aware  #2
-          3: 0.403904 # for execution  #3
-        6: # for -call> [instruction] /testmeas-small+0x114c  #6
-          0: 0.10099  # for point  #0
-          1: 0.10099 # for function  #1
-          2: 0.10099 # for lex_aware  #2
-          3: 0.10099 # for execution  #3
-        7: # for -call> [instruction] /testmeas-small+0x1160  #7
-          0: 0.100998  # for point  #0
-          1: 0.100998 # for function  #1
-          2: 0.100998 # for lex_aware  #2
-          3: 0.100998 # for execution  #3
-        8: # for -call> [instruction] /testmeas-small+0x1187  #8
-          3: 0.605892  # for execution  #3
-        9: # for -call> [instruction] /testmeas-small+0x11a6  #9
-          3: 0.605892  # for execution  #3
-        10: # for main thread (= main_thread)  #10
-          3: 1.211497  # for execution  #3
-        11: # for -call> [instruction] /testmeas-small+0x119c  #11
-          3: 0.6056050000000001  # for execution  #3
+          0: 0.201957  # for point  #0
+          1: 0.201957 # for function  #1
+          2: 0.201957 # for lex_aware  #2
+          3: 0.201957 # for execution  #3
+        6: # for -call> [instruction] /testmeas-small+0x1187  #6
+          3: 0.605845  # for execution  #3
+        7: # for -call> [instruction] /testmeas-small+0x11a6  #7
+          3: 0.605845  # for execution  #3
+        8: # for main thread (= main_thread)  #8
+          3: 1.2110569999999998  # for execution  #3
+        9: # for -call> [instruction] /testmeas-small+0x119c  #9
+          3: 0.605212  # for execution  #3
 context: !cct.db/v4
   ctx_infos: !cct.db/v4/ContextInfos
     contexts:
     - !cct.db/v4/PerContext  # for <root>
       values:
         3:  # for execution  #3
-          1: 1.211497  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x114c  #1
+          1: 1.2110569999999998  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x1154  #1
       values:
         0:  # for point  #0
-          1: 0.100786  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.201457  # for {NODE 0 [0x11ac0300] / THREAD 0}
         1: # for function  #1
-          1: 0.100786  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.201457  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.100786  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.201457  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.100786  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x1165  #2
+          1: 0.201457  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x114c  #2
       values:
         0:  # for point  #0
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.403755  # for {NODE 0 [0x11ac0300] / THREAD 0}
         1: # for function  #1
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.403755  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.403755  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.201888  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x1154  #3
+          1: 0.403755  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x114c  #3
       values:
         0:  # for point  #0
-          1: 0.20195400000000002  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.302942  # for {NODE 0 [0x11ac0300] / THREAD 0}
         1: # for function  #1
-          1: 0.20195400000000002  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.302942  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.20195400000000002  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.302942  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.20195400000000002  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.302942  # for {NODE 0 [0x11ac0300] / THREAD 0}
     - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x1160  #4
       values:
         0:  # for point  #0
-          1: 0.100977  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.100946  # for {NODE 0 [0x11ac0300] / THREAD 0}
         1: # for function  #1
-          1: 0.100977  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.100946  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.100977  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.100946  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.100977  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.100946  # for {NODE 0 [0x11ac0300] / THREAD 0}
     - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x1154  #5
       values:
         0:  # for point  #0
-          1: 0.403904  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.201957  # for {NODE 0 [0x11ac0300] / THREAD 0}
         1: # for function  #1
-          1: 0.403904  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.201957  # for {NODE 0 [0x11ac0300] / THREAD 0}
         2: # for lex_aware  #2
-          1: 0.403904  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.201957  # for {NODE 0 [0x11ac0300] / THREAD 0}
         3: # for execution  #3
-          1: 0.403904  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x114c  #6
-      values:
-        0:  # for point  #0
-          1: 0.10099  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        1: # for function  #1
-          1: 0.10099  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        2: # for lex_aware  #2
-          1: 0.10099  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        3: # for execution  #3
-          1: 0.10099  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x1160  #7
-      values:
-        0:  # for point  #0
-          1: 0.100998  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        1: # for function  #1
-          1: 0.100998  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        2: # for lex_aware  #2
-          1: 0.100998  # for {NODE 0 [0x11ac0300] / THREAD 0}
-        3: # for execution  #3
-          1: 0.100998  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x1187  #8
+          1: 0.201957  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x1187  #6
       values:
         3:  # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x11a6  #9
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x11a6  #7
       values:
         3:  # for execution  #3
-          1: 0.605892  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for main thread (= main_thread)  #10
+          1: 0.605845  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for main thread (= main_thread)  #8
       values:
         3:  # for execution  #3
-          1: 1.211497  # for {NODE 0 [0x11ac0300] / THREAD 0}
-    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x119c  #11
+          1: 1.2110569999999998  # for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !cct.db/v4/PerContext # for -call> [instruction] /testmeas-small+0x119c  #9
       values:
         3:  # for execution  #3
-          1: 0.6056050000000001  # for {NODE 0 [0x11ac0300] / THREAD 0}
+          1: 0.605212  # for {NODE 0 [0x11ac0300] / THREAD 0}
 trace: !trace.db/v4
   ctx_traces: !trace.db/v4/ContextTraceHeaders
     timestamp_range:
-      min: 1764945433463602000
-      max: 1764945434675418000
+      min: 1768710907755688000
+      max: 1768710908967184000
     traces:
-    - !trace.db/v4/ContextTrace  # 1.211816000s (1764945433.463602066-1764945434.675417900) for {NODE 0 [0x11ac0300] / THREAD 0}
+    - !trace.db/v4/ContextTrace  # 1.211496000s (1768710907.755687952-1768710908.967184067) for {NODE 0 [0x11ac0300] / THREAD 0}
       prof_index: 1
       line:
       - !trace.db/v4/ContextTraceElement  # +0.000000000s at <root>
-        timestamp: 1764945433463602000
+        timestamp: 1768710907755688000
         ctx_id: 0
-      - !trace.db/v4/ContextTraceElement # +0.100917000s at -call> [instruction] /testmeas-small+0x114c  #1
-        timestamp: 1764945433564519000
+      - !trace.db/v4/ContextTraceElement # +0.100602000s at -call> [instruction] /testmeas-small+0x1154  #1
+        timestamp: 1768710907856290000
         ctx_id: 1
-      - !trace.db/v4/ContextTraceElement # +0.201834000s at -call> [instruction] /testmeas-small+0x1165  #2
-        timestamp: 1764945433665436000
+      - !trace.db/v4/ContextTraceElement # +0.201494000s at -call> [instruction] /testmeas-small+0x114c  #2
+        timestamp: 1768710907957182000
         ctx_id: 2
-      - !trace.db/v4/ContextTraceElement # +0.302821000s at -call> [instruction] /testmeas-small+0x1154  #3
-        timestamp: 1764945433766423000
-        ctx_id: 3
-      - !trace.db/v4/ContextTraceElement # +0.403816000s at -call> [instruction] /testmeas-small+0x1154  #3
-        timestamp: 1764945433867418000
-        ctx_id: 3
-      - !trace.db/v4/ContextTraceElement # +0.504826000s at -call> [instruction] /testmeas-small+0x1165  #2
-        timestamp: 1764945433968428000
+      - !trace.db/v4/ContextTraceElement # +0.302493000s at -call> [instruction] /testmeas-small+0x114c  #2
+        timestamp: 1768710908058181000
         ctx_id: 2
-      - !trace.db/v4/ContextTraceElement # +0.605819000s at -call> [instruction] /testmeas-small+0x1160  #4
-        timestamp: 1764945434069421000
+      - !trace.db/v4/ContextTraceElement # +0.403497000s at -call> [instruction] /testmeas-small+0x114c  #2
+        timestamp: 1768710908159185000
+        ctx_id: 2
+      - !trace.db/v4/ContextTraceElement # +0.504478000s at -call> [instruction] /testmeas-small+0x114c  #2
+        timestamp: 1768710908260166000
+        ctx_id: 2
+      - !trace.db/v4/ContextTraceElement # +0.605497000s at -call> [instruction] /testmeas-small+0x1154  #1
+        timestamp: 1768710908361185000
+        ctx_id: 1
+      - !trace.db/v4/ContextTraceElement # +0.706519000s at -call> [instruction] /testmeas-small+0x114c  #3
+        timestamp: 1768710908462207000
+        ctx_id: 3
+      - !trace.db/v4/ContextTraceElement # +0.807487000s at -call> [instruction] /testmeas-small+0x1160  #4
+        timestamp: 1768710908563175000
         ctx_id: 4
-      - !trace.db/v4/ContextTraceElement # +0.706843000s at -call> [instruction] /testmeas-small+0x1154  #5
-        timestamp: 1764945434170445000
+      - !trace.db/v4/ContextTraceElement # +0.908487000s at -call> [instruction] /testmeas-small+0x1154  #5
+        timestamp: 1768710908664175000
         ctx_id: 5
-      - !trace.db/v4/ContextTraceElement # +0.807816000s at -call> [instruction] /testmeas-small+0x1154  #5
-        timestamp: 1764945434271418000
-        ctx_id: 5
-      - !trace.db/v4/ContextTraceElement # +0.908820000s at -call> [instruction] /testmeas-small+0x114c  #6
-        timestamp: 1764945434372422000
-        ctx_id: 6
-      - !trace.db/v4/ContextTraceElement # +1.009813000s at -call> [instruction] /testmeas-small+0x1154  #5
-        timestamp: 1764945434473415000
-        ctx_id: 5
-      - !trace.db/v4/ContextTraceElement # +1.110829000s at -call> [instruction] /testmeas-small+0x1160  #7
-        timestamp: 1764945434574431000
-        ctx_id: 7
-      - !trace.db/v4/ContextTraceElement # +1.211816000s at -call> [instruction] /testmeas-small+0x1154  #5
-        timestamp: 1764945434675418000
+      - !trace.db/v4/ContextTraceElement # +1.009476000s at -call> [instruction] /testmeas-small+0x114c  #3
+        timestamp: 1768710908765164000
+        ctx_id: 3
+      - !trace.db/v4/ContextTraceElement # +1.110496000s at -call> [instruction] /testmeas-small+0x114c  #3
+        timestamp: 1768710908866184000
+        ctx_id: 3
+      - !trace.db/v4/ContextTraceElement # +1.211496000s at -call> [instruction] /testmeas-small+0x1154  #5
+        timestamp: 1768710908967184000
         ctx_id: 5
