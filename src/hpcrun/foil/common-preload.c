@@ -164,7 +164,6 @@ static void load_core_foil() {
       .mpi = core_dlsym(h, "hpcrun_foil_fetch_hooks_mpi"),
       .ompt = core_dlsym(h, "hpcrun_foil_fetch_hooks_ompt"),
       .opencl = core_dlsym(h, "hpcrun_foil_fetch_hooks_opencl"),
-      .level0 = core_dlsym(h, "hpcrun_foil_fetch_hooks_level0"),
       .rocm = core_dlsym(h, "hpcrun_foil_fetch_hooks_rocm"),
   };
 }

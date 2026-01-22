@@ -13,7 +13,10 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
+#include <err.h>
+#include <errno.h>
 
 
 //******************************************************************************
@@ -92,6 +95,12 @@ static bool level0_metrics_env = false;
 static bool level0_pc_sampling_requested = false;  // Track if PC sampling was requested via event
 static bool level0_pc_sampling_initialized = false; // Track if PC sampling library was initialized
 
+// 2025.2 variables for callback functions
+static zel_tracer_desc_t tracer_desc = { ZEL_STRUCTURE_TYPE_TRACER_DESC, NULL, NULL };
+static zel_tracer_handle_t tracer = NULL;
+
+static ze_callbacks_t prologue_callbacks;
+static ze_callbacks_t epilogue_callbacks;
 
 
 //******************************************************************************
@@ -531,8 +540,552 @@ level0_attribute_command_queue
 
 
 //******************************************************************************
-// interface operations
+// 2025.2 callback functions
 //******************************************************************************
+
+static void
+hpcrun_pre_zeCommandListAppendLaunchKernel (
+  ze_command_list_append_launch_kernel_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeCommandListAppendLaunchKernel: enter\n");
+
+  // Entry action:
+  // We need to create a new event for querying time stamps
+  // if the user appends the kernel with an empty event parameter
+  ze_event_handle_t new_event_handle =
+    level0_command_list_append_launch_kernel_entry(
+      *(params->phKernel),
+      *(params->phCommandList),
+      *(params->phSignalEvent));
+
+  PRINT("hpcrun_pre_zeCommandListAppendLaunchKernel: old handle: %p  new handle: %p\n",
+	*(params->phSignalEvent), new_event_handle);
+
+  *(params->phSignalEvent) = new_event_handle;
+
+  PRINT("hpcrun_pre_zeCommandListAppendLaunchKernel: exit\n");
+}
+
+
+static void
+hpcrun_post_zeCommandListAppendLaunchKernel (
+  ze_command_list_append_launch_kernel_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_post_zeCommandListAppendLaunchKernel: enter\n");
+
+  // Exit action
+  level0_process_immediate_command_list(
+    *(params->phSignalEvent),
+    *(params->phCommandList));
+
+  PRINT("hpcrun_post_zeCommandListAppendLaunchKernel: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeCommandListAppendMemoryCopy (
+  ze_command_list_append_memory_copy_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeCommandListAppendMemoryCopy: enter\n");
+
+  // We need to create a new event for querying time stamps
+  // if the user appends the kernel with an empty event parameter
+
+  ze_event_handle_t new_event_handle =
+    level0_command_list_append_launch_memcpy_entry(
+      *(params->phCommandList),
+      *(params->phSignalEvent),
+      *(params->psize),
+      *(params->pdstptr),
+      *(params->psrcptr));
+
+  PRINT("hpcrun_pre_zeCommandListAppendMemoryCopy: old handle: %p  new handle: %p\n",
+	*(params->phSignalEvent), new_event_handle);
+
+  *(params->phSignalEvent) = new_event_handle;
+
+  PRINT("hpcrun_pre_zeCommandListAppendMemoryCopy: exit\n");
+}
+
+
+static void
+hpcrun_post_zeCommandListAppendMemoryCopy (
+  ze_command_list_append_memory_copy_params_t * params,
+  ze_result_t  result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_post_zeCommandListAppendMemoryCopy: enter\n");
+
+  level0_process_immediate_command_list(
+    *(params->phSignalEvent),
+    *(params->phCommandList));
+
+  PRINT("hpcrun_post_zeCommandListAppendMemoryCopy: exit\n");
+}
+
+
+static void
+hpcrun_post_zeCommandListCreate (
+  ze_command_list_create_params_t * params,
+  ze_result_t  result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_post_zeCommandListCreate: enter\n");
+
+  level0_command_list_create_exit(
+    **(params->pphCommandList),
+    *(params->phContext),
+    *(params->phDevice),
+    0);
+
+  PRINT("hpcrun_post_zeCommandListCreate: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeCommandListCreateImmediate (
+  ze_command_list_create_immediate_params_t * params,
+  ze_result_t  result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeCommandListCreateImmediate: enter\n");
+
+  // hpctoolkit doesn't yet properly synchronize asynchronous command lists
+  // FIXME: force the execution to be synchronous
+
+  ze_command_queue_desc_t * new_desc = malloc(sizeof(ze_command_queue_desc_t));
+
+  memcpy(new_desc, *(params->paltdesc), sizeof(ze_command_queue_desc_t));
+  new_desc->mode = ZE_COMMAND_QUEUE_MODE_SYNCHRONOUS;
+
+  PRINT("hpcrun_pre_zeCommandListCreateImmediate: old cmd queue: %p  new cmd queue: %p\n",
+	*(params->paltdesc), new_desc);
+
+  *(params->paltdesc) = new_desc;
+  *instance_data = new_desc;
+
+  PRINT("hpcrun_pre_zeCommandListCreateImmediate: exit\n");
+}
+
+
+static void
+hpcrun_post_zeCommandListCreateImmediate (
+  ze_command_list_create_immediate_params_t * params,
+  ze_result_t  result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_post_zeCommandListCreateImmediate: enter\n");
+
+  level0_command_list_create_exit(
+    **(params->pphCommandList),
+    *(params->phContext),
+    *(params->phDevice),
+    1);
+
+  free(*instance_data);
+
+  PRINT("hpcrun_post_zeCommandListCreateImmediate: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeCommandListDestroy (
+  ze_command_list_destroy_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeCommandListDestroy: enter\n");
+
+  level0_command_list_destroy_entry(*(params->phCommandList));
+
+  PRINT("hpcrun_pre_zeCommandListDestroy: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeCommandListReset (
+  ze_command_list_reset_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeCommandListReset: enter\n");
+
+  level0_command_list_reset_entry(*(params->phCommandList));
+
+  PRINT("hpcrun_pre_zeCommandListReset: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeCommandQueueExecuteCommandLists (
+  ze_command_queue_execute_command_lists_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeCommandQueueExecuteCommandLists: enter\n");
+
+  level0_command_queue_execute_command_list_entry(
+    *(params->pnumCommandLists),
+    *(params->pphCommandLists));
+
+  level0_fence_map_insert(
+    *(params->phFence),
+    *(params->pnumCommandLists),
+    *(params->pphCommandLists));
+
+  level0_command_queue_map_insert(
+    *(params->phCommandQueue),
+    *(params->pnumCommandLists),
+    *(params->pphCommandLists));
+
+  PRINT("hpcrun_pre_zeCommandQueueExecuteCommandLists: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeEventPoolCreate (
+  ze_event_pool_create_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeEventPoolCreate: enter\n");
+
+  const ze_event_pool_desc_t * desc = *(params->pdesc);
+
+  ze_event_pool_desc_t * new_desc = malloc(sizeof(ze_event_pool_desc_t));
+  memset(new_desc, 0, sizeof(ze_event_pool_desc_t));
+
+  level0_event_pool_create_entry(desc, new_desc);
+
+  PRINT("hpcrun_pre_zeEventPoolCreate: old pool: %p  new pool: %p\n",
+	desc, new_desc);
+
+  if (desc != NULL) {
+    *(params->pdesc) = new_desc;
+  }
+  *(instance_data) = new_desc;
+
+  PRINT("hpcrun_pre_zeEventPoolCreate: exit\n");
+}
+
+
+static void
+hpcrun_post_zeEventPoolCreate (
+  ze_event_pool_create_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_post_zeEventPoolCreate: enter\n");
+
+  free(*instance_data);
+
+  PRINT("hpcrun_post_zeEventPoolCreate: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeEventDestroy (
+  ze_event_destroy_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeEventDestroy: enter\n");
+
+  level0_attribute_event(*(params->phEvent));
+
+  PRINT("hpcrun_pre_zeEventDestroy: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeEventHostReset (
+  ze_event_host_reset_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeEventHostReset: enter\n");
+
+  level0_attribute_event(*(params->phEvent));
+
+  PRINT("hpcrun_pre_zeEventHostReset: exit\n");
+}
+
+
+#define flags_size  180
+
+static void
+hpcrun_pre_zeModuleCreate (
+  ze_module_create_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeModuleCreate: enter\n");
+
+  // FIXME: this doesn't properly free compile_flags
+
+  char compile_flags[flags_size] = {0};
+  const ze_module_desc_t * desc = *(params->pdesc);
+  ze_module_desc_t * new_desc = malloc(sizeof(ze_module_desc_t));
+
+  memcpy(new_desc, *(params->pdesc), sizeof(ze_module_desc_t));
+
+  if (new_desc->format == ZE_MODULE_FORMAT_IL_SPIRV) {
+    //
+    // if the module is created through SPIRV IR,
+    // it will go through JIT compilation, and we can append
+    // the -g flag to add debug information
+    //
+    if (desc->pBuildFlags != NULL) {
+      strncpy(compile_flags, desc->pBuildFlags, flags_size - 10);
+      compile_flags[flags_size - 1] = '\0';
+    }
+    strcat(compile_flags, " -g");
+    new_desc->pBuildFlags = strdup(compile_flags);
+  }
+
+  PRINT("hpcrun_pre_zeModuleCreate: old module: %p  new module: %p\n",
+	desc, new_desc);
+
+  *(params->pdesc) = new_desc;
+
+  PRINT("hpcrun_pre_zeModuleCreate: exit\n");
+}
+
+
+static void
+hpcrun_post_zeModuleCreate (
+  ze_module_create_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_post_zeModuleCreate: enter\n");
+
+  level0_binary_process(**(params->pphModule));
+
+  PRINT("hpcrun_post_zeModuleCreate: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeModuleDestroy (
+  ze_module_destroy_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeModuleDestroy: enter\n");
+
+  level0_module_handle_map_delete(*(params->phModule));
+
+  // Hash the module handle to get a unique id and delete it
+  char zebin_id[CRYPTO_HASH_STRING_LENGTH];
+  uint32_t zebin_id_uint32;
+
+  crypto_compute_hash_string(params->phModule, sizeof(ze_module_handle_t),
+			     zebin_id, CRYPTO_HASH_STRING_LENGTH);
+  sscanf(zebin_id, "%8x", &zebin_id_uint32);
+  zebin_id_map_delete(zebin_id_uint32);
+
+  PRINT("hpcrun_pre_zeModuleDestroy: exit\n");
+}
+
+
+static void
+hpcrun_post_zeKernelCreate (
+  ze_kernel_create_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_post_zeKernelCreate: enter\n");
+
+  // Exit action - save kernel-module mapping for PC sampling
+  level0_kernel_module_map_insert(**(params->pphKernel), *(params->phModule));
+
+  PRINT("hpcrun_post_zeKernelCreate: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeKernelDestroy (
+  ze_kernel_destroy_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeKernelDestroy: enter\n");
+
+  level0_kernel_module_map_delete(*(params->phKernel));
+
+  PRINT("hpcrun_pre_zeKernelDestroy: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeFenceDestroy (
+  ze_fence_destroy_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeFenceDestroy: enter\n");
+
+  level0_attribute_fence(*(params->phFence));
+
+  PRINT("hpcrun_pre_zeFenceDestroy: exit\n");
+}
+
+
+static void
+hpcrun_pre_zeFenceReset (
+  ze_fence_reset_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_pre_zeFenceReset: enter\n");
+
+  level0_attribute_fence(*(params->phFence));
+
+  PRINT("hpcrun_pre_zeFenceReset: exit\n");
+}
+
+
+static void
+hpcrun_post_zeCommandQueueSynchronize (
+  ze_command_queue_synchronize_params_t * params,
+  ze_result_t result,
+  void * global_data,
+  void ** instance_data)
+{
+  PRINT("hpcrun_post_zeCommandQueueSynchronize: enter\n");
+
+  level0_attribute_command_queue(*(params->phCommandQueue));
+
+  PRINT("hpcrun_post_zeCommandQueueSynchronize: exit\n");
+}
+
+
+//------------------------------------------------------------
+
+//
+// Turn on tracer and register callbacks.
+//
+static void
+hpcrun_register_level0_callbacks(void)
+{
+  PRINT("hpcrun_register_level0_callbacks: enter\n");
+
+  monitor_disable_new_threads();
+
+  ze_result_t status = f_zeInit(ZE_INIT_FLAG_GPU_ONLY);
+
+  monitor_enable_new_threads();
+
+  // FIXME: better way to handle failure here
+
+  if (status != ZE_RESULT_SUCCESS) {
+    errx(1, "zeInit() failed");
+  }
+
+  // create tracer
+  status = f_zelTracerCreate(&tracer_desc, &tracer);
+
+  if (status != ZE_RESULT_SUCCESS) {
+    errx(1, "zelTracerCreate() failed");
+  }
+  if (tracer == NULL) {
+    errx(1, "zelTracerCreate() returned tracer = NULL");
+  }
+
+  // add prologue callback
+  memset(&prologue_callbacks, 0, sizeof(prologue_callbacks));
+  memset(&epilogue_callbacks, 0, sizeof(epilogue_callbacks));
+
+  prologue_callbacks.CommandList.pfnAppendLaunchKernelCb =
+    hpcrun_pre_zeCommandListAppendLaunchKernel;
+  prologue_callbacks.CommandList.pfnAppendMemoryCopyCb =
+    hpcrun_pre_zeCommandListAppendMemoryCopy;
+  prologue_callbacks.CommandList.pfnCreateImmediateCb =
+    hpcrun_pre_zeCommandListCreateImmediate;
+  prologue_callbacks.CommandList.pfnDestroyCb =
+    hpcrun_pre_zeCommandListDestroy;
+  prologue_callbacks.CommandList.pfnResetCb =
+    hpcrun_pre_zeCommandListReset;
+  prologue_callbacks.CommandQueue.pfnExecuteCommandListsCb =
+    hpcrun_pre_zeCommandQueueExecuteCommandLists;
+
+  prologue_callbacks.EventPool.pfnCreateCb = hpcrun_pre_zeEventPoolCreate;
+  prologue_callbacks.Event.pfnDestroyCb = hpcrun_pre_zeEventDestroy;
+  prologue_callbacks.Event.pfnHostResetCb = hpcrun_pre_zeEventHostReset;
+  prologue_callbacks.Module.pfnCreateCb = hpcrun_pre_zeModuleCreate;
+  prologue_callbacks.Module.pfnDestroyCb = hpcrun_pre_zeModuleDestroy;
+  prologue_callbacks.Kernel.pfnDestroyCb = hpcrun_pre_zeKernelDestroy;
+  prologue_callbacks.Fence.pfnDestroyCb = hpcrun_pre_zeFenceDestroy;
+  prologue_callbacks.Fence.pfnResetCb = hpcrun_pre_zeFenceReset;
+
+  epilogue_callbacks.CommandList.pfnAppendLaunchKernelCb =
+    hpcrun_post_zeCommandListAppendLaunchKernel;
+  epilogue_callbacks.CommandList.pfnAppendMemoryCopyCb =
+    hpcrun_post_zeCommandListAppendMemoryCopy;
+  epilogue_callbacks.CommandList.pfnCreateCb =
+    hpcrun_post_zeCommandListCreate;
+  epilogue_callbacks.CommandList.pfnCreateImmediateCb =
+    hpcrun_post_zeCommandListCreateImmediate;
+
+  epilogue_callbacks.EventPool.pfnCreateCb = hpcrun_post_zeEventPoolCreate;
+  epilogue_callbacks.Module.pfnCreateCb = hpcrun_post_zeModuleCreate;
+  epilogue_callbacks.Kernel.pfnCreateCb = hpcrun_post_zeKernelCreate;
+  epilogue_callbacks.CommandQueue.pfnSynchronizeCb =
+    hpcrun_post_zeCommandQueueSynchronize;
+
+  status = f_zelTracerSetPrologues(tracer, &prologue_callbacks);
+
+  if (status != ZE_RESULT_SUCCESS) {
+    errx(1, "zelTracerSetPrologues() failed");
+  }
+
+  status = f_zelTracerSetEpilogues(tracer, &epilogue_callbacks);
+
+  if (status != ZE_RESULT_SUCCESS) {
+    errx(1, "zelTracerSetEpilogues() failed");
+  }
+
+  // turn it on !!
+  status = f_zelTracerSetEnabled(tracer, true);
+
+  if (status != ZE_RESULT_SUCCESS) {
+    errx(1, "zelTracerSetEnabled() failed");
+  }
+
+  PRINT("hpcrun_register_level0_callbacks: exitr\n");
+}
+
+//------------------------------------------------------------
+
+#if 0
 
 ze_result_t
 hpcrun_zeInit
@@ -980,12 +1533,21 @@ hpcrun_zeCommandQueueSynchronize
   return ret;
 }
 
+#endif
+
+
 void
 level0_init
 (
  gpu_instrumentation_t *inst_options
 )
 {
+  PRINT("level0_init enter\n");
+
+  hpcrun_register_level0_callbacks();
+
+  get_gpu_driver_and_device();
+
   if (gpu_instrumentation_enabled(inst_options)) {
 #ifdef ENABLE_GTPIN
     gtpin_instrumentation = true;
@@ -1025,6 +1587,8 @@ level0_init
   if (!gtpin_instrumentation) {
     gpu_kernel_table_init();
   }
+
+  PRINT("level0_init exit\n");
 }
 
 void
@@ -1097,8 +1661,8 @@ level0_check_result
 {
   if (result == ZE_RESULT_SUCCESS) return;
 
-  EEMSG("hpcrun: Level Zero API failed: %s",
-        ze_result_to_string(result));
+  EEMSG("hpcrun: Level Zero API failed: (line %d) %s",
+	lineNo, ze_result_to_string(result));
 
   exit(1);
 }

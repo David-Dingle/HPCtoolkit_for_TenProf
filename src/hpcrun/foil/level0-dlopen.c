@@ -6,6 +6,7 @@
 // hpctoolkit includes
 //******************************************************************************
 
+#include "common.h"
 #include "level0-private.h"
 
 //******************************************************************************
@@ -74,7 +75,7 @@
 // public variables
 //******************************************************************************
 
-const struct hpcrun_foil_appdispatch_level0 hpcrun_dispatch_level0 = {
+HPCRUN_EXPOSED_API const struct hpcrun_foil_appdispatch_level0 hpcrun_dispatch_level0 = {
 #define INIT_FIELD(n) .n = &n,
     FORALL_LEVEL0_FUNCTIONS(INIT_FIELD)
 #undef INIT_FIELD
