@@ -77,6 +77,8 @@ ze_result_t f_zetModuleGetDebugInfo(zet_module_handle_t, zet_module_debug_info_f
 ze_result_t f_zeDeviceGetGlobalTimestamps(ze_device_handle_t hDevice,
                                           uint64_t* hostTimestamp,
                                           uint64_t* deviceTimestamp);
+ze_result_t f_zetMetricGroupGet(zet_device_handle_t hDevice, uint32_t* pCount,
+                                zet_metric_group_handle_t* phMetricGroups);
 ze_result_t f_zetMetricGroupGetProperties(zet_metric_group_handle_t,
                                           zet_metric_group_properties_t*);
 ze_result_t f_zeContextCreate(ze_driver_handle_t, const ze_context_desc_t*,
@@ -101,8 +103,6 @@ ze_result_t f_zetMetricStreamerOpen(zet_context_handle_t, ze_device_handle_t,
                                     zet_metric_streamer_desc_t*, ze_event_handle_t,
                                     zet_metric_streamer_handle_t*);
 ze_result_t f_zetMetricStreamerClose(zet_metric_streamer_handle_t);
-ze_result_t f_zetMetricGroupGet(zet_device_handle_t, uint32_t*,
-                                zet_metric_group_handle_t*);
 ze_result_t f_zetMetricStreamerReadData(zet_metric_streamer_handle_t, uint32_t, size_t*,
                                         uint8_t*);
 ze_result_t f_zetMetricGroupCalculateMultipleMetricValuesExp(

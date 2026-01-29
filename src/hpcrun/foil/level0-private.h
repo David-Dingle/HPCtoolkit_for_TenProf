@@ -80,6 +80,8 @@ struct hpcrun_foil_appdispatch_level0 {
   ze_result_t (*zeDeviceGetGlobalTimestamps)(ze_device_handle_t hDevice,
                                              uint64_t* hostTimestamp,
                                              uint64_t* deviceTimestamp);
+  ze_result_t (*zetMetricGroupGet)(zet_device_handle_t hDevice, uint32_t* pCount,
+                                   zet_metric_group_handle_t* phMetricGroups);
   ze_result_t (*zetMetricGroupGetProperties)(zet_metric_group_handle_t,
                                              zet_metric_group_properties_t*);
   ze_result_t (*zeContextCreate)(ze_driver_handle_t, const ze_context_desc_t*,
@@ -107,8 +109,6 @@ struct hpcrun_foil_appdispatch_level0 {
                                        zet_metric_streamer_desc_t*, ze_event_handle_t,
                                        zet_metric_streamer_handle_t*);
   ze_result_t (*zetMetricStreamerClose)(zet_metric_streamer_handle_t);
-  ze_result_t (*zetMetricGroupGet)(zet_device_handle_t, uint32_t*,
-                                   zet_metric_group_handle_t*);
   ze_result_t (*zetMetricStreamerReadData)(zet_metric_streamer_handle_t, uint32_t,
                                            size_t*, uint8_t*);
   ze_result_t (*zetMetricGroupCalculateMultipleMetricValuesExp)(

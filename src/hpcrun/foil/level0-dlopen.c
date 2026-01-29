@@ -45,6 +45,7 @@
   MACRO(zeKernelGetName)                                                               \
   MACRO(zetModuleGetDebugInfo)                                                         \
   MACRO(zeDeviceGetGlobalTimestamps)                                                   \
+  MACRO(zetMetricGroupGet)                                                             \
   MACRO(zetMetricGroupGetProperties)                                                   \
   MACRO(zeContextCreate)                                                               \
   MACRO(zeContextDestroy)                                                              \

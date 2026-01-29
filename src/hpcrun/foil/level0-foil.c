@@ -9,6 +9,7 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <threads.h>
 
 //******************************************************************************
@@ -200,9 +201,16 @@ ze_result_t f_zeDeviceGetGlobalTimestamps(ze_device_handle_t hDevice,
   return dispatch()->zeDeviceGetGlobalTimestamps(hDevice, hostTimestamp,
                                                  deviceTimestamp);
 }
+ze_result_t f_zetMetricGroupGet(zet_device_handle_t hDevice, uint32_t* pCount,
+                                zet_metric_group_handle_t* phMetricGroups) {
+  return dispatch()->zetMetricGroupGet(hDevice, pCount, phMetricGroups);
+}
 ze_result_t f_zetMetricGroupGetProperties(zet_metric_group_handle_t hMetricGroup,
                                           zet_metric_group_properties_t* pProperties) {
   return dispatch()->zetMetricGroupGetProperties(hMetricGroup, pProperties);
+}
+ze_result_t f_zeContextDestroy(ze_context_handle_t hContext) {
+  return dispatch()->zeContextDestroy(hContext);
 }
 ze_result_t f_zeContextCreate(ze_driver_handle_t hDriver, const ze_context_desc_t* desc,
                               ze_context_handle_t* phContext) {

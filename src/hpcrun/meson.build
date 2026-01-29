@@ -486,7 +486,7 @@ if level0_dep.found()
   )
 
   level0_pc_cpp_srcs = files(
-    'foil/level0-dlopen.c',
+    'foil/level0-foil.c',
     'gpu/api/intel/level0/level0-correlation-device-map.c',
     'gpu/api/intel/level0/pcsampling/level0-activity-generate.cpp',
     'gpu/api/intel/level0/pcsampling/level0-activity-send.cpp',
@@ -527,7 +527,7 @@ if level0_dep.found()
     dependencies: [
       common_lean_deps,
       dl_dep,
-      level0_dep.partial_dependency(compile_args: true, includes: true),
+      level0_dep,
       libunwind_dep.partial_dependency(compile_args: true, includes: true),
       threads_dep,
     ],
