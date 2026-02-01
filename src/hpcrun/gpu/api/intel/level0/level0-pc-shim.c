@@ -72,12 +72,14 @@ messages_error_wrapper(const char* fmt, ...)
     EEMSG("%s", buffer);
 }
 
+#if 0
 static ze_result_t
 zeDriverGetExtensionFunctionAddress_wrapper(ze_driver_handle_t hDriver, const char* name,
                                             void** ppFunctionAddress)
 {
     return f_zeDriverGetExtensionFunctionAddress(hDriver, name, ppFunctionAddress);
 }
+#endif
 
 // Function pointers to PC sampling library
 static uint32_t (*level0_pc_get_api_version_fn)(void);
@@ -89,6 +91,29 @@ static bool (*level0_pc_enabled_fn)(void);
 static void* (*level0_pc_profiler_create_fn)(level0_pc_result_t*);
 static void (*level0_pc_profiler_destroy_fn)(void*);
 static void (*level0_pc_update_correlation_id_fn)(uint64_t, gpu_activity_channel_t*, void*);
+
+// PC sampling prologue and epilogue function pointers
+static void (*cwrap_OnExitModuleCreate_fn) (
+  ze_module_create_params_t* params,
+  ze_result_t result
+);
+static void (*cwrap_OnEnterModuleDestroy_fn) (
+  ze_module_destroy_params_t* params
+);
+static void (*cwrap_OnExitKernelCreate_fn) (
+  ze_kernel_create_params_t *params,
+  ze_result_t result
+);
+static void (*cwrap_OnEnterCommandListAppendLaunchKernel_fn) (
+  ze_command_list_append_launch_kernel_params_t* params
+);
+static void (*cwrap_OnExitCommandListAppendLaunchKernel_fn) (
+  ze_command_list_append_launch_kernel_params_t* params
+);
+static void (*cwrap_OnExitCommandListCreateImmediate_fn) (
+  ze_command_list_create_immediate_params_t* params,
+  void* global_user_data
+);
 
 
 //******************************************************************************
@@ -495,6 +520,29 @@ init(void)
         return;
     }
 
+    // PC sampling prologue and epilogue functions
+    cwrap_OnExitModuleCreate_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnExitModuleCreate");
+    cwrap_OnEnterModuleDestroy_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnEnterModuleDestroy");
+    cwrap_OnExitKernelCreate_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnExitKernelCreate");
+    cwrap_OnEnterCommandListAppendLaunchKernel_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnEnterCommandListAppendLaunchKernel");
+    cwrap_OnExitCommandListAppendLaunchKernel_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnExitCommandListAppendLaunchKernel");
+    cwrap_OnExitCommandListCreateImmediate_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnExitCommandListCreateImmediate");
+
+    // These should all be accessible, whether running PC sampling or not
+    if (!cwrap_OnExitModuleCreate_fn || !cwrap_OnEnterCommandListAppendLaunchKernel_fn) {
+        EEMSG("PC sampling cannot access prologue/epilogue functions");
+        init_result = LEVEL0_PC_ERROR_INIT_FAILED;
+        dlclose(level0_pc_lib_handle);
+        level0_pc_lib_handle = NULL;
+        return;
+    }
+
     init_result = LEVEL0_PC_SUCCESS;
     TMSG(LEVEL0, "PC Sampling: Library loaded successfully");
 }
@@ -608,4 +656,67 @@ level0_pc_update_correlation_id(uint64_t cid, gpu_activity_channel_t* channel, v
     if (init_result == LEVEL0_PC_SUCCESS && level0_pc_update_correlation_id_fn) {
         level0_pc_update_correlation_id_fn(cid, channel, context);
     }
+}
+
+
+//----------------------------------------------------------------------
+// Wrappers for PC sampling prologue and epilogue functions.
+// These are only called after level0_pc_enabled() is set up.
+// We could save a step by exposing the *_fn pointers, whaterver.
+//----------------------------------------------------------------------
+
+void
+pc_OnExitModuleCreate(
+  ze_module_create_params_t* params,
+  ze_result_t result
+)
+{
+  cwrap_OnExitModuleCreate_fn(params, result);
+}
+
+
+void
+pc_OnEnterModuleDestroy(
+  ze_module_destroy_params_t* params
+)
+{
+  cwrap_OnEnterModuleDestroy_fn(params);
+}
+
+
+void
+pc_OnExitKernelCreate(
+  ze_kernel_create_params_t *params,
+  ze_result_t result
+)
+{
+  cwrap_OnExitKernelCreate_fn(params, result);
+}
+
+
+void
+pc_OnEnterCommandListAppendLaunchKernel(
+  ze_command_list_append_launch_kernel_params_t* params
+)
+{
+  cwrap_OnEnterCommandListAppendLaunchKernel_fn(params);
+}
+
+
+void
+pc_OnExitCommandListAppendLaunchKernel(
+  ze_command_list_append_launch_kernel_params_t* params
+)
+{
+  cwrap_OnExitCommandListAppendLaunchKernel_fn(params);
+}
+
+
+void
+pc_OnExitCommandListCreateImmediate(
+  ze_command_list_create_immediate_params_t* params,
+  void* global_user_data
+)
+{
+  cwrap_OnExitCommandListCreateImmediate_fn(params, global_user_data);
 }

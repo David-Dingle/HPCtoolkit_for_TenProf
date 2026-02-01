@@ -34,6 +34,10 @@ configureTracerCallbacks
   zel_tracer_handle_t tracer
 )
 {
+  // FIXME -- delete this function/file
+  return;
+  
+  
   // Initialize the prologue and epilogue callback structures with zero
   zet_core_callbacks_t prologue{};
   zet_core_callbacks_t epilogue{};
@@ -72,6 +76,10 @@ level0CreateTracer
   ZeCollector* collector
 )
 {
+  // FIXME -- delete this function/file
+  return true;
+
+  
   // Configure the tracer descriptor.
   // The pointer provided to pUserData here will be passed as the
   // 'global_user_data' argument to all callbacks associated with this tracer.

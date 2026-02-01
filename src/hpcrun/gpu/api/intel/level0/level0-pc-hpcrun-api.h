@@ -185,6 +185,37 @@ void level0_pc_profiler_destroy(void* profiler);
 // Correlation ID management
 void level0_pc_update_correlation_id(uint64_t cid, gpu_activity_channel_t* channel, void* context);
 
+//----------------------------------------------------------------------
+// C wrappers for PC sampling prologue and epilogue functions
+//----------------------------------------------------------------------
+
+void pc_OnExitModuleCreate(
+  ze_module_create_params_t* params,
+  ze_result_t result
+);
+
+void pc_OnEnterModuleDestroy(
+  ze_module_destroy_params_t* params
+);
+
+void pc_OnExitKernelCreate(
+  ze_kernel_create_params_t *params,
+  ze_result_t result
+);
+
+void pc_OnEnterCommandListAppendLaunchKernel(
+  ze_command_list_append_launch_kernel_params_t* params
+);
+
+void pc_OnExitCommandListAppendLaunchKernel(
+  ze_command_list_append_launch_kernel_params_t* params
+);
+
+void pc_OnExitCommandListCreateImmediate(
+  ze_command_list_create_immediate_params_t* params,
+  void* global_user_data
+);
+  
 #ifdef __cplusplus
 }
 #endif

@@ -43,6 +43,7 @@
 #include "../../../../libmonitor/monitor.h"
 #include "../../../../main.h"
 #include "../../../../memory/hpcrun-malloc.h"
+#include "../../../../messages/messages.h"
 #include "../../../gpu-monitoring-thread-api.h"
 #include "../../../gpu-application-thread-api.h"
 #include "../../../trace/gpu-trace-api.h"
@@ -566,6 +567,10 @@ hpcrun_pre_zeCommandListAppendLaunchKernel (
 
   *(params->phSignalEvent) = new_event_handle;
 
+  if (level0_pc_enabled()) {
+    pc_OnEnterCommandListAppendLaunchKernel(params);
+  }
+
   PRINT("hpcrun_pre_zeCommandListAppendLaunchKernel: exit\n");
 }
 
@@ -578,6 +583,10 @@ hpcrun_post_zeCommandListAppendLaunchKernel (
   void ** instance_data)
 {
   PRINT("hpcrun_post_zeCommandListAppendLaunchKernel: enter\n");
+
+  if (level0_pc_enabled()) {
+    pc_OnExitCommandListAppendLaunchKernel(params);
+  }
 
   // Exit action
   level0_process_immediate_command_list(
@@ -688,6 +697,10 @@ hpcrun_post_zeCommandListCreateImmediate (
   void ** instance_data)
 {
   PRINT("hpcrun_post_zeCommandListCreateImmediate: enter\n");
+
+  if (level0_pc_enabled()) {
+    pc_OnExitCommandListCreateImmediate(params, global_data);
+  }
 
   level0_command_list_create_exit(
     **(params->pphCommandList),
@@ -882,6 +895,10 @@ hpcrun_post_zeModuleCreate (
 {
   PRINT("hpcrun_post_zeModuleCreate: enter\n");
 
+  if (level0_pc_enabled()) {
+    pc_OnExitModuleCreate(params, result);
+  }
+
   level0_binary_process(**(params->pphModule));
 
   PRINT("hpcrun_post_zeModuleCreate: exit\n");
@@ -908,6 +925,10 @@ hpcrun_pre_zeModuleDestroy (
   sscanf(zebin_id, "%8x", &zebin_id_uint32);
   zebin_id_map_delete(zebin_id_uint32);
 
+  if (level0_pc_enabled()) {
+    pc_OnEnterModuleDestroy(params);
+  }
+
   PRINT("hpcrun_pre_zeModuleDestroy: exit\n");
 }
 
@@ -920,6 +941,10 @@ hpcrun_post_zeKernelCreate (
   void ** instance_data)
 {
   PRINT("hpcrun_post_zeKernelCreate: enter\n");
+
+  if (level0_pc_enabled()) {
+    pc_OnExitKernelCreate(params, result);
+  }
 
   // Exit action - save kernel-module mapping for PC sampling
   level0_kernel_module_map_insert(**(params->pphKernel), *(params->phModule));

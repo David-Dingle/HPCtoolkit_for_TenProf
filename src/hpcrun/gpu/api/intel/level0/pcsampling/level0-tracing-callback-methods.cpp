@@ -24,6 +24,13 @@
 #include "level0-pc-api-receiver.hpp"
 #include "level0-kernel-properties-cache.hpp"
 
+extern "C" {
+#include "../../../../../messages/messages.h"
+}
+
+#define DEBUG 0
+#include "../../../../common/gpu-print.h"
+
 
 //*****************************************************************************
 // global variables
@@ -190,6 +197,8 @@ OnExitModuleCreate
   ze_result_t result
 )
 {
+  PRINT("OnExitModuleCreate: enter\n");
+
   if (result != ZE_RESULT_SUCCESS) {
     pcsampling::error("Module creation failed with result: %d", result);
     return;
@@ -208,6 +217,8 @@ OnExitModuleCreate
   modules_on_devices_mutex_.lock();
   modules_on_devices_.insert({mod, std::move(m)});
   modules_on_devices_mutex_.unlock();
+
+  PRINT("OnExitModuleCreate: exit\n");
 }
 
 void
@@ -216,10 +227,14 @@ OnEnterModuleDestroy
   ze_module_destroy_params_t* params
 )
 {
+  PRINT("OnEnterModuleDestroy: enter\n");
+
   ze_module_handle_t mod = *(params->phModule);
   modules_on_devices_mutex_.lock();
   modules_on_devices_.erase(mod);
   modules_on_devices_mutex_.unlock();
+
+  PRINT("OnEnterModuleDestroy: exit\n");
 }
 
 void
@@ -229,6 +244,8 @@ OnExitKernelCreate
   ze_result_t result
 )
 {
+  PRINT("OnExitKernelCreate: enter\n");
+
   if (result != ZE_RESULT_SUCCESS) {
     pcsampling::error("Kernel creation failed with result: %d", result);
     return;
@@ -275,6 +292,8 @@ OnExitKernelCreate
               << ", base_addr: 0x" << std::hex << desc.base_addr_ << std::dec
               << ") to memory cache for device " << desc.device_id_ << std::endl;
   }
+
+  PRINT("OnExitKernelCreate: exit\n");
 }
 
 void
@@ -283,6 +302,8 @@ OnEnterCommandListAppendLaunchKernel
   ze_command_list_append_launch_kernel_params_t* params
 )
 {
+  PRINT("OnEnterCommandListAppendLaunchKernel: enter\n");
+
   ze_command_list_handle_t hCommandList = *(params->phCommandList);
   ze_kernel_handle_t hKernel = *(params->phKernel);
   ze_event_handle_t hSignalEvent = *(params->phSignalEvent);
@@ -295,6 +316,8 @@ OnEnterCommandListAppendLaunchKernel
     desc->running_kernel_end_ = hSignalEvent;
     desc->app_SetKernelStarted(true);
   }
+  
+  PRINT("OnEnterCommandListAppendLaunchKernel: exit\n");
 }
 
 void
@@ -303,6 +326,8 @@ OnExitCommandListAppendLaunchKernel
   ze_command_list_append_launch_kernel_params_t* params
 )
 {
+  PRINT("OnExitCommandListAppendLaunchKernel: enter\n");
+
   ze_command_list_handle_t hCommandList = *(params->phCommandList);
   ze_device_handle_t hDevice = getDeviceForCommandList(hCommandList);
 
@@ -312,6 +337,8 @@ OnExitCommandListAppendLaunchKernel
     desc->app_SetSerialDataReady(false);
     pcsampling::mcsUnlock(&desc->kernel_launch_lock, &pc_monitoring_node);
   }
+
+  PRINT("OnExitCommandListAppendLaunchKernel: exit\n");
 }
 
 void
@@ -321,6 +348,8 @@ OnExitCommandListCreateImmediate
   void* global_user_data
 )
 {
+  PRINT("OnExitCommandListCreateImmediate: enter\n");
+
   if (global_user_data == nullptr) {
     pcsampling::error("global_user_data is null in OnExitCommandListCreateImmediate");
     return;
@@ -328,4 +357,6 @@ OnExitCommandListCreateImmediate
   ze_command_list_handle_t hCommandList = **(params->pphCommandList);
   ze_device_handle_t hDevice = *(params->phDevice);
   level0InsertCmdListDeviceMap(hCommandList, hDevice);
+
+  PRINT("OnExitCommandListCreateImmediate: exit\n");
 }

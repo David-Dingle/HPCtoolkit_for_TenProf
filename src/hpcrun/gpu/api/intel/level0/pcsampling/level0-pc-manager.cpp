@@ -25,6 +25,9 @@
 #include "level0-metric-profiler.hpp"
 #include "level0-kernel-properties-cache.hpp"
 
+// FIXME: EEMSG is broken in the PC sampling subdir
+// symbol lookup error: undefined symbol: hpcrun_stderr_log_msg
+
 extern "C" {
 #include "../../../../../messages/messages.h"
 }
