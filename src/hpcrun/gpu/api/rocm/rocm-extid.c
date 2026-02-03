@@ -107,7 +107,10 @@ rocm_set_external_correlation_id
   void *                     user_data
 )
 {
-  if (hpcrun_safe_get_td() == NULL || hpcrun_get_disabled()) return 0;
+  if (hpcrun_safe_get_td() == NULL || hpcrun_get_disabled()) {
+    external_corr_id->value = 0; // affirmatively nothing
+    return 0;
+  }
 
   uint64_t extid = gpu_activity_channel_generate_correlation_id();
 
