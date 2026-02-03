@@ -35,6 +35,8 @@
 #include "../../activity/gpu-activity-channel.h"
 #include "../common/gpu-cid-map.h"
 #include "../../gpu-application-thread-api.h"
+#include "../../../disabled.h"
+#include "../../../thread_data.h"
 #include "../../../messages/messages.h"
 
 #include "rocm.h"
@@ -105,6 +107,11 @@ rocm_set_external_correlation_id
   void *                     user_data
 )
 {
+  if (hpcrun_safe_get_td() == NULL || hpcrun_get_disabled()) {
+    external_corr_id->value = 0; // affirmatively nothing
+    return 0;
+  }
+
   uint64_t extid = gpu_activity_channel_generate_correlation_id();
 
   PRINT("rocm_set_external_correlation_id: kind(%d) (extid: 0x%lx)\n",

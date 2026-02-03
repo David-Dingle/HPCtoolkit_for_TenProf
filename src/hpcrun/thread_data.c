@@ -165,7 +165,8 @@ hpcrun_get_thread_data_specific
 {
   thread_data_t *ret = (thread_data_t *) pthread_getspecific(_hpcrun_key);
   if (!ret){
-    hpcrun_terminate();
+    fprintf(stderr, "hpcrun: unable to get thread data. Exiting ...\n");
+    exit(-1);
   }
   return ret;
 }
