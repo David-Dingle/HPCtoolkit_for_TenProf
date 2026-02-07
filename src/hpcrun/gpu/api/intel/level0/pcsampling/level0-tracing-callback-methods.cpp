@@ -350,10 +350,15 @@ OnExitCommandListCreateImmediate
 {
   PRINT("OnExitCommandListCreateImmediate: enter\n");
 
+  // FIXME -- I don't think global_user_data is ever actually used,
+  // so we can remove the parameter and the test
+#if 0
   if (global_user_data == nullptr) {
     pcsampling::error("global_user_data is null in OnExitCommandListCreateImmediate");
     return;
   }
+#endif
+
   ze_command_list_handle_t hCommandList = **(params->pphCommandList);
   ze_device_handle_t hDevice = *(params->phDevice);
   level0InsertCmdListDeviceMap(hCommandList, hDevice);

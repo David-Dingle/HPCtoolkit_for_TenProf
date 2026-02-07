@@ -1023,20 +1023,10 @@ hpcrun_register_level0_callbacks(void)
 {
   PRINT("hpcrun_register_level0_callbacks: enter\n");
 
-  monitor_disable_new_threads();
 
-  ze_result_t status = f_zeInit(ZE_INIT_FLAG_GPU_ONLY);
-
-  monitor_enable_new_threads();
-
-  // FIXME: better way to handle failure here
-
-  if (status != ZE_RESULT_SUCCESS) {
-    errx(1, "zeInit() failed");
-  }
-
+  // FIXME -- better error handling here
   // create tracer
-  status = f_zelTracerCreate(&tracer_desc, &tracer);
+  ze_result_t status = f_zelTracerCreate(&tracer_desc, &tracer);
 
   if (status != ZE_RESULT_SUCCESS) {
     errx(1, "zelTracerCreate() failed");
@@ -1105,7 +1095,7 @@ hpcrun_register_level0_callbacks(void)
     errx(1, "zelTracerSetEnabled() failed");
   }
 
-  PRINT("hpcrun_register_level0_callbacks: exitr\n");
+  PRINT("hpcrun_register_level0_callbacks: exit\n");
 }
 
 //------------------------------------------------------------
@@ -1567,18 +1557,35 @@ level0_init
  gpu_instrumentation_t *inst_options
 )
 {
-  PRINT("level0_init enter\n");
+  PRINT("level0_init: enter\n");
 
-  hpcrun_register_level0_callbacks();
 
+  // early init to set up libunwind
+  monitor_initialize();
+
+
+  // ignore new threads created by zeInit
+  monitor_disable_new_threads();
+  ze_result_t status = f_zeInit(ZE_INIT_FLAG_GPU_ONLY);
+  monitor_enable_new_threads();
+
+  
+  // FIXME: better way to handle failure here
+  if (status != ZE_RESULT_SUCCESS) {
+    errx(1, "zeInit() failed");
+  }
+
+  
   get_gpu_driver_and_device();
 
+  
   if (gpu_instrumentation_enabled(inst_options)) {
 #ifdef ENABLE_GTPIN
     gtpin_instrumentation = true;
     gtpin_instrumentation_options(inst_options);
 #endif
   }
+
 
   // Update PC sampling request state based on current event configuration
   // This ensures the flag is properly reset when PC sampling is not requested
@@ -1587,6 +1594,7 @@ level0_init
   // Check if PC sampling was requested through the event (e.g., gpu=level0,pc)
   if (level0_pc_sampling_requested) {
     level0_metrics_env = true;
+
     // Set the environment variable for Level Zero metrics if not already set
     setenv("ZET_ENABLE_METRICS", "1", 0);  // 0 means don't overwrite if exists
 
@@ -1595,10 +1603,12 @@ level0_init
     if (!level0_pc_sampling_initialized) {
       char error_buffer[256] = {0};  // Initialize to avoid reading garbage
       level0_pc_result_t result = level0_pc_init(error_buffer, sizeof(error_buffer));
+
       if (result == LEVEL0_PC_SUCCESS) {
         level0_pc_sampling_initialized = true;
         TMSG(LEVEL0, "PC sampling initialized successfully (deferred)");
-      } else {
+      }
+      else {
         // Log the failure but don't set initialized flag, allowing retry
         EMSG("Failed to initialize Intel Level Zero PC sampling (deferred): %s (error code: %d)",
              error_buffer[0] ? error_buffer : "unknown error", result);
@@ -1613,7 +1623,11 @@ level0_init
     gpu_kernel_table_init();
   }
 
-  PRINT("level0_init exit\n");
+  
+  hpcrun_register_level0_callbacks();
+  
+
+  PRINT("level0_init: exit\n");
 }
 
 void
