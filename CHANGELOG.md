@@ -10,6 +10,21 @@ All notable changes and releases to this project will be documented in this file
 
 Recent releases are formatted loosely based on [Common Changelog](https://common-changelog.org/), a more restrictive subset of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2025.1.2]
+
+### Added
+
+- Enable pair format for GPU traces in trace_open ([!1423](hpctoolkit/hpctoolkit!1423)) (John Mellor-Crummey and Jonathon Anderson)
+
+### Changed
+
+- Improve handling for (unmonitored) threads without thread data ([!1433](hpctoolkit/hpctoolkit!1433)) (John Mellor-Crummey)
+
+### Fixed
+
+- Avoid any doc-building if manual=disabled ([!1424](hpctoolkit/hpctoolkit!1424)) (John Mellor-Crummey)
+- Fix SEGFAULT when profiling MKL pre-compiled GPU kernels ([!1418](hpctoolkit/hpctoolkit!1418)) (Yuning Xia)
+
 ## [2025.1.1]
 
 ### Changed
