@@ -33,6 +33,7 @@ typedef struct cct_node_t cct_node_t;
 void
 ompt_activity_translate
 (
+ ompt_translate_time_t ompt_translate_time,
  ompt_device_map_entry_t *device_entry,
  gpu_activity_t *entry,
  ompt_record_ompt_t *record,

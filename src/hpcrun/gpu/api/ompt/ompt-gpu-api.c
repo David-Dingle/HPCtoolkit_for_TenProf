@@ -42,13 +42,15 @@ ompt_buffer_completion_notify
 void
 ompt_activity_process
 (
+ ompt_translate_time_t ompt_translate_time,
  ompt_device_map_entry_t *device_entry,
  ompt_record_ompt_t *record
 )
 {
   gpu_activity_t gpu_activity;
   uint64_t correlation_id;
-  ompt_activity_translate(device_entry, &gpu_activity, record, &correlation_id);
+  ompt_activity_translate(ompt_translate_time, device_entry, &gpu_activity,
+    record, &correlation_id);
 
   if (correlation_id == 0) {
     return;

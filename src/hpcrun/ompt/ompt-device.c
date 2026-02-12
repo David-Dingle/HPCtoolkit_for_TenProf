@@ -96,6 +96,7 @@
   macro(ompt_stop_trace) \
   macro(ompt_flush_trace) \
   macro(ompt_get_record_ompt) \
+  macro(ompt_translate_time) \
   macro(ompt_advance_buffer_cursor)
 
 //*****************************************************************************
@@ -456,7 +457,7 @@ ompt_buffer_complete
       if (record == NULL) break;
 
       // process the record
-      ompt_activity_process(device_entry, record);
+      ompt_activity_process(ompt_translate_time, device_entry, record);
 
       // advance the cursor to the next record
       // status will be 0 if there is no next record
