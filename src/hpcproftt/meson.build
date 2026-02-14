@@ -11,6 +11,7 @@ hpcproftt = executable(
   common_srcs,
   implicit_include_directories: false,
   dependencies: [common_deps, iga_dep, libdw_dep, libelf_dep, lzma_dep, xerces_dep],
+  install: get_option('buildtype') == 'debug',
 )
 
 _devenv = environment()
