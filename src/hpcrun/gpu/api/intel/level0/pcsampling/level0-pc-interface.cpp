@@ -98,12 +98,14 @@ level0_pc_shutdown(void)
 }
 
 
+#if 0
 __attribute__((visibility("default")))
 bool
 level0_pc_enabled(void)
 {
   return level0PCSamplingIsReady();
 }
+#endif
 
 
 __attribute__((visibility("default")))

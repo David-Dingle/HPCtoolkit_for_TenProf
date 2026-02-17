@@ -41,7 +41,7 @@ static ZeCollector* ze_collector = nullptr;
 static ZeMetricProfiler* metric_profiler = nullptr;
 
 static pthread_once_t level0_pc_init_once = PTHREAD_ONCE_INIT;
-static std::string level0_pc_enabled_str = (std::getenv("ZET_ENABLE_METRICS") ? std::getenv("ZET_ENABLE_METRICS") : "");
+// static std::string level0_pc_enabled_str = (std::getenv("ZET_ENABLE_METRICS") ? std::getenv("ZET_ENABLE_METRICS") : "");
 
 static bool level0_pc_init_succeeded = false;
 
@@ -56,7 +56,12 @@ isPcSamplingEnabled
   void
 )
 {
-  return level0_pc_enabled_str == "1";
+  // FIXME -- remove these tests.
+  // there should be no code paths here where pc sampling is not
+  // already enabled and initialized.
+
+  // return level0_pc_enabled_str == "1";
+  return 1;
 }
 
 static void

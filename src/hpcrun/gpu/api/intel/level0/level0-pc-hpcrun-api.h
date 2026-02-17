@@ -173,7 +173,7 @@ level0_pc_result_t level0_pc_init(
 );
 
 level0_pc_result_t level0_pc_shutdown(void);
-bool level0_pc_enabled(void);
+// bool level0_pc_enabled(void);
 
 // Context-based profiler creation
 void* level0_pc_profiler_create(

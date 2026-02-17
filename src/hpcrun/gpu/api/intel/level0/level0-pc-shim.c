@@ -87,7 +87,7 @@ static const level0_pc_capabilities_t* (*level0_pc_get_capabilities_fn)(void);
 static void (*level0_pc_hpcrun_api_set_fn)(level0_pc_hpcrun_api_t*);
 static level0_pc_result_t (*level0_pc_init_fn)(char*, size_t);
 static level0_pc_result_t (*level0_pc_shutdown_fn)(void);
-static bool (*level0_pc_enabled_fn)(void);
+// static bool (*level0_pc_enabled_fn)(void);
 static void* (*level0_pc_profiler_create_fn)(level0_pc_result_t*);
 static void (*level0_pc_profiler_destroy_fn)(void*);
 static void (*level0_pc_update_correlation_id_fn)(uint64_t, gpu_activity_channel_t*, void*);
@@ -435,7 +435,7 @@ static level0_pc_hpcrun_api_t level0_pc_hpcrun_api = {
 //******************************************************************************
 
 static void
-init(void)
+init_pc_fcn_ptrs(void)
 {
     TMSG(LEVEL0, "PC Sampling: Loading dynamic library");
 
@@ -506,13 +506,13 @@ init(void)
     // Bind exported functions
     level0_pc_init_fn = dlsym(level0_pc_lib_handle, "level0_pc_init");
     level0_pc_shutdown_fn = dlsym(level0_pc_lib_handle, "level0_pc_shutdown");
-    level0_pc_enabled_fn = dlsym(level0_pc_lib_handle, "level0_pc_enabled");
+    // level0_pc_enabled_fn = dlsym(level0_pc_lib_handle, "level0_pc_enabled");
     level0_pc_profiler_create_fn = dlsym(level0_pc_lib_handle, "level0_pc_profiler_create");
     level0_pc_profiler_destroy_fn = dlsym(level0_pc_lib_handle, "level0_pc_profiler_destroy");
     level0_pc_update_correlation_id_fn = dlsym(level0_pc_lib_handle, "level0_pc_update_correlation_id");
 
     // Check that essential functions are present
-    if (!level0_pc_init_fn || !level0_pc_shutdown_fn || !level0_pc_enabled_fn) {
+    if (!level0_pc_init_fn || !level0_pc_shutdown_fn) {
         EEMSG("PC sampling library missing essential functions");
         init_result = LEVEL0_PC_ERROR_INIT_FAILED;
         dlclose(level0_pc_lib_handle);
@@ -555,7 +555,7 @@ init(void)
 level0_pc_result_t
 level0_pc_init(char* error_buffer, size_t error_buffer_size)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result != LEVEL0_PC_SUCCESS) {
         return init_result;
@@ -576,7 +576,7 @@ level0_pc_init(char* error_buffer, size_t error_buffer_size)
 level0_pc_result_t
 level0_pc_shutdown(void)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result != LEVEL0_PC_SUCCESS) {
         return init_result;
@@ -605,10 +605,11 @@ level0_pc_shutdown(void)
 }
 
 
+#if 0
 bool
 level0_pc_enabled(void)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result == LEVEL0_PC_SUCCESS && level0_pc_enabled_fn) {
         return level0_pc_enabled_fn();
@@ -616,12 +617,13 @@ level0_pc_enabled(void)
 
     return false;
 }
+#endif
 
 
 void*
 level0_pc_profiler_create(level0_pc_result_t* result)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result != LEVEL0_PC_SUCCESS) {
         if (result) *result = init_result;
@@ -640,7 +642,7 @@ level0_pc_profiler_create(level0_pc_result_t* result)
 void
 level0_pc_profiler_destroy(void* profiler)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result == LEVEL0_PC_SUCCESS && level0_pc_profiler_destroy_fn) {
         level0_pc_profiler_destroy_fn(profiler);
@@ -651,7 +653,7 @@ level0_pc_profiler_destroy(void* profiler)
 void
 level0_pc_update_correlation_id(uint64_t cid, gpu_activity_channel_t* channel, void* context)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result == LEVEL0_PC_SUCCESS && level0_pc_update_correlation_id_fn) {
         level0_pc_update_correlation_id_fn(cid, channel, context);

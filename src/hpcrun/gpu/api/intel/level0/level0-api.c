@@ -108,6 +108,13 @@ static ze_callbacks_t epilogue_callbacks;
 // private operations
 //******************************************************************************
 
+static bool
+level0_pc_enabled()
+{
+  return level0_pc_sampling_requested;
+}
+
+
 static void
 get_gpu_driver_and_device
 (
@@ -1550,6 +1557,9 @@ hpcrun_zeCommandQueueSynchronize
 
 #endif
 
+//******************************************************************************
+// interface operations
+//******************************************************************************
 
 void
 level0_init
@@ -1561,7 +1571,9 @@ level0_init
 
 
   // early init to set up libunwind
+#if 0
   monitor_initialize();
+#endif
 
 
   // ignore new threads created by zeInit
