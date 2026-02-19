@@ -237,7 +237,6 @@ level0_attribute_event
 }
 
 
-
 static void
 level0_get_memory_types
 (
@@ -1030,7 +1029,6 @@ hpcrun_register_level0_callbacks(void)
 {
   PRINT("hpcrun_register_level0_callbacks: enter\n");
 
-
   // FIXME -- better error handling here
   // create tracer
   ze_result_t status = f_zelTracerCreate(&tracer_desc, &tracer);
@@ -1105,457 +1103,6 @@ hpcrun_register_level0_callbacks(void)
   PRINT("hpcrun_register_level0_callbacks: exit\n");
 }
 
-//------------------------------------------------------------
-
-#if 0
-
-ze_result_t
-hpcrun_zeInit
-(
-  ze_init_flag_t flag
-)
-{
-  PRINT("hpcrun_zeInit: enter\n");
-
-  // programs can invoke zeInit in a static constructor before the measurement
-  // subsystem has been initialized. force hpcrun initialization here if it
-  // hasn't already been initialized
-  monitor_initialize(); // early init necessary to set up libunwind
-  hpcrun_prepare_measurement_subsystem(false); // late init for level0
-
-  // ignore any threads created by Level Zero's zeInit
-  monitor_disable_new_threads();
-
-  // Entry action
-  // Execute the real level0 API
-  ze_result_t ret = f_zeInit(flag);
-
-  // resume tracking thread creation
-  monitor_enable_new_threads();
-
-  level0_check_result(ret, __LINE__);
-
-  // Exit action
-  get_gpu_driver_and_device();
-
-  // Initialize PC sampling if it was requested and not yet initialized
-  // This handles the case where zeInit is called after level0_init (normal case)
-  if (level0_pc_sampling_requested && !level0_pc_sampling_initialized) {
-    char error_buffer[256] = {0};  // Initialize to avoid reading garbage
-    level0_pc_result_t result = level0_pc_init(error_buffer, sizeof(error_buffer));
-    if (result == LEVEL0_PC_SUCCESS) {
-      level0_pc_sampling_initialized = true;
-      TMSG(LEVEL0, "PC sampling initialized successfully");
-    } else {
-      // Log the failure but don't set initialized flag, allowing retry
-      EMSG("Failed to initialize Intel Level Zero PC sampling: %s (error code: %d)",
-           error_buffer[0] ? error_buffer : "unknown error", result);
-    }
-  }
-
-  PRINT("hpcrun_zeInit: exit\n");
-
-  return ret;
-}
-
-ze_result_t
-hpcrun_zeCommandListAppendLaunchKernel
-(
-  ze_command_list_handle_t hCommandList,          ///< [in] handle of the command list
-  ze_kernel_handle_t hKernel,                     ///< [in] handle of the kernel object
-  const ze_group_count_t* pLaunchFuncArgs,        ///< [in] thread group launch arguments
-  ze_event_handle_t hSignalEvent,                 ///< [in][optional] handle of the event to signal on completion
-  uint32_t numWaitEvents,                         ///< [in][optional] number of events to wait on before launching; must be 0
-                                                  ///< if `nullptr == phWaitEvents`
-  ze_event_handle_t* phWaitEvents                 ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
-                                                  ///< on before launching
-)
-{
-  PRINT("hpcrun_zeCommandListAppendLaunchKernel enter: command list %p\n", hCommandList);
-
-  // Entry action:
-  // We need to create a new event for querying time stamps
-  // if the user appends the kernel with an empty event parameter
-  ze_event_handle_t new_event_handle = level0_command_list_append_launch_kernel_entry(
-    hKernel, hCommandList, hSignalEvent);
-
-  // Execute the real level0 API
-  ze_result_t ret = f_zeCommandListAppendLaunchKernel(hCommandList, hKernel, pLaunchFuncArgs,
-    new_event_handle, numWaitEvents, phWaitEvents);
-
-  // Exit action
-  level0_process_immediate_command_list(new_event_handle, hCommandList);
-
-  PRINT("hpcrun_zeCommandListAppendLaunchKernel exit\n");
-
-  return ret;
-}
-
-ze_result_t
-hpcrun_zeCommandListAppendMemoryCopy
-(
-  ze_command_list_handle_t hCommandList,          ///< [in] handle of command list
-  void* dstptr,                                   ///< [in] pointer to destination memory to copy to
-  const void* srcptr,                             ///< [in] pointer to source memory to copy from
-  size_t size,                                    ///< [in] size in bytes to copy
-  ze_event_handle_t hSignalEvent,                 ///< [in][optional] handle of the event to signal on completion
-  uint32_t numWaitEvents,                         ///< [in][optional] number of events to wait on before launching; must be 0
-                                                  ///< if `nullptr == phWaitEvents`
-  ze_event_handle_t* phWaitEvents                 ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
-                                                  ///< on before launching
-)
-{
-  PRINT("hpcrun_zeCommandListAppendMemoryCopy enter: command list %p\n", hCommandList);
-
-  // Entry action:
-  // We need to create a new event for querying time stamps
-  // if the user appends the kernel with an empty event parameter
-  ze_event_handle_t new_event_handle =
-  level0_command_list_append_launch_memcpy_entry(
-      hCommandList, hSignalEvent, size, dstptr, srcptr);
-  // Execute the real level0 API
-  ze_result_t ret = f_zeCommandListAppendMemoryCopy(hCommandList, dstptr, srcptr, size, new_event_handle, numWaitEvents, phWaitEvents);
-
-  // Exit action
-  level0_process_immediate_command_list(new_event_handle, hCommandList);
-
-  PRINT("hpcrun_zeCommandListAppendMemoryCopy exit\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeCommandListCreate
-(
-  ze_context_handle_t hContext,                   ///< [in] handle of the context object
-  ze_device_handle_t hDevice,                     ///< [in] handle of the device object
-  const ze_command_list_desc_t* desc,             ///< [in] pointer to command list descriptor
-  ze_command_list_handle_t* phCommandList         ///< [out] pointer to handle of command list object created
-)
-{
-  PRINT("hpcrun_zeCommandListCreate enter\n");
-
-  // Entry action
-  // Execute the real level0 API
-  ze_result_t ret = f_zeCommandListCreate(hContext, hDevice, desc, phCommandList);
-
-  // Exit action
-  level0_command_list_create_exit(*phCommandList, hContext, hDevice, 0);
-
-  PRINT("hpcrun_zeCommandListCreate exit\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeCommandListCreateImmediate
-(
-  ze_context_handle_t hContext,                   ///< [in] handle of the context object
-  ze_device_handle_t hDevice,                     ///< [in] handle of the device object
-  const ze_command_queue_desc_t* altdesc,         ///< [in] pointer to command queue descriptor
-  ze_command_list_handle_t* phCommandList         ///< [out] pointer to handle of command list object created
-)
-{
-  PRINT("hpcrun_zeCommandListCreateImmediate enter\n");
-
-  // Entry action
-  // Execute the real level0 API
-
-  // hpctoolkit doesn't yet properly synchronize asynchronous command lists
-  // FIXME: force the execution to be synchronous
-  ze_command_queue_desc_t altdesc_new = *altdesc;
-  altdesc_new.mode = ZE_COMMAND_QUEUE_MODE_SYNCHRONOUS;
-  altdesc = &altdesc_new;
-
-  ze_result_t ret = f_zeCommandListCreateImmediate(hContext, hDevice, altdesc, phCommandList);
-
-  // Exit action
-  level0_command_list_create_exit(*phCommandList, hContext, hDevice, 1);
-
-  PRINT("hpcrun_zeCommandListCreateImmediate exit\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeCommandListDestroy
-(
-  ze_command_list_handle_t hCommandList           ///< [in][release] handle of command list object to destroy
-)
-{
-  PRINT("hpcrun_zeCommandListDestroy enter: command list %p\n", hCommandList);
-
-  // Entry action
-  level0_command_list_destroy_entry(hCommandList);
-  // Execute the real level0 API
-  ze_result_t ret = f_zeCommandListDestroy(hCommandList);
-  // Exit action
-
-  PRINT("hpcrun_zeCommandListDestroy exit\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeCommandListReset
-(
-  ze_command_list_handle_t hCommandList           ///< [in] handle of command list object to reset
-)
-{
-  PRINT("hpcrun_zeCommandListReset enter: command list %p\n", hCommandList);
-
-  // Entry action
-  level0_command_list_reset_entry(hCommandList);
-  // Execute the real level0 API
-  ze_result_t ret = f_zeCommandListReset(hCommandList);
-  // Exit action
-
-  PRINT("hpcrun_zeCommandListReset exitp\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeCommandQueueExecuteCommandLists
-(
-  ze_command_queue_handle_t hCommandQueue,        ///< [in] handle of the command queue
-  uint32_t numCommandLists,                       ///< [in] number of command lists to execute
-  ze_command_list_handle_t* phCommandLists,       ///< [in][range(0, numCommandLists)] list of handles of the command lists
-                                                  ///< to execute
-  ze_fence_handle_t hFence                        ///< [in][optional] handle of the fence to signal on completion
-)
-{
-  PRINT("hpcrun_zeCommandQueueExecuteCommandLists enter: command queue %p, fence %p\n",
-    hCommandQueue, hFence);
-
-  // Entry action
-  level0_command_queue_execute_command_list_entry(numCommandLists, phCommandLists);
-  level0_fence_map_insert(hFence, numCommandLists, phCommandLists);
-  level0_command_queue_map_insert(hCommandQueue, numCommandLists, phCommandLists);
-  // Execute the real level0 API
-  ze_result_t ret = f_zeCommandQueueExecuteCommandLists(hCommandQueue, numCommandLists, phCommandLists, hFence);
-  // Exit action
-
-  PRINT("hpcrun_zeCommandQueueExecuteCommandLists exit\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeEventPoolCreate
-(
-  ze_context_handle_t hContext,                   ///< [in] handle of the context object
-  const ze_event_pool_desc_t* desc,               ///< [in] pointer to event pool descriptor
-  uint32_t numDevices,                            ///< [in][optional] number of device handles; must be 0 if `nullptr ==
-                                                  ///< phDevices`
-  ze_device_handle_t* phDevices,                  ///< [in][optional][range(0, numDevices)] array of device handles which
-                                                  ///< have visibility to the event pool.
-                                                  ///< if nullptr, then event pool is visible to all devices supported by the
-                                                  ///< driver instance.
-  ze_event_pool_handle_t* phEventPool             ///< [out] pointer handle of event pool object created
-)
-{
-  PRINT("hpcrun_zeEventPoolCreate enter\n");
-
-  // Entry action
-  ze_event_pool_desc_t pool_desc;
-  level0_event_pool_create_entry(desc, &pool_desc);
-  // Execute the real level0 API
-  ze_result_t ret;
-  if (desc == NULL) {
-    ret = f_zeEventPoolCreate(hContext, NULL, numDevices, phDevices, phEventPool);
-  } else {
-    ret = f_zeEventPoolCreate(hContext, &pool_desc, numDevices, phDevices, phEventPool);
-  }
-  // Exit action
-
-  PRINT("hpcrun_zeEventPoolCreate exit\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeEventDestroy
-(
-  ze_event_handle_t hEvent                        ///< [in][release] handle of event object to destroy
-)
-{
-  PRINT("hpcrun_zeEventDestroy enter\n");
-
-  // Entry action
-  level0_attribute_event(hEvent);
-  // Execute the real level0 API
-  ze_result_t ret = f_zeEventDestroy(hEvent);
-  // Exit action
-
-  PRINT("hpcrun_zeEventDestroy exit\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeEventHostReset
-(
-  ze_event_handle_t hEvent                        ///< [in] handle of the event
-)
-{
-  PRINT("hpcrun_zeEventHostReset enter\n");
-
-  // Entry action
-  level0_attribute_event(hEvent);
-  // Execute the real level0 API
-  ze_result_t ret = f_zeEventHostReset(hEvent);
-
-  // Exit action
-
-  PRINT("hpcrun_zeEventHostReset exit\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeModuleCreate
-(
-  ze_context_handle_t hContext,                // [in] handle of the context object
-  ze_device_handle_t hDevice,                  // [in] handle of the device
-  const ze_module_desc_t *desc,                // [in] pointer to module descriptor
-  ze_module_handle_t *phModule,                // [out] pointer to handle of module object created
-  ze_module_build_log_handle_t *phBuildLog     // [out][optional] pointer to handle of module’s build log.
-)
-{
-  char compile_flags[128] = {0};
-  ze_module_desc_t new_desc = *desc;
-  if (new_desc.format == ZE_MODULE_FORMAT_IL_SPIRV) {
-    // if the module is created through SPIRV IR,
-    // it will go through JIT compilation, and we can append
-    // the -g flag to add debug information
-    if (desc->pBuildFlags) strcpy(compile_flags, desc->pBuildFlags);
-    strcat(compile_flags, " -g");
-    new_desc.pBuildFlags = compile_flags;
-  }
-
-  ze_result_t ret = f_zeModuleCreate(hContext, hDevice, &new_desc, phModule, phBuildLog);
-  PRINT("hpcrun_zeModuleCreate: module handle %p\n", *phModule);
-
-  // Exit action
-  level0_binary_process(*phModule);
-
-  return ret;
-}
-
-ze_result_t
-hpcrun_zeModuleDestroy
-(
-  ze_module_handle_t hModule       // [in][release] handle of the module
-)
-{
-  // Entry action
-  level0_module_handle_map_delete(hModule);
-
-  // Hash the module handle to get a unique id
-  char zebin_id[CRYPTO_HASH_STRING_LENGTH];
-  crypto_compute_hash_string(&hModule, sizeof(hModule), zebin_id, CRYPTO_HASH_STRING_LENGTH);
-  uint32_t zebin_id_uint32;
-  sscanf(zebin_id, "%8x", &zebin_id_uint32);
-  zebin_id_map_delete(zebin_id_uint32);
-
-  ze_result_t ret = f_zeModuleDestroy(hModule);
-
-  return ret;
-}
-
-ze_result_t
-hpcrun_zeKernelCreate
-(
-  ze_module_handle_t hModule,          // [in] handle of the module
-  const ze_kernel_desc_t *desc,        // [in] pointer to kernel descriptor
-  ze_kernel_handle_t *phKernel         // [out] handle of the Function object
-)
-{
-  ze_result_t ret = f_zeKernelCreate(hModule, desc, phKernel);
-
-  PRINT("hpcrun_zeKernelCreate: module handle %p, kernel handle %p\n",hModule, *phKernel);
-
-  // Exit action - save kernel-module mapping for PC sampling
-  level0_kernel_module_map_insert(*phKernel, hModule);
-
-  return ret;
-}
-
-ze_result_t
-hpcrun_zeKernelDestroy
-(
-  ze_kernel_handle_t hKernel      // [in][release] handle of the kernel object
-)
-{
-  // Entry action - remove kernel-module mapping
-  level0_kernel_module_map_delete(hKernel);
-
-  ze_result_t ret = f_zeKernelDestroy(hKernel);
-
-  return ret;
-}
-
-ze_result_t
-hpcrun_zeFenceDestroy
-(
-  ze_fence_handle_t hFence        // [in][release] handle of fence object to destroy
-)
-{
-  PRINT("hpcrun_zeFenceDestroy enter: fence %p\n", hFence);
-
-  level0_attribute_fence(hFence);
-  ze_result_t ret = f_zeFenceDestroy(hFence);
-
-  PRINT("hpcrun_zeFenceDestroy exit\n");
-
-  return ret;
-}
-
-
-ze_result_t
-hpcrun_zeFenceReset
-(
-  ze_fence_handle_t hFence       //  [in] handle of the fence
-)
-{
-  PRINT("hpcrun_zeFenceReset enter: fence %p\n", hFence);
-
-  level0_attribute_fence(hFence);
-  ze_result_t ret = f_zeFenceReset(hFence);
-
-  PRINT("hpcrun_zeFenceReset exit\n");
-
-  return ret;
-}
-
-ze_result_t
-hpcrun_zeCommandQueueSynchronize
-(
-  ze_command_queue_handle_t hCommandQueue,   // [in] handle of the command queue
-  uint64_t timeout                           // [in] if non-zero, then indicates the maximum time (in nanoseconds) to yield before returning
-)
-{
-  PRINT("hpcrun_zeCommandQueueSynchronize enter: command queue %p\n", hCommandQueue);
-
-  ze_result_t ret = f_zeCommandQueueSynchronize(hCommandQueue, timeout);
-  level0_attribute_command_queue(hCommandQueue);
-
-  PRINT("hpcrun_zeCommandQueueSynchronize exit\n");
-
-  return ret;
-}
-
-#endif
 
 //******************************************************************************
 // interface operations
@@ -1569,35 +1116,24 @@ level0_init
 {
   PRINT("level0_init: enter\n");
 
-
-  // early init to set up libunwind
-#if 0
-  monitor_initialize();
-#endif
-
-
   // ignore new threads created by zeInit
   monitor_disable_new_threads();
   ze_result_t status = f_zeInit(ZE_INIT_FLAG_GPU_ONLY);
   monitor_enable_new_threads();
 
-  
   // FIXME: better way to handle failure here
   if (status != ZE_RESULT_SUCCESS) {
     errx(1, "zeInit() failed");
   }
 
-  
   get_gpu_driver_and_device();
 
-  
   if (gpu_instrumentation_enabled(inst_options)) {
 #ifdef ENABLE_GTPIN
     gtpin_instrumentation = true;
     gtpin_instrumentation_options(inst_options);
 #endif
   }
-
 
   // Update PC sampling request state based on current event configuration
   // This ensures the flag is properly reset when PC sampling is not requested
@@ -1635,12 +1171,11 @@ level0_init
     gpu_kernel_table_init();
   }
 
-  
   hpcrun_register_level0_callbacks();
-  
 
   PRINT("level0_init: exit\n");
 }
+
 
 void
 level0_fini
@@ -1667,6 +1202,7 @@ level0_fini
   gpu_trace_fini(NULL, MONITOR_EXIT_NORMAL);
 }
 
+
 void
 level0_flush
 (
@@ -1682,6 +1218,7 @@ level0_flush
   // Now I can attribute activities
   gpu_application_thread_process_activities();
 }
+
 
 bool
 level0_gtpin_enabled

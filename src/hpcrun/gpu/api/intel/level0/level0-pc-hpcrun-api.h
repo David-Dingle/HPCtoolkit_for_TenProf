@@ -173,7 +173,6 @@ level0_pc_result_t level0_pc_init(
 );
 
 level0_pc_result_t level0_pc_shutdown(void);
-// bool level0_pc_enabled(void);
 
 // Context-based profiler creation
 void* level0_pc_profiler_create(
@@ -215,7 +214,7 @@ void pc_OnExitCommandListCreateImmediate(
   ze_command_list_create_immediate_params_t* params,
   void* global_user_data
 );
-  
+
 #ifdef __cplusplus
 }
 #endif

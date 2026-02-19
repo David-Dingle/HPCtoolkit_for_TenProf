@@ -72,22 +72,12 @@ messages_error_wrapper(const char* fmt, ...)
     EEMSG("%s", buffer);
 }
 
-#if 0
-static ze_result_t
-zeDriverGetExtensionFunctionAddress_wrapper(ze_driver_handle_t hDriver, const char* name,
-                                            void** ppFunctionAddress)
-{
-    return f_zeDriverGetExtensionFunctionAddress(hDriver, name, ppFunctionAddress);
-}
-#endif
-
 // Function pointers to PC sampling library
 static uint32_t (*level0_pc_get_api_version_fn)(void);
 static const level0_pc_capabilities_t* (*level0_pc_get_capabilities_fn)(void);
 static void (*level0_pc_hpcrun_api_set_fn)(level0_pc_hpcrun_api_t*);
 static level0_pc_result_t (*level0_pc_init_fn)(char*, size_t);
 static level0_pc_result_t (*level0_pc_shutdown_fn)(void);
-// static bool (*level0_pc_enabled_fn)(void);
 static void* (*level0_pc_profiler_create_fn)(level0_pc_result_t*);
 static void (*level0_pc_profiler_destroy_fn)(void*);
 static void (*level0_pc_update_correlation_id_fn)(uint64_t, gpu_activity_channel_t*, void*);
@@ -506,7 +496,6 @@ init_pc_fcn_ptrs(void)
     // Bind exported functions
     level0_pc_init_fn = dlsym(level0_pc_lib_handle, "level0_pc_init");
     level0_pc_shutdown_fn = dlsym(level0_pc_lib_handle, "level0_pc_shutdown");
-    // level0_pc_enabled_fn = dlsym(level0_pc_lib_handle, "level0_pc_enabled");
     level0_pc_profiler_create_fn = dlsym(level0_pc_lib_handle, "level0_pc_profiler_create");
     level0_pc_profiler_destroy_fn = dlsym(level0_pc_lib_handle, "level0_pc_profiler_destroy");
     level0_pc_update_correlation_id_fn = dlsym(level0_pc_lib_handle, "level0_pc_update_correlation_id");
@@ -603,21 +592,6 @@ level0_pc_shutdown(void)
 
     return result;
 }
-
-
-#if 0
-bool
-level0_pc_enabled(void)
-{
-    pthread_once(&once_control, init_pc_fcn_ptrs);
-
-    if (init_result == LEVEL0_PC_SUCCESS && level0_pc_enabled_fn) {
-        return level0_pc_enabled_fn();
-    }
-
-    return false;
-}
-#endif
 
 
 void*

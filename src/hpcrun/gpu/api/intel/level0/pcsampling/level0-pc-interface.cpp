@@ -98,16 +98,6 @@ level0_pc_shutdown(void)
 }
 
 
-#if 0
-__attribute__((visibility("default")))
-bool
-level0_pc_enabled(void)
-{
-  return level0PCSamplingIsReady();
-}
-#endif
-
-
 __attribute__((visibility("default")))
 void*
 level0_pc_profiler_create(
@@ -143,11 +133,12 @@ level0_pc_update_correlation_id(
   level0UpdateCorrelationId(cid, channel, context);
 }
 
+//------------------------------------------------------------
 
 // C interface for PC sampling callbacks called from top-level
 // (level0) directory.  The level0 directory registers the callback
 // and calls these wrappers as needed.
-  
+
 __attribute__ ((visibility("default")))
 void
 cwrap_OnExitModuleCreate(
@@ -209,5 +200,5 @@ cwrap_OnExitCommandListCreateImmediate(
 {
   OnExitCommandListCreateImmediate(params, global_user_data);
 }
-  
+
 } // extern "C"
