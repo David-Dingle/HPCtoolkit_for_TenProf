@@ -20,7 +20,6 @@
 // local includes
 //*****************************************************************************
 
-// #include "level0-collector.hpp"
 #include "level0-tracing-callbacks.hpp"
 #include "level0-pc-api-receiver.hpp"
 
@@ -52,14 +51,6 @@ ZeCollector::Create
 
   ZeCollector* collector = new (raw) ZeCollector();
 
-#if 0
-  if (!level0CreateTracer(collector)) {
-    EEMSG("Level0: Failed to create tracer for collector");
-    ZeCollector::Destroy(collector);
-    return nullptr;
-  }
-#endif
-
   level0InitializeKernelBaseAddressFunction();
 
   return collector;
@@ -75,11 +66,6 @@ ZeCollector::ZeCollector
 
 ZeCollector::~ZeCollector()
 {
-#if 0
-  // Clean up tracer resources
-  level0DestroyTracer();
-#endif
-
   // Dump collected kernel profiles
   level0DumpKernelProfiles();
 }

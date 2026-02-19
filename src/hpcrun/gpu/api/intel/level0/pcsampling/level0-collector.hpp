@@ -31,7 +31,6 @@
 #include "level0-metric-profiler.hpp"
 #include "level0-module.hpp"
 #include "level0-tracing-callback-methods.hpp"
-#include "level0-tracing.hpp"
 
 
 //*****************************************************************************

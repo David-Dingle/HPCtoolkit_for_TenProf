@@ -194,11 +194,10 @@ cwrap_OnExitCommandListAppendLaunchKernel(
 __attribute__ ((visibility("default")))
 void
 cwrap_OnExitCommandListCreateImmediate(
-  ze_command_list_create_immediate_params_t* params,
-  void* global_user_data
+  ze_command_list_create_immediate_params_t* params
 )
 {
-  OnExitCommandListCreateImmediate(params, global_user_data);
+  OnExitCommandListCreateImmediate(params);
 }
 
 } // extern "C"

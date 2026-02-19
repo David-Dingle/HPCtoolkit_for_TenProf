@@ -101,8 +101,7 @@ static void (*cwrap_OnExitCommandListAppendLaunchKernel_fn) (
   ze_command_list_append_launch_kernel_params_t* params
 );
 static void (*cwrap_OnExitCommandListCreateImmediate_fn) (
-  ze_command_list_create_immediate_params_t* params,
-  void* global_user_data
+  ze_command_list_create_immediate_params_t* params
 );
 
 
@@ -690,9 +689,8 @@ pc_OnExitCommandListAppendLaunchKernel(
 
 void
 pc_OnExitCommandListCreateImmediate(
-  ze_command_list_create_immediate_params_t* params,
-  void* global_user_data
+  ze_command_list_create_immediate_params_t* params
 )
 {
-  cwrap_OnExitCommandListCreateImmediate_fn(params, global_user_data);
+  cwrap_OnExitCommandListCreateImmediate_fn(params);
 }

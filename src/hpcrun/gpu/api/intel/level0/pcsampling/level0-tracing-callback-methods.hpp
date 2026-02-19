@@ -101,8 +101,7 @@ OnExitCommandListAppendLaunchKernel
 void
 OnExitCommandListCreateImmediate
 (
-  ze_command_list_create_immediate_params_t* params,
-  void* global_user_data
+  ze_command_list_create_immediate_params_t* params
 );
 
 

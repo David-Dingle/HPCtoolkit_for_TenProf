@@ -705,7 +705,7 @@ hpcrun_post_zeCommandListCreateImmediate (
   PRINT("hpcrun_post_zeCommandListCreateImmediate: enter\n");
 
   if (level0_pc_enabled()) {
-    pc_OnExitCommandListCreateImmediate(params, global_data);
+    pc_OnExitCommandListCreateImmediate(params);
   }
 
   level0_command_list_create_exit(
