@@ -25,9 +25,6 @@
 #include "level0-metric-profiler.hpp"
 #include "level0-kernel-properties-cache.hpp"
 
-// FIXME: EEMSG is broken in the PC sampling subdir
-// symbol lookup error: undefined symbol: hpcrun_stderr_log_msg
-
 extern "C" {
 #include "../../../../../messages/messages.h"
 }
@@ -92,14 +89,14 @@ pcSamplingEnableHelper
 
   // Check if profiler was created successfully
   if (metric_profiler == nullptr) {
-    EEMSG("Level0: Failed to create ZeMetricProfiler instance");
+    fprintf(stderr, "Level0: Failed to create ZeMetricProfiler instance");
     level0_pc_init_succeeded = false;
     return;
   }
 
   ze_collector = ZeCollector::Create();
   if (ze_collector == nullptr) {
-    EEMSG("Level0: Failed to create ZeCollector instance");
+    fprintf(stderr, "Level0: Failed to create ZeCollector instance");
     // Disable profiling since we couldn't initialize collector
     disableProfiling();
     level0_pc_init_succeeded = false;
@@ -146,7 +143,7 @@ level0PCSamplingInit
   if (isPcSamplingEnabled()) {
     pthread_once(&level0_pc_init_once, []() { pcSamplingEnableHelper(); });
   } else {
-    TMSG(LEVEL0, "PC sampling is not enabled in the current configuration");
+    fprintf(stderr, "PC sampling is not enabled in the current configuration");
   }
 }
 
@@ -161,12 +158,12 @@ level0PCSamplingFini
     // Export cache statistics if in debug mode
     if (std::getenv("HPCTOOLKIT_LEVEL0_DEBUG_CACHE")) {
       auto stats = KernelPropertiesCache::getInstance().getStats();
-      TMSG(LEVEL0, "PC Sampling Cache Statistics:");
-      TMSG(LEVEL0, "  Total kernel entries: %zu", stats.total_entries);
-      TMSG(LEVEL0, "  Devices tracked: %zu", stats.devices);
-      TMSG(LEVEL0, "  Average read time: %lld us", stats.avg_read_time.count());
-      TMSG(LEVEL0, "  Average write time: %lld us", stats.avg_write_time.count());
-      TMSG(LEVEL0, "  Memory usage: %zu KB", stats.memory_bytes / 1024);
+      fprintf(stderr, "PC Sampling Cache Statistics:");
+      fprintf(stderr, "  Total kernel entries: %zu", stats.total_entries);
+      fprintf(stderr, "  Devices tracked: %zu", stats.devices);
+      fprintf(stderr, "  Average read time: %lld us", stats.avg_read_time.count());
+      fprintf(stderr, "  Average write time: %lld us", stats.avg_write_time.count());
+      fprintf(stderr, "  Memory usage: %zu KB", stats.memory_bytes / 1024);
     }
 
     // Clean up collector resources

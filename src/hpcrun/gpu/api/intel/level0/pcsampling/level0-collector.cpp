@@ -39,13 +39,13 @@ ZeCollector::Create
 {
   // Verify that the driver version meets minimum requirements
   if (!level0CheckDriverVersion(1, 2, /*printVersion=*/false)) {
-    EEMSG("Level0: Failed to create collector: driver version requirements not met");
+    fprintf(stderr, "Level0: Failed to create collector: driver version requirements not met");
     return nullptr;
   }
 
   void* raw = pcsampling::allocMemory(sizeof(ZeCollector));
   if (!raw) {
-    EEMSG("Level0: Failed to allocate memory for ZeCollector");
+    fprintf(stderr, "Level0: Failed to allocate memory for ZeCollector");
     return nullptr;
   }
 
