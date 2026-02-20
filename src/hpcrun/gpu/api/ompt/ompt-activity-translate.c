@@ -22,6 +22,7 @@
 
 #include "../../../cct/cct.h"
 #include "../../../cct/cct_addr.h"
+#include "../../../gpu/activity/gpu-op-placeholders.h"
 #include "../../../utilities/ip-normalized.h"
 #include "../../activity/gpu-activity.h"
 
@@ -278,7 +279,7 @@ convert_target_submit
   ompt_record_target_kernel_t *k = &r->record.target_kernel;
 
   ga->kind = GPU_ACTIVITY_KERNEL;
-  ga->details.kernel.kernel_first_pc = ip_normalized_NULL;
+  ga->details.kernel.kernel_first_pc = gpu_op_placeholder_ip(gpu_placeholder_type_kernel_anon);
   ga->details.kernel.correlation_id = k->host_op_id;
   *cid_ptr = k->host_op_id;
 
