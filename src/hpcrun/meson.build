@@ -487,8 +487,8 @@ if level0_dep.found()
 
   level0_pc_cpp_srcs = files(
     'foil/level0-foil.c',
-    'gpu/api/intel/level0/level0-debug.c',
     'gpu/api/intel/level0/level0-correlation-device-map.c',
+    'gpu/api/intel/level0/level0-debug.c',
     'gpu/api/intel/level0/pcsampling/level0-activity-generate.cpp',
     'gpu/api/intel/level0/pcsampling/level0-activity-send.cpp',
     'gpu/api/intel/level0/pcsampling/level0-activity-translate.cpp',

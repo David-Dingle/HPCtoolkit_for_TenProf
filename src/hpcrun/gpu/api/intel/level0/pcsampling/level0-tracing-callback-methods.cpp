@@ -316,7 +316,7 @@ OnEnterCommandListAppendLaunchKernel
     desc->running_kernel_end_ = hSignalEvent;
     desc->app_SetKernelStarted(true);
   }
-  
+
   PRINT("OnEnterCommandListAppendLaunchKernel: exit\n");
 }
 

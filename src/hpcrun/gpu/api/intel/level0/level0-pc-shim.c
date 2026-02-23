@@ -637,7 +637,7 @@ level0_pc_update_correlation_id(uint64_t cid, gpu_activity_channel_t* channel, v
 //----------------------------------------------------------------------
 // Wrappers for PC sampling prologue and epilogue functions.
 // These are only called after level0_pc_enabled() is set up.
-// We could save a step by exposing the *_fn pointers, whaterver.
+// We could save a step by exposing the *_fn pointers, whatever.
 //----------------------------------------------------------------------
 
 void

@@ -568,7 +568,7 @@ hpcrun_pre_zeCommandListAppendLaunchKernel (
       *(params->phSignalEvent));
 
   PRINT("hpcrun_pre_zeCommandListAppendLaunchKernel: old handle: %p  new handle: %p\n",
-	*(params->phSignalEvent), new_event_handle);
+        *(params->phSignalEvent), new_event_handle);
 
   *(params->phSignalEvent) = new_event_handle;
 
@@ -623,7 +623,7 @@ hpcrun_pre_zeCommandListAppendMemoryCopy (
       *(params->psrcptr));
 
   PRINT("hpcrun_pre_zeCommandListAppendMemoryCopy: old handle: %p  new handle: %p\n",
-	*(params->phSignalEvent), new_event_handle);
+        *(params->phSignalEvent), new_event_handle);
 
   *(params->phSignalEvent) = new_event_handle;
 
@@ -685,7 +685,7 @@ hpcrun_pre_zeCommandListCreateImmediate (
   new_desc->mode = ZE_COMMAND_QUEUE_MODE_SYNCHRONOUS;
 
   PRINT("hpcrun_pre_zeCommandListCreateImmediate: old cmd queue: %p  new cmd queue: %p\n",
-	*(params->paltdesc), new_desc);
+        *(params->paltdesc), new_desc);
 
   *(params->paltdesc) = new_desc;
   *instance_data = new_desc;
@@ -793,7 +793,7 @@ hpcrun_pre_zeEventPoolCreate (
   level0_event_pool_create_entry(desc, new_desc);
 
   PRINT("hpcrun_pre_zeEventPoolCreate: old pool: %p  new pool: %p\n",
-	desc, new_desc);
+        desc, new_desc);
 
   if (desc != NULL) {
     *(params->pdesc) = new_desc;
@@ -888,7 +888,7 @@ hpcrun_pre_zeModuleCreate (
       vars->new_flags[0] = '\0';
 
       if (old_desc->pBuildFlags != NULL) {
-	strcpy(vars->new_flags, old_desc->pBuildFlags);
+        strcpy(vars->new_flags, old_desc->pBuildFlags);
       }
       strcat(vars->new_flags, " -g");
 
@@ -952,7 +952,7 @@ hpcrun_pre_zeModuleDestroy (
   uint32_t zebin_id_uint32;
 
   crypto_compute_hash_string(params->phModule, sizeof(ze_module_handle_t),
-			     zebin_id, CRYPTO_HASH_STRING_LENGTH);
+                             zebin_id, CRYPTO_HASH_STRING_LENGTH);
   sscanf(zebin_id, "%8x", &zebin_id_uint32);
   zebin_id_map_delete(zebin_id_uint32);
 
@@ -1279,7 +1279,7 @@ level0_check_result
   if (result == ZE_RESULT_SUCCESS) return;
 
   EEMSG("hpcrun: Level Zero API failed: (line %d) %s",
-	lineNo, ze_result_to_string(result));
+        lineNo, ze_result_to_string(result));
 
   exit(1);
 }
