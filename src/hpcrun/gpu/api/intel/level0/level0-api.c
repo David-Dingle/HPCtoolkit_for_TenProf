@@ -15,7 +15,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <err.h>
 #include <errno.h>
 
 
@@ -850,7 +849,13 @@ hpcrun_pre_zeEventHostReset (
 }
 
 
-#define flags_size  180
+// Info we pass from pre_zeModuleCreate to post.
+// These are for malloc()s in pre and free() in post.
+//
+typedef struct mod_create_vars_s {
+  ze_module_desc_t new_desc;
+  char * new_flags;
+} mod_create_vars_t;
 
 static void
 hpcrun_pre_zeModuleCreate (
@@ -861,32 +866,45 @@ hpcrun_pre_zeModuleCreate (
 {
   PRINT("hpcrun_pre_zeModuleCreate: enter\n");
 
-  // FIXME: this doesn't properly free compile_flags
+  const ze_module_desc_t * old_desc = *(params->pdesc);
+  mod_create_vars_t * vars = malloc(sizeof(mod_create_vars_t));
 
-  char compile_flags[flags_size] = {0};
-  const ze_module_desc_t * desc = *(params->pdesc);
-  ze_module_desc_t * new_desc = malloc(sizeof(ze_module_desc_t));
+  memcpy(&(vars->new_desc), old_desc, sizeof(ze_module_desc_t));
+  vars->new_flags = NULL;
 
-  memcpy(new_desc, *(params->pdesc), sizeof(ze_module_desc_t));
-
-  if (new_desc->format == ZE_MODULE_FORMAT_IL_SPIRV) {
+  if (old_desc->format == ZE_MODULE_FORMAT_IL_SPIRV) {
     //
-    // if the module is created through SPIRV IR,
-    // it will go through JIT compilation, and we can append
-    // the -g flag to add debug information
+    // if the module is created through SPIRV IR, it will go through
+    // JIT compilation, and we can append the -g flag to add debug info
     //
-    if (desc->pBuildFlags != NULL) {
-      strncpy(compile_flags, desc->pBuildFlags, flags_size - 10);
-      compile_flags[flags_size - 1] = '\0';
+    size_t flag_len = 8;
+
+    if (old_desc->pBuildFlags != NULL) {
+      flag_len += strlen(old_desc->pBuildFlags);
     }
-    strcat(compile_flags, " -g");
-    new_desc->pBuildFlags = strdup(compile_flags);
+    vars->new_flags = malloc(flag_len);
+
+    if (vars->new_flags != NULL) {
+      vars->new_flags[0] = '\0';
+
+      if (old_desc->pBuildFlags != NULL) {
+	strcpy(vars->new_flags, old_desc->pBuildFlags);
+      }
+      strcat(vars->new_flags, " -g");
+
+      vars->new_desc.pBuildFlags = vars->new_flags;
+    }
+    else {
+      EEMSG("hpcrun_pre_zeModuleCreate: malloc failed");
+    }
   }
 
-  PRINT("hpcrun_pre_zeModuleCreate: old module: %p  new module: %p\n",
-	desc, new_desc);
+  PRINT("hpcrun_pre_zeModuleCreate: old module: %p  new module: %p  flags: %s\n",
+        old_desc, &(vars->new_desc), vars->new_flags);
 
-  *(params->pdesc) = new_desc;
+  *(params->pdesc) = &(vars->new_desc);
+
+  *instance_data = vars;
 
   PRINT("hpcrun_pre_zeModuleCreate: exit\n");
 }
@@ -906,6 +924,13 @@ hpcrun_post_zeModuleCreate (
   }
 
   level0_binary_process(**(params->pphModule));
+
+  mod_create_vars_t * vars = (mod_create_vars_t *) *instance_data;
+
+  if (vars->new_flags != NULL) {
+    free(vars->new_flags);
+  }
+  free(vars);
 
   PRINT("hpcrun_post_zeModuleCreate: exit\n");
 }
@@ -1029,15 +1054,16 @@ hpcrun_register_level0_callbacks(void)
 {
   PRINT("hpcrun_register_level0_callbacks: enter\n");
 
-  // FIXME -- better error handling here
   // create tracer
   ze_result_t status = f_zelTracerCreate(&tracer_desc, &tracer);
 
   if (status != ZE_RESULT_SUCCESS) {
-    errx(1, "zelTracerCreate() failed");
+    EEMSG("hpcrun: zelTracerCreate() failed");
+    exit(1);
   }
   if (tracer == NULL) {
-    errx(1, "zelTracerCreate() returned tracer = NULL");
+    EEMSG("hpcrun: zelTracerCreate() returned tracer = NULL");
+    exit(1);
   }
 
   // add prologue callback
@@ -1084,20 +1110,23 @@ hpcrun_register_level0_callbacks(void)
   status = f_zelTracerSetPrologues(tracer, &prologue_callbacks);
 
   if (status != ZE_RESULT_SUCCESS) {
-    errx(1, "zelTracerSetPrologues() failed");
+    EEMSG("hpcrun: zelTracerSetPrologues() failed");
+    exit(1);
   }
 
   status = f_zelTracerSetEpilogues(tracer, &epilogue_callbacks);
 
   if (status != ZE_RESULT_SUCCESS) {
-    errx(1, "zelTracerSetEpilogues() failed");
+    EEMSG("hpcrun: zelTracerSetEpilogues() failed");
+    exit(1);
   }
 
   // turn it on !!
   status = f_zelTracerSetEnabled(tracer, true);
 
   if (status != ZE_RESULT_SUCCESS) {
-    errx(1, "zelTracerSetEnabled() failed");
+    EEMSG("hpcrun: zelTracerSetEnabled() failed");
+    exit(1);
   }
 
   PRINT("hpcrun_register_level0_callbacks: exit\n");
@@ -1121,9 +1150,9 @@ level0_init
   ze_result_t status = f_zeInit(ZE_INIT_FLAG_GPU_ONLY);
   monitor_enable_new_threads();
 
-  // FIXME: better way to handle failure here
   if (status != ZE_RESULT_SUCCESS) {
-    errx(1, "zeInit() failed");
+    EEMSG("hpcrun: zeInit() failed");
+    exit(1);
   }
 
   get_gpu_driver_and_device();
