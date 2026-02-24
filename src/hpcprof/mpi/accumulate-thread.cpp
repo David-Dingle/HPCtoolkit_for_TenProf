@@ -6,6 +6,7 @@
 
 #include "all.hpp"
 
+#include <mutex>
 #include <thread>
 
 using namespace hpctoolkit::mpi;
@@ -16,6 +17,7 @@ struct Win {
   Win(Tag tag) : tag(tag){};
   const Tag tag;
   std::thread t;
+  std::mutex m;
 };
 } // namespace hpctoolkit::mpi::detail
 
@@ -48,6 +50,7 @@ std::uint64_t SharedAccumulator::fetch_add(std::uint64_t val) {
   if (World::rank() == 0 || !detail)
     return atom.fetch_add(val, std::memory_order_relaxed);
 
+  std::unique_lock lock(detail->m);
   send<std::uint64_t>(val, 0, detail->tag);
   return receive<std::uint64_t>(0, detail->tag);
 }
