@@ -75,8 +75,9 @@
 // public variables
 //******************************************************************************
 
-HPCRUN_EXPOSED_DATA const struct hpcrun_foil_appdispatch_level0 hpcrun_dispatch_level0 = {
+HPCRUN_EXPOSED_DATA const struct hpcrun_foil_appdispatch_level0 hpcrun_dispatch_level0 =
+    {
 #define INIT_FIELD(n) .n = &n,
-    FORALL_LEVEL0_FUNCTIONS(INIT_FIELD)
+        FORALL_LEVEL0_FUNCTIONS(INIT_FIELD)
 #undef INIT_FIELD
 };
