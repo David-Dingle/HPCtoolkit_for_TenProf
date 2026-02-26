@@ -161,8 +161,8 @@ level0PCSamplingFini
       fprintf(stderr, "PC Sampling Cache Statistics:");
       fprintf(stderr, "  Total kernel entries: %zu", stats.total_entries);
       fprintf(stderr, "  Devices tracked: %zu", stats.devices);
-      fprintf(stderr, "  Average read time: %lld us", stats.avg_read_time.count());
-      fprintf(stderr, "  Average write time: %lld us", stats.avg_write_time.count());
+      fprintf(stderr, "  Average read time: %ld us", stats.avg_read_time.count());
+      fprintf(stderr, "  Average write time: %ld us", stats.avg_write_time.count());
       fprintf(stderr, "  Memory usage: %zu KB", stats.memory_bytes / 1024);
     }
 

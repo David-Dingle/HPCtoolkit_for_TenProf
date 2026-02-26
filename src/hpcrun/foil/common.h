@@ -13,7 +13,8 @@ extern "C" {
 /// Marker macro for symbols exposed to the application namespace.
 /// Note that functions that are exposed via function pointers don't need this marker,
 /// only functions exposed by their symbols do.
-#define HPCRUN_EXPOSED_API __attribute__((visibility("default"))) extern
+#define HPCRUN_EXPOSED_API  __attribute__((visibility("default"))) extern
+#define HPCRUN_EXPOSED_DATA __attribute__((visibility("default")))
 
 /// @name Application dispatch tables
 ///
