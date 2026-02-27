@@ -12,7 +12,9 @@
     - cd tmp/builddir-${BUILD_SLUG}/
     # FIXME: Tests that use Level Zero fail on systems that don't have a suitable GPU attached.
     # This should be fixed, but for now don't try to run any of the affected tests.
-    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite level0
+    # FIXME: The ROCm-enabled tests FAIL instead of SKIP if there is no AMD hardware available to run the test.
+    # For now, disable these tests to allow the CI job to pass
+    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite level0 --no-suite rocm
     - meson compile
 
 intel amd64:compile:
@@ -23,7 +25,10 @@ intel amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-intel@sha256:b0e20bc8b8f13d07d9d451e5b0216422b8d9610809ebabc1939af79f5384ae5f
+    # FIXME: The 1.0.0-aio image contains a newer version of Level Zero than the 1.0.0-intel image,
+    # for historical reasons. We should really update to 2.0.0, but until then this tests something
+    # new-ish at least.
+    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-aio@sha256:aed3071b8690dbdf3e2b4fec2071b47680c0be171e1a5613e43f425b55b67c2c
     docker:
       platform: linux/amd64
 
@@ -40,7 +45,9 @@ intel amd64:test cpu:
     - cd tmp/builddir-${BUILD_SLUG}/
     # FIXME: Tests that use Level Zero fail on systems that don't have a suitable GPU attached.
     # This should be fixed, but for now don't try to run any of the affected tests.
-    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite level0
+    # FIXME: The ROCm-enabled tests FAIL instead of SKIP if there is no AMD hardware available to run the test.
+    # For now, disable these tests to allow the CI job to pass
+    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite level0 --no-suite rocm
 
 # NB: HPSF CI uses a merged compile/test architecture. Unlike GitLab.com, there are
 # limited generic-hardware runners available, so a merged architecture works better.
@@ -61,7 +68,9 @@ intel amd64:test:hpsf:
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized
       -Dlevel0=enabled -Dgtpin=enabled -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
-    - meson test --print-errorlogs 'hpctoolkit:*'
+    # FIXME: The ROCm-enabled tests FAIL instead of SKIP if there is no AMD hardware available to run the test.
+    # For now, disable these tests to allow the CI job to pass
+    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite rocm
     - meson compile
 
 intel:compile icx:
