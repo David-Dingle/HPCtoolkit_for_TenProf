@@ -382,6 +382,7 @@ void PerThreadTemporary::finalize() noexcept {
           sub.first.get().scope().flat().type() != Scope::Type::binary_loop;
       for (const auto& mx : sub.second.get().citerate()) {
         auto& accum = data[mx.first];
+        accum.isLoop = isLoop;
         if (pullFunc) {
           accum.function += mx.second.function;
           if (pullNoLoops)
