@@ -172,7 +172,9 @@ void detail::bcast(void* data, std::size_t cnt, const Datatype& ty, std::size_t 
 void detail::reduce(void* data, std::size_t cnt, const Datatype& ty, std::size_t root,
                     const Op& op) {
   SmallMem send(cnt * ty.sz);
-  std::memcpy(send, data, cnt * ty.sz);
+  if (cnt * ty.sz > 0) {
+    std::memcpy(send, data, cnt * ty.sz);
+  }
   auto l = mpiLock();
   segment(send, data, cnt, ty, [&](void* send, void* data, int cnt) {
     if (MPI_Reduce(send, data, cnt, ty.value, static_cast<const BaseOp&>(op).op, root,
@@ -183,7 +185,9 @@ void detail::reduce(void* data, std::size_t cnt, const Datatype& ty, std::size_t
 
 void detail::allreduce(void* data, std::size_t cnt, const Datatype& ty, const Op& op) {
   SmallMem send(cnt * ty.sz);
-  std::memcpy(send, data, cnt * ty.sz);
+  if (cnt * ty.sz > 0) {
+    std::memcpy(send, data, cnt * ty.sz);
+  }
   auto l = mpiLock();
   segment(send, data, cnt, ty, [&](void* send, void* data, int cnt) {
     if (MPI_Allreduce(send, data, cnt, ty.value, static_cast<const BaseOp&>(op).op,
@@ -194,7 +198,9 @@ void detail::allreduce(void* data, std::size_t cnt, const Datatype& ty, const Op
 
 void detail::scan(void* data, std::size_t cnt, const Datatype& ty, const Op& op) {
   SmallMem send(cnt * ty.sz);
-  std::memcpy(send, data, cnt * ty.sz);
+  if (cnt * ty.sz > 0) {
+    std::memcpy(send, data, cnt * ty.sz);
+  }
   auto l = mpiLock();
   segment(send, data, cnt, ty, [&](void* send, void* data, int cnt) {
     if (MPI_Scan(send, data, cnt, ty.value, static_cast<const BaseOp&>(op).op,
@@ -205,7 +211,9 @@ void detail::scan(void* data, std::size_t cnt, const Datatype& ty, const Op& op)
 
 void detail::exscan(void* data, std::size_t cnt, const Datatype& ty, const Op& op) {
   SmallMem send(cnt * ty.sz);
-  std::memcpy(send, data, cnt * ty.sz);
+  if (cnt * ty.sz > 0) {
+    std::memcpy(send, data, cnt * ty.sz);
+  }
   auto l = mpiLock();
   segment(send, data, cnt, ty, [&](void* send, void* data, int cnt) {
     if (MPI_Exscan(send, data, cnt, ty.value, static_cast<const BaseOp&>(op).op,
@@ -221,7 +229,9 @@ void detail::gather_root(void* recv, std::size_t cnt, const Datatype& ty,
   assert(cnt <= std::numeric_limits<int>::max() &&
          "attempt to call mpi::detail::gather_root with a large cnt");
   SmallMem send(cnt * ty.sz);
-  std::memcpy(send, (char*)recv + cnt * ty.sz * rootRank, cnt * ty.sz);
+  if (cnt * ty.sz > 0) {
+    std::memcpy(send, (char*)recv + cnt * ty.sz * rootRank, cnt * ty.sz);
+  }
   auto l = mpiLock();
   if (MPI_Gather(send, cnt, ty.value, recv, cnt, ty.value, rootRank, MPI_COMM_WORLD) !=
       MPI_SUCCESS)
@@ -253,7 +263,9 @@ void detail::gatherv_root(void* recv, const std::size_t* cnts, const Datatype& t
     idx += cnts[i];
   }
   SmallMem send(cnts[rootRank] * ty.sz);
-  std::memcpy(send, (char*)recv + ty.sz * ioffsets[rootRank], cnts[rootRank] * ty.sz);
+  if (cnts[rootRank] * ty.sz > 0) {
+    std::memcpy(send, (char*)recv + ty.sz * ioffsets[rootRank], cnts[rootRank] * ty.sz);
+  }
   auto l = mpiLock();
   if (MPI_Gatherv(send, cnts[rootRank], ty.value, recv, icnts.data(), ioffsets.data(),
                   ty.value, rootRank, MPI_COMM_WORLD) != MPI_SUCCESS)

@@ -53,6 +53,11 @@ foreach name, dbase : testdata_dbase
         is_parallel: false,  # Needed to deal with touchy MPI implementations
         priority: -100,  # Normal, threaded tests should run first
         timeout: 0,
+        env: {
+          # FIXME: MPI implementations are known for having memory leaks. Explicitly
+          # disable leak checking for these tests to avoid failures.
+          'ASAN_OPTIONS': 'halt_on_error=1:abort_on_error=1:print_summary=1:detect_leaks=0',
+        },
       )
     endforeach
   endif

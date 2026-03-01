@@ -67,7 +67,9 @@ lzmastreambuf::int_type lzmastreambuf::underflow() {
 
     if (!tail) {
       // Shift the leftovers down to the start of the buffer
-      std::memmove(in_buffer, stream.next_in, stream.avail_in);
+      if (stream.avail_in > 0) {
+        std::memmove(in_buffer, stream.next_in, stream.avail_in);
+      }
       stream.next_in = (const uint8_t*)in_buffer;
 
       // Pull in some bytes for us to use
