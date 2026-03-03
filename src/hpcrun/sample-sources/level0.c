@@ -65,6 +65,7 @@
 
 #include "../utilities/tokenize.h"
 #include "../messages/messages.h"
+#include "../utilities/defstrings.h"
 #include "../../common/lean/hpcrun-fmt.h"
 
 #include "display.h"
@@ -161,7 +162,7 @@ METHOD_FN(supports_event, const char *ev_str)
 
 #ifdef ENABLE_GTPIN
   return strncmp(ev_str, INTEL_LEVEL0,
-                 strlen(INTEL_LEVEL0)) == 0;
+                 DEFSTRLEN(INTEL_LEVEL0)) == 0;
 #else
   return false;
 #endif

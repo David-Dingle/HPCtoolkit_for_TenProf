@@ -16,7 +16,7 @@
 
 //  #include "../messages/messages.h"
 #include "gpu-monitoring.h"
-
+#include "../../utilities/defstrings.h"
 
 
 //******************************************************************************
@@ -140,7 +140,7 @@ gpu_monitoring_instruction_sampling_flags_set
     ostr++;
 
     // match instrumentation prefix
-    match_len = strlen(GPU_INSTRUCTION_SAMPLING_PREFIX);
+    match_len = DEFSTRLEN(GPU_INSTRUCTION_SAMPLING_PREFIX);
     if (strncmp(ostr, GPU_INSTRUCTION_SAMPLING_PREFIX, match_len) != 0) {
       fprintf(stderr, "ERROR: hpcrun: while parsing GPU PC sampling knobs, expected 'pc' but found '%s'\n", ostr);
       exit(-1);

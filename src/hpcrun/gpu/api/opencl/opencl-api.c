@@ -39,6 +39,7 @@
 #include "../../gpu-monitoring-thread-api.h"
 #include "../../activity/gpu-op-placeholders.h"
 #include "../../trace/gpu-trace-api.h"
+#include "../../../utilities/defstrings.h"
 
 #ifdef ENABLE_GTPIN
 #include "../intel/gtpin/gtpin-instrumentation.h"
@@ -736,7 +737,7 @@ hpcrun_clBuildProgram
   ETMSG(OPENCL, "inside clBuildProgram_wrapper");
   // XXX(Aaron): Caution, what's the maximum length of options?
   size_t len_options = options == NULL ? 0 : strlen(options);
-  size_t len_flag = strlen(LINE_TABLE_FLAG);
+  size_t len_flag = DEFSTRLEN(LINE_TABLE_FLAG);
   char *options_with_debug_flags = malloc(len_options + len_flag + 1);
   memset(options_with_debug_flags, 0, len_options + len_flag + 1);
   if (options != NULL) {

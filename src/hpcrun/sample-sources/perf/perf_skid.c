@@ -26,6 +26,7 @@
 #include "perf_event_open.h"
 
 #include "../../libc-functions.h"
+#include "../../utilities/defstrings.h"
 
 // -----------------------------------------------------
 // precise ip / skid options
@@ -205,7 +206,7 @@ perf_skid_get_precise_ip(struct perf_event_attr *attr)
 int
 perf_skid_parse_event(const char *event_string, char **event_string_without_skidmarks)
 {
-  int len_suf = strlen(PRECISE_IP_SUFFIX);
+  int len_suf = DEFSTRLEN(PRECISE_IP_SUFFIX);
   int len_evt = strlen(event_string);
   int precise = 0;
 
@@ -225,7 +226,7 @@ perf_skid_parse_event(const char *event_string, char **event_string_without_skid
 #endif
     memcpy(buffer, event_string, ptr_att - event_string);
     buffer[ptr_att - event_string] = 0;
-    strcat(buffer, ptr_att + strlen(PRECISE_IP_MAX_SUFFIX));
+    strcat(buffer, ptr_att + DEFSTRLEN(PRECISE_IP_MAX_SUFFIX));
     *event_string_without_skidmarks = strdup(buffer);
     return PERF_EVENT_AUTODETECT_SKID;
   }
