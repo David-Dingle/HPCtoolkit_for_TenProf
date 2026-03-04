@@ -397,16 +397,17 @@ int main(int argc, char* argv[]) {
 #endif
       } else if (ev == "gpu=level0") {
 #ifdef USE_LEVEL0
-        preload_list.emplace_back(HPCRUN_PRELOAD_LEVEL0_SO);
+        env["ZE_ENABLE_TRACING_LAYER"] = "1";
+        env["PTI_ENABLE"] = "1";
 #else
         std::cerr << "hpcrun: HPCToolkit was not compiled with Level0 support enabled" << diemsg;
         return 1;
 #endif
       } else if (strstartswith(ev, "gpu=level0,pc")) {
 #ifdef USE_LEVEL0
-        preload_list.emplace_back("libhpcrun_preload_level0.so");
         env["ZE_ENABLE_TRACING_LAYER"] = "1";
         env["ZET_ENABLE_METRICS"] = "1";
+        env["PTI_ENABLE"] = "1";
         env["HPCRUN_AUDIT_FAKE_AUDITOR"] = "1";
         namespace_default = NsDefault::single_if_auditing;
 #else
@@ -416,9 +417,9 @@ int main(int argc, char* argv[]) {
       } else if (strstartswith(ev, "gpu=level0,inst")) {
 #ifdef USE_LEVEL0
 #ifdef USE_GTPIN
-        env["ZET_ENABLE_PROGRAM_INSTRUMENTATION"] = "1";
         env["ZE_ENABLE_TRACING_LAYER"] = "1";
-        preload_list.emplace_back(HPCRUN_PRELOAD_LEVEL0_SO);
+        env["PTI_ENABLE"] = "1";
+        env["ZET_ENABLE_PROGRAM_INSTRUMENTATION"] = "1";
         env["HPCRUN_AUDIT_FAKE_AUDITOR"] = "1";
         namespace_default = NsDefault::single_if_auditing;
 #else

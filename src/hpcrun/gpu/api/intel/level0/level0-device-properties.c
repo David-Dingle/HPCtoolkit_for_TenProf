@@ -165,7 +165,6 @@ static void
 level0_update_timestamps
 (
   ze_device_handle_t hDevice,
-  const struct hpcrun_foil_appdispatch_level0 *dispatch,
   level0_device_properties_t *properties
 )
 {
@@ -177,7 +176,7 @@ level0_update_timestamps
   // we relate them to a CLOCK_REALTIME timestamp acquired on the host with
   // hpcrun_nanotime_clock.
   ze_result_t status = f_zeDeviceGetGlobalTimestamps(hDevice, host_time,
-    device_time, dispatch);
+    device_time);
 
   // read host CLOCK_REALTIME immediately after obtaining a device timestamp
   uint64_t real = hpcrun_nanotime_clock(CLOCK_REALTIME);
@@ -226,18 +225,17 @@ void
 level0_device_properties_init
 (
   ze_device_handle_t hDevice,
-  const struct hpcrun_foil_appdispatch_level0 *dispatch,
   level0_device_properties_t *properties
 )
 {
   // Get the device properties from Level Zero.
   properties->device_props.stype = ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES;
   properties->device_props.pNext = NULL;
-  ze_result_t status = f_zeDeviceGetProperties(hDevice, &properties->device_props, dispatch);
+  ze_result_t status = f_zeDeviceGetProperties(hDevice, &properties->device_props);
   level0_check_result(status, __LINE__);
 
   // record recent host and device timestamps
-  level0_update_timestamps(hDevice, dispatch, properties);
+  level0_update_timestamps(hDevice, properties);
 
   // compute device timer resolution
   properties->device_timestamp_resolution_ns =
@@ -253,8 +251,7 @@ level0_device_properties_init
 level0_device_properties_t *
 level0_device_properties_get
 (
- ze_device_handle_t hDevice,
- const struct hpcrun_foil_appdispatch_level0 *dispatch
+ ze_device_handle_t hDevice
 )
 {
   uintptr_t device = (uintptr_t) hDevice;
@@ -267,7 +264,7 @@ level0_device_properties_get
     // Create a record for caching device properties.
     result = level0_device_properties_map_entry_new(&free_list, device);
 
-    level0_device_properties_init(hDevice, dispatch, &result->l0props);
+    level0_device_properties_init(hDevice, &result->l0props);
 
     // Add the record to the cache (map).
     level0_device_properties_map_insert(&map_root, result);
@@ -282,7 +279,7 @@ level0_device_properties_get
     uint64_t synchronized_pair_age =
       current_host_time - result->l0props.recent_synchronized_timestamps.host;
     if (synchronized_pair_age > GPU_TIMESTAMP_VALIDITY_THRESHOLD_NS) {
-      level0_update_timestamps(hDevice, dispatch, &result->l0props);
+      level0_update_timestamps(hDevice, &result->l0props);
     }
   }
 

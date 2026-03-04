@@ -89,11 +89,10 @@ uint64_t
 level0_convert_device_time_to_host_time
 (
   ze_device_handle_t hDevice,
-  const struct hpcrun_foil_appdispatch_level0 *dispatch,
   uint64_t device_time
 )
 {
-  level0_device_properties_t *properties = level0_device_properties_get(hDevice, dispatch);
+  level0_device_properties_t *properties = level0_device_properties_get(hDevice);
 
   int64_t device_cycles_elapsed_since_sync =
     compute_device_time_offset(properties->recent_synchronized_timestamps.device, device_time,

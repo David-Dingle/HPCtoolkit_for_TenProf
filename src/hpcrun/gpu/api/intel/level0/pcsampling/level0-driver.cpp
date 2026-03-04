@@ -24,11 +24,10 @@
 static uint32_t
 fetchDriverCount
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
   uint32_t driver_count = 0;
-  ze_result_t status = pcsampling::callZeDriverGet(&driver_count, nullptr, dispatch);
+  ze_result_t status = f_zeDriverGet(&driver_count, nullptr);
   level0_check_result(status, __LINE__);
   return driver_count;
 }
@@ -36,16 +35,15 @@ fetchDriverCount
 static std::vector<ze_driver_handle_t>
 fetchDriverHandles
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
-  uint32_t driver_count = fetchDriverCount(dispatch);
+  uint32_t driver_count = fetchDriverCount();
   if (driver_count == 0) {
     return {};
   }
 
   std::vector<ze_driver_handle_t> drivers(driver_count);
-  ze_result_t status = pcsampling::callZeDriverGet(&driver_count, drivers.data(), dispatch);
+  ze_result_t status = f_zeDriverGet(&driver_count, drivers.data());
   level0_check_result(status, __LINE__);
 
   return drivers;
@@ -55,8 +53,7 @@ static void
 fetchDriverVersion
 (
   ze_driver_handle_t driver,
-  ze_api_version_t& version,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_api_version_t& version
 )
 {
   if (driver == nullptr) {
@@ -68,7 +65,7 @@ fetchDriverVersion
     return;
   }
 
-  ze_result_t status = pcsampling::callZeDriverGetApiVersion(driver, &version, dispatch);
+  ze_result_t status = f_zeDriverGetApiVersion(driver, &version);
   if (status != ZE_RESULT_SUCCESS) {
     pcsampling::error("Failed to get driver API version: %s", ze_result_to_string(status));
     // Set version to a known invalid value to indicate error condition
@@ -109,11 +106,10 @@ validateAndPrintDriverVersion
 void
 level0GetVersion
 (
-  ze_api_version_t& version,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_api_version_t& version
 )
 {
-  auto drivers = level0GetDrivers(dispatch);
+  auto drivers = level0GetDrivers();
   if (drivers.empty()) {
     pcsampling::error("No Level Zero drivers available");
     // Set version to a known invalid value to indicate error condition
@@ -121,16 +117,15 @@ level0GetVersion
     return;
   }
 
-  fetchDriverVersion(drivers[0], version, dispatch);
+  fetchDriverVersion(drivers[0], version);
 }
 
 std::vector<ze_driver_handle_t>
 level0GetDrivers
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
-  return fetchDriverHandles(dispatch);
+  return fetchDriverHandles();
 }
 
 bool
@@ -138,11 +133,10 @@ level0CheckDriverVersion
 (
   uint32_t requiredMajor,
   uint32_t requiredMinor,
-  bool printVersion,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  bool printVersion
 )
 {
   ze_api_version_t version;
-  level0GetVersion(version, dispatch);
+  level0GetVersion(version);
   return validateAndPrintDriverVersion(version, requiredMajor, requiredMinor, printVersion);
 }

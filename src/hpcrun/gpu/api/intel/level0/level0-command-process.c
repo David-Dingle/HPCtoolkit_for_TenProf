@@ -220,9 +220,9 @@ level0_command_begin
 
     ze_kernel_handle_t kernel = command_node->details.kernel.kernel;
     size_t name_size = 0;
-    f_zeKernelGetName(kernel, &name_size, NULL, command_node->dispatch);
+    f_zeKernelGetName(kernel, &name_size, NULL);
     char* kernel_name = malloc(name_size);
-    f_zeKernelGetName(kernel, &name_size, kernel_name, command_node->dispatch);
+    f_zeKernelGetName(kernel, &name_size, kernel_name);
 #ifdef ENABLE_GTPIN
     if (level0_gtpin_enabled()) {
       kernel_ip = gtpin_lookup_kernel_ip(kernel_name);
@@ -230,7 +230,7 @@ level0_command_begin
 #endif  // ENABLE_GTPIN
     {
       if (level0_metrics_requested()) {
-        kernel_ip = level0_func_ip_resolve(kernel, command_node->dispatch);
+        kernel_ip = level0_func_ip_resolve(kernel);
       } else {
         kernel_ip = gpu_kernel_table_get(kernel_name, LOGICAL_MANGLING_CPP);
       }

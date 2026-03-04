@@ -43,8 +43,7 @@ void
 level0GetMetricList
 (
   zet_metric_group_handle_t group,
-  std::vector<std::string>& name_list,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::vector<std::string>& name_list
 );
 
 bool

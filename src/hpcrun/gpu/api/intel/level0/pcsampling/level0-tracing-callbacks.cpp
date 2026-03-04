@@ -30,8 +30,7 @@ zeModuleCreateOnExit
   void** instance_user_data
 )
 {
-  ZeCollector* collector = static_cast<ZeCollector*>(global_user_data);
-  OnExitModuleCreate(params, result, collector->getDispatch());
+  OnExitModuleCreate(params, result);
 }
 
 void
@@ -55,8 +54,7 @@ zeKernelCreateOnExit
   void** instance_user_data
 )
 {
-  ZeCollector* collector = static_cast<ZeCollector*>(global_user_data);
-  OnExitKernelCreate(params, result, collector->getDispatch());
+  OnExitKernelCreate(params, result);
   // Removed level0DumpKernelProfiles - now using memory cache
 }
 
@@ -69,8 +67,7 @@ zeCommandListAppendLaunchKernelOnEnter
   void** instance_user_data
 )
 {
-  ZeCollector* collector = static_cast<ZeCollector*>(global_user_data);
-  OnEnterCommandListAppendLaunchKernel(params, collector->getDispatch());
+  OnEnterCommandListAppendLaunchKernel(params);
 }
 
 void
@@ -82,8 +79,7 @@ zeCommandListAppendLaunchKernelOnExit
   void** instance_user_data
 )
 {
-  auto collector = static_cast<ZeCollector*>(global_user_data);
-  OnExitCommandListAppendLaunchKernel(params, collector->getDispatch());
+  OnExitCommandListAppendLaunchKernel(params);
 }
 
 void
@@ -95,5 +91,5 @@ zeCommandListCreateImmediateOnExit
   void** instance_user_data
 )
 {
-  OnExitCommandListCreateImmediate(params, global_user_data);
+  OnExitCommandListCreateImmediate(params);
 }

@@ -81,20 +81,19 @@ level0ReadKernelProperties
 void
 level0InitializeKernelBaseAddressFunction
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
   ze_driver_handle_t driver = nullptr;
   uint32_t count = 1;
-  ze_result_t status = pcsampling::callZeDriverGet(&count, &driver, dispatch);
+  ze_result_t status = f_zeDriverGet(&count, &driver);
   if (status != ZE_RESULT_SUCCESS || driver == nullptr) {
     zexKernelGetBaseAddress = nullptr;
     return;
   }
 
   void* addr = nullptr;
-  status = pcsampling::callZeDriverGetExtensionFunctionAddress(
-      driver, "zexKernelGetBaseAddress", &addr, dispatch);
+  status = f_zeDriverGetExtensionFunctionAddress(
+      driver, "zexKernelGetBaseAddress", &addr);
 
   if (status == ZE_RESULT_SUCCESS && addr != nullptr) {
     zexKernelGetBaseAddress = reinterpret_cast<decltype(zexKernelGetBaseAddress)>(addr);
@@ -106,15 +105,14 @@ level0InitializeKernelBaseAddressFunction
 uint64_t
 level0GetKernelBaseAddress
 (
-  ze_kernel_handle_t kernel,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_kernel_handle_t kernel
 )
 {
   uint64_t base_addr = 0;
   if (zexKernelGetBaseAddress != nullptr && zexKernelGetBaseAddress(kernel, &base_addr) == ZE_RESULT_SUCCESS) {
     return base_addr;
   }
-  std::string kernel_name = level0GetKernelName(kernel, dispatch);
+  std::string kernel_name = level0GetKernelName(kernel);
   pcsampling::warn("Unable to get base address for kernel: %s", kernel_name.c_str());
   return 0;
 }

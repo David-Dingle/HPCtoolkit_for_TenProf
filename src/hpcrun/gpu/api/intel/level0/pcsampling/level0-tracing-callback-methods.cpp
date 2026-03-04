@@ -24,6 +24,13 @@
 #include "level0-pc-api-receiver.hpp"
 #include "level0-kernel-properties-cache.hpp"
 
+extern "C" {
+#include "../../../../../messages/messages.h"
+}
+
+#define DEBUG 0
+#include "../../../../common/gpu-print.h"
+
 
 //*****************************************************************************
 // global variables
@@ -59,8 +66,7 @@ static thread_local mcs_node_t pc_monitoring_node;
 static ze_device_handle_t
 getDeviceForCommandList
 (
-  ze_command_list_handle_t hCommandList,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_handle_t hCommandList
 )
 {
   if (hCommandList == nullptr) {
@@ -71,7 +77,7 @@ getDeviceForCommandList
   ze_device_handle_t hDevice = nullptr;
 #if 0
   // Option 1: Use the compute runtime (requires level0 >= v1.9.0)
-  ze_result_t status = pcsampling::callZeCommandListGetDeviceHandle(hCommandList, &hDevice, dispatch);
+  ze_result_t status = f_zeCommandListGetDeviceHandle(hCommandList, &hDevice);
   level0_check_result(status, __LINE__);
 #else
   // Option 2: Manually maintain the mapping
@@ -83,7 +89,7 @@ getDeviceForCommandList
 #endif
 
   // Return the root device for proper notification and synchronization
-  ze_device_handle_t rootDevice = level0DeviceGetRootDevice(hDevice, dispatch);
+  ze_device_handle_t rootDevice = level0DeviceGetRootDevice(hDevice);
   if (rootDevice == nullptr) {
     pcsampling::warn("Failed to get root device for device: %p", (void*)hDevice);
     return hDevice; // Return the original device as fallback
@@ -112,15 +118,14 @@ createZeModule
 (
   ze_module_handle_t mod,
   ze_device_handle_t device,
-  const std::vector<uint8_t>& binary,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  const std::vector<uint8_t>& binary
 )
 {
   ZeModule m;
   m.device_ = device;
   m.size_ = binary.size();
   m.module_id_ = level0GenerateUniqueId(&mod, sizeof(mod));
-  m.kernel_names_ = level0GetModuleKernelNames(mod, dispatch);
+  m.kernel_names_ = level0GetModuleKernelNames(mod);
   return m;
 }
 
@@ -132,8 +137,7 @@ extractKernelProperties
   ze_module_handle_t mod,
   bool aot,
   int device_id,
-  ze_device_handle_t device,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_device_handle_t device
 )
 {
   ZeKernelCommandProperties desc;
@@ -142,17 +146,17 @@ extractKernelProperties
   desc.module_id_ = module_id;
   desc.kernel_id_ = level0GenerateUniqueId(&kernel, sizeof(kernel));
 
-  desc.name_ = level0GetKernelName(kernel, dispatch);
-  desc.base_addr_ = level0GetKernelBaseAddress(kernel, dispatch);
+  desc.name_ = level0GetKernelName(kernel);
+  desc.base_addr_ = level0GetKernelBaseAddress(kernel);
   desc.size_ = level0GetKernelSize(desc.name_);
-  desc.function_pointer_ = level0GetFunctionPointer(mod, desc.name_, dispatch);
+  desc.function_pointer_ = level0GetFunctionPointer(mod, desc.name_);
   desc.device_ = device;
 
   // Query kernel properties
   ze_kernel_properties_t kprops{};
   zex_kernel_register_file_size_exp_t regsize{};
   kprops.pNext = (void *)&regsize;
-  ze_result_t status = pcsampling::callZeKernelGetProperties(kernel, &kprops, dispatch);
+  ze_result_t status = f_zeKernelGetProperties(kernel, &kprops);
   level0_check_result(status, __LINE__);
 
   desc.simd_width_ = kprops.maxSubgroupSize;
@@ -172,8 +176,7 @@ extractKernelProperties
 static void
 waitForEventReady
 (
-  std::atomic<bool>& shared_var,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::atomic<bool>& shared_var
 )
 {
   while (!shared_var.load(std::memory_order_acquire)) {
@@ -191,10 +194,11 @@ void
 OnExitModuleCreate
 (
   ze_module_create_params_t* params,
-  ze_result_t result,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_result_t result
 )
 {
+  PRINT("OnExitModuleCreate: enter\n");
+
   if (result != ZE_RESULT_SUCCESS) {
     pcsampling::error("Module creation failed with result: %d", result);
     return;
@@ -203,16 +207,18 @@ OnExitModuleCreate
   ze_module_handle_t mod = **(params->pphModule);
   ze_device_handle_t device = *(params->phDevice);
 
-  std::vector<uint8_t> binary = level0GetModuleDebugInfo(mod, dispatch);
+  std::vector<uint8_t> binary = level0GetModuleDebugInfo(mod);
   if (binary.empty()) {
     return;
   }
 
-  ZeModule m = createZeModule(mod, device, binary, dispatch);
+  ZeModule m = createZeModule(mod, device, binary);
 
   modules_on_devices_mutex_.lock();
   modules_on_devices_.insert({mod, std::move(m)});
   modules_on_devices_mutex_.unlock();
+
+  PRINT("OnExitModuleCreate: exit\n");
 }
 
 void
@@ -221,20 +227,25 @@ OnEnterModuleDestroy
   ze_module_destroy_params_t* params
 )
 {
+  PRINT("OnEnterModuleDestroy: enter\n");
+
   ze_module_handle_t mod = *(params->phModule);
   modules_on_devices_mutex_.lock();
   modules_on_devices_.erase(mod);
   modules_on_devices_mutex_.unlock();
+
+  PRINT("OnEnterModuleDestroy: exit\n");
 }
 
 void
 OnExitKernelCreate
 (
   ze_kernel_create_params_t* params,
-  ze_result_t result,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_result_t result
 )
 {
+  PRINT("OnExitKernelCreate: enter\n");
+
   if (result != ZE_RESULT_SUCCESS) {
     pcsampling::error("Kernel creation failed with result: %d", result);
     return;
@@ -272,7 +283,7 @@ OnExitKernelCreate
     }
   }
   ze_kernel_handle_t kernel = **(params->pphKernel);
-  ZeKernelCommandProperties desc = extractKernelProperties(kernel, module_id, mod, aot, device_id, device, dispatch);
+  ZeKernelCommandProperties desc = extractKernelProperties(kernel, module_id, mod, aot, device_id, device);
 
   // Store directly in memory cache - no file I/O
   KernelPropertiesCache::getInstance().storeKernelProperties(desc.kernel_id_, desc);
@@ -281,19 +292,22 @@ OnExitKernelCreate
               << ", base_addr: 0x" << std::hex << desc.base_addr_ << std::dec
               << ") to memory cache for device " << desc.device_id_ << std::endl;
   }
+
+  PRINT("OnExitKernelCreate: exit\n");
 }
 
 void
 OnEnterCommandListAppendLaunchKernel
 (
-  ze_command_list_append_launch_kernel_params_t* params,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_append_launch_kernel_params_t* params
 )
 {
+  PRINT("OnEnterCommandListAppendLaunchKernel: enter\n");
+
   ze_command_list_handle_t hCommandList = *(params->phCommandList);
   ze_kernel_handle_t hKernel = *(params->phKernel);
   ze_event_handle_t hSignalEvent = *(params->phSignalEvent);
-  ze_device_handle_t hDevice = getDeviceForCommandList(hCommandList, dispatch);
+  ze_device_handle_t hDevice = getDeviceForCommandList(hCommandList);
 
   ZeDeviceDescriptor* desc = getDeviceDescriptor(hDevice);
   if (desc) {
@@ -302,38 +316,42 @@ OnEnterCommandListAppendLaunchKernel
     desc->running_kernel_end_ = hSignalEvent;
     desc->app_SetKernelStarted(true);
   }
+
+  PRINT("OnEnterCommandListAppendLaunchKernel: exit\n");
 }
 
 void
 OnExitCommandListAppendLaunchKernel
 (
-  ze_command_list_append_launch_kernel_params_t* params,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_command_list_append_launch_kernel_params_t* params
 )
 {
+  PRINT("OnExitCommandListAppendLaunchKernel: enter\n");
+
   ze_command_list_handle_t hCommandList = *(params->phCommandList);
-  ze_device_handle_t hDevice = getDeviceForCommandList(hCommandList, dispatch);
+  ze_device_handle_t hDevice = getDeviceForCommandList(hCommandList);
 
   ZeDeviceDescriptor* desc = getDeviceDescriptor(hDevice);
   if (desc) {
-    waitForEventReady(desc->serial_data_ready_, dispatch);
+    waitForEventReady(desc->serial_data_ready_);
     desc->app_SetSerialDataReady(false);
     pcsampling::mcsUnlock(&desc->kernel_launch_lock, &pc_monitoring_node);
   }
+
+  PRINT("OnExitCommandListAppendLaunchKernel: exit\n");
 }
 
 void
 OnExitCommandListCreateImmediate
 (
-  ze_command_list_create_immediate_params_t* params,
-  void* global_user_data
+  ze_command_list_create_immediate_params_t* params
 )
 {
-  if (global_user_data == nullptr) {
-    pcsampling::error("global_user_data is null in OnExitCommandListCreateImmediate");
-    return;
-  }
+  PRINT("OnExitCommandListCreateImmediate: enter\n");
+
   ze_command_list_handle_t hCommandList = **(params->pphCommandList);
   ze_device_handle_t hDevice = *(params->phDevice);
   level0InsertCmdListDeviceMap(hCommandList, hDevice);
+
+  PRINT("OnExitCommandListCreateImmediate: exit\n");
 }

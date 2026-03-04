@@ -27,8 +27,7 @@ level0CreateEventPool
   ze_context_handle_t context,
   ze_device_handle_t device,
   uint32_t event_count,
-  ze_event_pool_flag_t event_pool_flag,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_event_pool_flag_t event_pool_flag
 )
 {
   if (context == nullptr) {
@@ -51,13 +50,12 @@ level0CreateEventPool
   ze_event_pool_handle_t event_pool = nullptr;
 
   const uint32_t num_devices = 1; // Single device visibility
-  ze_result_t status = pcsampling::callZeEventPoolCreate(
+  ze_result_t status = f_zeEventPoolCreate(
     context,
     &event_pool_desc,
     num_devices,
     &device,
-    &event_pool,
-    dispatch
+    &event_pool
   );
 
   if (status != ZE_RESULT_SUCCESS) {

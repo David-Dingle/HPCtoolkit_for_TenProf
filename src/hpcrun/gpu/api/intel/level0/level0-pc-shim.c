@@ -72,24 +72,37 @@ messages_error_wrapper(const char* fmt, ...)
     EEMSG("%s", buffer);
 }
 
-static ze_result_t
-zeDriverGetExtensionFunctionAddress_wrapper(ze_driver_handle_t hDriver, const char* name,
-                                            void** ppFunctionAddress,
-                                            const struct hpcrun_foil_appdispatch_level0* dispatch)
-{
-    return f_zeDriverGetExtensionFunctionAddress(hDriver, name, ppFunctionAddress, dispatch);
-}
-
 // Function pointers to PC sampling library
 static uint32_t (*level0_pc_get_api_version_fn)(void);
 static const level0_pc_capabilities_t* (*level0_pc_get_capabilities_fn)(void);
 static void (*level0_pc_hpcrun_api_set_fn)(level0_pc_hpcrun_api_t*);
-static level0_pc_result_t (*level0_pc_init_fn)(const struct hpcrun_foil_appdispatch_level0*, char*, size_t);
+static level0_pc_result_t (*level0_pc_init_fn)(char*, size_t);
 static level0_pc_result_t (*level0_pc_shutdown_fn)(void);
-static bool (*level0_pc_enabled_fn)(void);
-static void* (*level0_pc_profiler_create_fn)(const struct hpcrun_foil_appdispatch_level0*, level0_pc_result_t*);
+static void* (*level0_pc_profiler_create_fn)(level0_pc_result_t*);
 static void (*level0_pc_profiler_destroy_fn)(void*);
 static void (*level0_pc_update_correlation_id_fn)(uint64_t, gpu_activity_channel_t*, void*);
+
+// PC sampling prologue and epilogue function pointers
+static void (*cwrap_OnExitModuleCreate_fn) (
+  ze_module_create_params_t* params,
+  ze_result_t result
+);
+static void (*cwrap_OnEnterModuleDestroy_fn) (
+  ze_module_destroy_params_t* params
+);
+static void (*cwrap_OnExitKernelCreate_fn) (
+  ze_kernel_create_params_t *params,
+  ze_result_t result
+);
+static void (*cwrap_OnEnterCommandListAppendLaunchKernel_fn) (
+  ze_command_list_append_launch_kernel_params_t* params
+);
+static void (*cwrap_OnExitCommandListAppendLaunchKernel_fn) (
+  ze_command_list_append_launch_kernel_params_t* params
+);
+static void (*cwrap_OnExitCommandListCreateImmediate_fn) (
+  ze_command_list_create_immediate_params_t* params
+);
 
 
 //******************************************************************************
@@ -402,46 +415,7 @@ static level0_pc_hpcrun_api_t level0_pc_hpcrun_api = {
     .zebin_id_map_lookup = zebin_id_map_lookup,
     .zebin_id_map_entry_hpctoolkit_id_get = zebin_id_map_entry_hpctoolkit_id_get,
     .level0FillKernelSizeMap = level0_fill_kernel_size_map_wrapper,  // Wrapper to access opaque pointer fields
-    .kernel_size_lookup = NULL,
-
-    // Level Zero functions - pass through to the real implementations
-    // Core API functions
-    .f_zeDriverGet = f_zeDriverGet,
-    .f_zeDriverGetApiVersion = f_zeDriverGetApiVersion,
-    .f_zeContextCreate = f_zeContextCreate,
-    .f_zeDeviceGet = f_zeDeviceGet,
-    .f_zeDeviceGetSubDevices = f_zeDeviceGetSubDevices,
-    .f_zeDeviceGetProperties = f_zeDeviceGetProperties,
-    .f_zeDeviceGetRootDevice = f_zeDeviceGetRootDevice,
-    .f_zeEventCreate = f_zeEventCreate,
-    .f_zeEventPoolCreate = f_zeEventPoolCreate,
-    .f_zeEventQueryStatus = f_zeEventQueryStatus,
-    .f_zeEventQueryKernelTimestamp = f_zeEventQueryKernelTimestamp,
-    .f_zeKernelGetName = f_zeKernelGetName,
-    .f_zeKernelGetProperties = f_zeKernelGetProperties,
-    .f_zeModuleGetFunctionPointer = f_zeModuleGetFunctionPointer,
-    .f_zeModuleGetKernelNames = f_zeModuleGetKernelNames,
-    .f_zeCommandListGetDeviceHandle = f_zeCommandListGetDeviceHandle,
-    .f_zeDriverGetExtensionFunctionAddress = zeDriverGetExtensionFunctionAddress_wrapper,
-
-    // Tools API functions
-    .f_zetContextActivateMetricGroups = f_zetContextActivateMetricGroups,
-    .f_zetMetricGet = f_zetMetricGet,
-    .f_zetMetricGetProperties = f_zetMetricGetProperties,
-    .f_zetMetricGroupCalculateMultipleMetricValuesExp = f_zetMetricGroupCalculateMultipleMetricValuesExp,
-    .f_zetMetricGroupGet = f_zetMetricGroupGet,
-    .f_zetMetricGroupGetProperties = f_zetMetricGroupGetProperties,
-    .f_zetMetricStreamerClose = f_zetMetricStreamerClose,
-    .f_zetMetricStreamerOpen = f_zetMetricStreamerOpen,
-    .f_zetMetricStreamerReadData = f_zetMetricStreamerReadData,
-    .f_zetModuleGetDebugInfo = f_zetModuleGetDebugInfo,
-
-    // Level Zero Loader API functions (zel_*)
-    .f_zelTracerCreate = f_zelTracerCreate,
-    .f_zelTracerDestroy = f_zelTracerDestroy,
-    .f_zelTracerSetPrologues = f_zelTracerSetPrologues,
-    .f_zelTracerSetEpilogues = f_zelTracerSetEpilogues,
-    .f_zelTracerSetEnabled = f_zelTracerSetEnabled
+    .kernel_size_lookup = NULL
 };
 
 
@@ -450,7 +424,7 @@ static level0_pc_hpcrun_api_t level0_pc_hpcrun_api = {
 //******************************************************************************
 
 static void
-init(void)
+init_pc_fcn_ptrs(void)
 {
     TMSG(LEVEL0, "PC Sampling: Loading dynamic library");
 
@@ -521,14 +495,36 @@ init(void)
     // Bind exported functions
     level0_pc_init_fn = dlsym(level0_pc_lib_handle, "level0_pc_init");
     level0_pc_shutdown_fn = dlsym(level0_pc_lib_handle, "level0_pc_shutdown");
-    level0_pc_enabled_fn = dlsym(level0_pc_lib_handle, "level0_pc_enabled");
     level0_pc_profiler_create_fn = dlsym(level0_pc_lib_handle, "level0_pc_profiler_create");
     level0_pc_profiler_destroy_fn = dlsym(level0_pc_lib_handle, "level0_pc_profiler_destroy");
     level0_pc_update_correlation_id_fn = dlsym(level0_pc_lib_handle, "level0_pc_update_correlation_id");
 
     // Check that essential functions are present
-    if (!level0_pc_init_fn || !level0_pc_shutdown_fn || !level0_pc_enabled_fn) {
+    if (!level0_pc_init_fn || !level0_pc_shutdown_fn) {
         EEMSG("PC sampling library missing essential functions");
+        init_result = LEVEL0_PC_ERROR_INIT_FAILED;
+        dlclose(level0_pc_lib_handle);
+        level0_pc_lib_handle = NULL;
+        return;
+    }
+
+    // PC sampling prologue and epilogue functions
+    cwrap_OnExitModuleCreate_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnExitModuleCreate");
+    cwrap_OnEnterModuleDestroy_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnEnterModuleDestroy");
+    cwrap_OnExitKernelCreate_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnExitKernelCreate");
+    cwrap_OnEnterCommandListAppendLaunchKernel_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnEnterCommandListAppendLaunchKernel");
+    cwrap_OnExitCommandListAppendLaunchKernel_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnExitCommandListAppendLaunchKernel");
+    cwrap_OnExitCommandListCreateImmediate_fn =
+      dlsym(level0_pc_lib_handle, "cwrap_OnExitCommandListCreateImmediate");
+
+    // These should all be accessible, whether running PC sampling or not
+    if (!cwrap_OnExitModuleCreate_fn || !cwrap_OnEnterCommandListAppendLaunchKernel_fn) {
+        EEMSG("PC sampling cannot access prologue/epilogue functions");
         init_result = LEVEL0_PC_ERROR_INIT_FAILED;
         dlclose(level0_pc_lib_handle);
         level0_pc_lib_handle = NULL;
@@ -545,16 +541,16 @@ init(void)
 //******************************************************************************
 
 level0_pc_result_t
-level0_pc_init(const struct hpcrun_foil_appdispatch_level0* dispatch, char* error_buffer, size_t error_buffer_size)
+level0_pc_init(char* error_buffer, size_t error_buffer_size)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result != LEVEL0_PC_SUCCESS) {
         return init_result;
     }
 
     if (level0_pc_init_fn) {
-        level0_pc_result_t result = level0_pc_init_fn(dispatch, error_buffer, error_buffer_size);
+        level0_pc_result_t result = level0_pc_init_fn(error_buffer, error_buffer_size);
         if (result != LEVEL0_PC_SUCCESS && error_buffer && error_buffer_size > 0) {
             EEMSG("PC sampling initialization failed: %s", error_buffer);
         }
@@ -568,7 +564,7 @@ level0_pc_init(const struct hpcrun_foil_appdispatch_level0* dispatch, char* erro
 level0_pc_result_t
 level0_pc_shutdown(void)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result != LEVEL0_PC_SUCCESS) {
         return init_result;
@@ -597,23 +593,10 @@ level0_pc_shutdown(void)
 }
 
 
-bool
-level0_pc_enabled(void)
-{
-    pthread_once(&once_control, init);
-
-    if (init_result == LEVEL0_PC_SUCCESS && level0_pc_enabled_fn) {
-        return level0_pc_enabled_fn();
-    }
-
-    return false;
-}
-
-
 void*
-level0_pc_profiler_create(const struct hpcrun_foil_appdispatch_level0* dispatch, level0_pc_result_t* result)
+level0_pc_profiler_create(level0_pc_result_t* result)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result != LEVEL0_PC_SUCCESS) {
         if (result) *result = init_result;
@@ -621,7 +604,7 @@ level0_pc_profiler_create(const struct hpcrun_foil_appdispatch_level0* dispatch,
     }
 
     if (level0_pc_profiler_create_fn) {
-        return level0_pc_profiler_create_fn(dispatch, result);
+        return level0_pc_profiler_create_fn(result);
     }
 
     if (result) *result = LEVEL0_PC_ERROR_INIT_FAILED;
@@ -632,7 +615,7 @@ level0_pc_profiler_create(const struct hpcrun_foil_appdispatch_level0* dispatch,
 void
 level0_pc_profiler_destroy(void* profiler)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result == LEVEL0_PC_SUCCESS && level0_pc_profiler_destroy_fn) {
         level0_pc_profiler_destroy_fn(profiler);
@@ -643,9 +626,71 @@ level0_pc_profiler_destroy(void* profiler)
 void
 level0_pc_update_correlation_id(uint64_t cid, gpu_activity_channel_t* channel, void* context)
 {
-    pthread_once(&once_control, init);
+    pthread_once(&once_control, init_pc_fcn_ptrs);
 
     if (init_result == LEVEL0_PC_SUCCESS && level0_pc_update_correlation_id_fn) {
         level0_pc_update_correlation_id_fn(cid, channel, context);
     }
+}
+
+
+//----------------------------------------------------------------------
+// Wrappers for PC sampling prologue and epilogue functions.
+// These are only called after level0_pc_enabled() is set up.
+// We could save a step by exposing the *_fn pointers, whatever.
+//----------------------------------------------------------------------
+
+void
+pc_OnExitModuleCreate(
+  ze_module_create_params_t* params,
+  ze_result_t result
+)
+{
+  cwrap_OnExitModuleCreate_fn(params, result);
+}
+
+
+void
+pc_OnEnterModuleDestroy(
+  ze_module_destroy_params_t* params
+)
+{
+  cwrap_OnEnterModuleDestroy_fn(params);
+}
+
+
+void
+pc_OnExitKernelCreate(
+  ze_kernel_create_params_t *params,
+  ze_result_t result
+)
+{
+  cwrap_OnExitKernelCreate_fn(params, result);
+}
+
+
+void
+pc_OnEnterCommandListAppendLaunchKernel(
+  ze_command_list_append_launch_kernel_params_t* params
+)
+{
+  cwrap_OnEnterCommandListAppendLaunchKernel_fn(params);
+}
+
+
+void
+pc_OnExitCommandListAppendLaunchKernel(
+  ze_command_list_append_launch_kernel_params_t* params
+)
+{
+  cwrap_OnExitCommandListAppendLaunchKernel_fn(params);
+}
+
+
+void
+pc_OnExitCommandListCreateImmediate(
+  ze_command_list_create_immediate_params_t* params
+)
+{
+  cwrap_OnExitCommandListCreateImmediate_fn(params);
 }

@@ -27,8 +27,7 @@ level0CreateEvent
   ze_event_pool_handle_t event_pool,
   uint32_t event_index,
   ze_event_scope_flag_t signal_scope,
-  ze_event_scope_flag_t wait_scope,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_event_scope_flag_t wait_scope
 )
 {
   if (event_pool == nullptr) {
@@ -45,7 +44,7 @@ level0CreateEvent
   };
 
   ze_event_handle_t event = nullptr;
-  ze_result_t status = pcsampling::callZeEventCreate(event_pool, &event_desc, &event, dispatch);
+  ze_result_t status = f_zeEventCreate(event_pool, &event_desc, &event);
   if (status != ZE_RESULT_SUCCESS) {
     pcsampling::error("Failed to create Level Zero event: %s", ze_result_to_string(status));
     return nullptr;

@@ -24,8 +24,7 @@
 ze_context_handle_t
 level0CreateContext
 (
-  ze_driver_handle_t driver,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_driver_handle_t driver
 )
 {
   if (driver == nullptr) {
@@ -40,7 +39,7 @@ level0CreateContext
     0                               // flags
   };
 
-  ze_result_t status = pcsampling::callZeContextCreate(driver, &cdesc, &context, dispatch);
+  ze_result_t status = f_zeContextCreate(driver, &cdesc, &context);
   if (status != ZE_RESULT_SUCCESS) {
     pcsampling::error("Failed to create Level Zero context: %s", ze_result_to_string(status));
     return nullptr;

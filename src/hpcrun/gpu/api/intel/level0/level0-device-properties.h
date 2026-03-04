@@ -43,8 +43,7 @@ typedef struct level0_device_properties_t {
 level0_device_properties_t *
 level0_device_properties_get
 (
- ze_device_handle_t hDevice,
- const struct hpcrun_foil_appdispatch_level0 *dispatch
+ ze_device_handle_t hDevice
 );
 
 

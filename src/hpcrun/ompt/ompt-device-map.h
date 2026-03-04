@@ -88,6 +88,7 @@ ompt_device_map_entry_device_get
 uint64_t
 ompt_activity_time
 (
+  ompt_translate_time_t ompt_translate_time,
   ompt_device_map_entry_t *entry,
   uint64_t t
 );

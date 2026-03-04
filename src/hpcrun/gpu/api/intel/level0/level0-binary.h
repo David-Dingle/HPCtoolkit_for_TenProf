@@ -26,8 +26,7 @@
 void
 level0_binary_process
 (
-  ze_module_handle_t module,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_module_handle_t module
 );
 
 void
@@ -47,8 +46,7 @@ level0_module_handle_map_delete
 ip_normalized_t
 level0_func_ip_resolve
 (
-  ze_kernel_handle_t hKernel,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_kernel_handle_t hKernel
 );
 
 #endif

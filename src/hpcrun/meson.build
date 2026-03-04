@@ -463,7 +463,7 @@ endif
 
 if level0_dep.found()
   srcs += files(
-    'foil/level0.c',
+    'foil/level0-foil.c',
     'gpu/api/intel/binaries/symbolVector.c',
     'gpu/api/intel/binaries/zebinSymbols.c',
     'gpu/api/intel/level0/level0-api.c',
@@ -486,7 +486,9 @@ if level0_dep.found()
   )
 
   level0_pc_cpp_srcs = files(
+    'foil/level0-foil.c',
     'gpu/api/intel/level0/level0-correlation-device-map.c',
+    'gpu/api/intel/level0/level0-debug.c',
     'gpu/api/intel/level0/pcsampling/level0-activity-generate.cpp',
     'gpu/api/intel/level0/pcsampling/level0-activity-send.cpp',
     'gpu/api/intel/level0/pcsampling/level0-activity-translate.cpp',
@@ -511,10 +513,8 @@ if level0_dep.found()
     'gpu/api/intel/level0/pcsampling/level0-pc-api-receiver.cpp',
     'gpu/api/intel/level0/pcsampling/level0-pc-interface.cpp',
     'gpu/api/intel/level0/pcsampling/level0-pc-manager.cpp',
-    'gpu/api/intel/level0/pcsampling/level0-pc-stubs.cpp',
     'gpu/api/intel/level0/pcsampling/level0-tracing-callback-methods.cpp',
     'gpu/api/intel/level0/pcsampling/level0-tracing-callbacks.cpp',
-    'gpu/api/intel/level0/pcsampling/level0-tracing.cpp',
     'gpu/api/intel/level0/pcsampling/level0-unique-id.cpp',
   )
 
@@ -527,7 +527,7 @@ if level0_dep.found()
     dependencies: [
       common_lean_deps,
       dl_dep,
-      level0_dep.partial_dependency(compile_args: true, includes: true),
+      level0_dep,
       libunwind_dep.partial_dependency(compile_args: true, includes: true),
       threads_dep,
     ],
@@ -916,30 +916,22 @@ if opencl_dep.found()
   libs += preload_opencl_lib
 endif
 
-# Optional symbol interception LD_PRELOAD'd foil for Level Zero
+# Optional LD_PRELOAD'd foil for Level Zero
 if level0_dep.found()
-  preload_level0_rawlib = shared_library(
-    'hpcrun_preload_level0_UNSANITIZED',
-    'foil/common-preload.c',
-    'foil/level0-preload.c',
+  dlopen_level0_lib = shared_library(
+    'hpcrun_dlopen_level0',
+    'foil/level0-dlopen.c',
     gnu_symbol_visibility: 'hidden',
     implicit_include_directories: false,
-    dependencies: [dl_dep, threads_dep, level0_dep],
-    link_language: 'c',
-  )
-  preload_level0_lib_soname = fs.name(preload_level0_rawlib.full_path()).replace(
-    '_UNSANITIZED',
-    '',
-  )
-  preload_level0_lib = custom_target(
-    input: preload_level0_rawlib,
-    output: preload_level0_lib_soname,
-    command: [patchelf, '--remove-rpath', '--output', '@OUTPUT@', '@INPUT@'],
+    link_with: main_hpcrun_lib,
+    dependencies: [level0_dep],
     install: true,
-    install_dir: get_option('libdir'),
   )
-  hpcrun_sonames.set_quoted('HPCRUN_PRELOAD_LEVEL0_SO', preload_level0_lib_soname)
-  libs += preload_level0_lib
+  hpcrun_sonames.set_quoted(
+    'HPCRUN_DLOPEN_LEVEL0_SO',
+    fs.name(dlopen_level0_lib.full_path()),
+  )
+  libs += dlopen_level0_lib
 endif
 
 # Finalize the sonames header before any builds happen

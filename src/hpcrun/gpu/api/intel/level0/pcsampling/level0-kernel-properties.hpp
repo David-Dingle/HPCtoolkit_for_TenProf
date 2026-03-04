@@ -90,14 +90,12 @@ level0ReadKernelProperties
 void
 level0InitializeKernelBaseAddressFunction
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 );
 
 uint64_t
 level0GetKernelBaseAddress
 (
-  ze_kernel_handle_t kernel,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_kernel_handle_t kernel
 );
 
 void

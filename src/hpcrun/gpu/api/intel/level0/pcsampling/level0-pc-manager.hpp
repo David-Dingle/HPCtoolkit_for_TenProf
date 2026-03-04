@@ -21,14 +21,13 @@ extern "C" {
 #endif
 
 /**
- * Initialize PC sampling with the provided Level Zero dispatch interface.
+ * Initialize PC sampling.
  * This function is called once per process to set up metric collection.
  * Initializes the memory cache and creates the collector and profiler.
  */
 void
 level0PCSamplingInit
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 );
 
 /**

@@ -22,6 +22,7 @@
 
 #include "../../../cct/cct.h"
 #include "../../../cct/cct_addr.h"
+#include "../../../gpu/activity/gpu-op-placeholders.h"
 #include "../../../utilities/ip-normalized.h"
 #include "../../activity/gpu-activity.h"
 
@@ -221,6 +222,7 @@ data_optype_string
 static void
 convert_target_data_op
 (
+ ompt_translate_time_t ompt_translate_time,
  ompt_device_map_entry_t *device_entry,
  gpu_activity_t *ga,
  ompt_record_ompt_t *r,
@@ -259,14 +261,15 @@ convert_target_data_op
   PRINT("ompt_activity_time: start =%16lx, end =%16lx optype = %s\n", r->time, d->end_time, data_optype_string(d->optype));
 
   gpu_interval_set(&ga->details.interval,
-    ompt_activity_time(device_entry, r->time),
-    ompt_activity_time(device_entry, d->end_time));
+    ompt_activity_time(ompt_translate_time, device_entry, r->time),
+    ompt_activity_time(ompt_translate_time, device_entry, d->end_time));
 }
 
 
 void
 convert_target_submit
 (
+ ompt_translate_time_t ompt_translate_time,
  ompt_device_map_entry_t *device_entry,
  gpu_activity_t *ga,
  ompt_record_ompt_t *r,
@@ -276,15 +279,15 @@ convert_target_submit
   ompt_record_target_kernel_t *k = &r->record.target_kernel;
 
   ga->kind = GPU_ACTIVITY_KERNEL;
-  ga->details.kernel.kernel_first_pc = ip_normalized_NULL;
+  ga->details.kernel.kernel_first_pc = gpu_op_placeholder_ip(gpu_placeholder_type_kernel_anon);
   ga->details.kernel.correlation_id = k->host_op_id;
   *cid_ptr = k->host_op_id;
 
   PRINT("ompt_activity_time: start =%16lx, end =%16lx optype = ompt_callback_target_submit_emi \n", r->time, k->end_time);
 
   gpu_interval_set(&ga->details.interval,
-    ompt_activity_time(device_entry, r->time),
-    ompt_activity_time(device_entry, k->end_time));
+    ompt_activity_time(ompt_translate_time, device_entry, r->time),
+    ompt_activity_time(ompt_translate_time, device_entry, k->end_time));
 }
 
 
@@ -296,6 +299,7 @@ convert_target_submit
 void
 ompt_activity_translate
 (
+ ompt_translate_time_t ompt_translate_time,
  ompt_device_map_entry_t *device_entry,
  gpu_activity_t *ga,
  ompt_record_ompt_t *r,
@@ -332,7 +336,7 @@ ompt_activity_translate
     if (is_rocm_enabled) {
       convert_unknown(device_entry, ga, r, cid_ptr);
     } else {
-      convert_target_data_op(device_entry, ga, r, cid_ptr);
+      convert_target_data_op(ompt_translate_time, device_entry, ga, r, cid_ptr);
     }
     break;
 
@@ -341,7 +345,7 @@ ompt_activity_translate
     if (is_rocm_enabled) {
       convert_unknown(device_entry, ga, r, cid_ptr);
     } else {
-      convert_target_submit(device_entry, ga, r, cid_ptr);
+      convert_target_submit(ompt_translate_time, device_entry, ga, r, cid_ptr);
     }
     break;
 

@@ -52,8 +52,7 @@ level0InitializeMetricStreamer
   ze_context_handle_t context,
   ze_device_handle_t device,
   zet_metric_group_handle_t group,
-  zet_metric_streamer_handle_t& streamer,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_streamer_handle_t& streamer
 );
 
 void
@@ -62,8 +61,7 @@ level0CleanupMetricStreamer
   ze_context_handle_t context,
   ze_device_handle_t device,
   zet_metric_group_handle_t group,
-  zet_metric_streamer_handle_t streamer,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_streamer_handle_t streamer
 );
 
 

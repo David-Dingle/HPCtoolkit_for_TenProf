@@ -73,8 +73,7 @@ createDeviceDescriptor
   ze_driver_handle_t driver,
   ze_context_handle_t context,
   bool stall_sampling,
-  const std::string& metric_group,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  const std::string& metric_group
 )
 {
   ZeDeviceDescriptor* desc = allocateDeviceDescriptor();
@@ -87,12 +86,12 @@ createDeviceDescriptor
     desc->parent_device_id_    = -1;
     desc->parent_device_       = nullptr;
     desc->subdevice_id_        = -1;
-    desc->num_sub_devices_     = level0GetSubDeviceCount(device, dispatch);
+    desc->num_sub_devices_     = level0GetSubDeviceCount(device);
     desc->driver_              = driver;
     desc->context_             = context;
     desc->correlation_id_      = 0;
 
-    level0GetMetricGroup(device, metric_group, desc->metric_group_, dispatch);
+    level0GetMetricGroup(device, metric_group, desc->metric_group_);
 
     initializeDescriptorCommon(desc);
 
@@ -150,8 +149,7 @@ SetupDevice
   int32_t id,
   int32_t parent_id,
   ze_device_handle_t parent_device,
-  int32_t subdevice_id,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  int32_t subdevice_id
 )
 {
   ZeDevice desc;
@@ -162,7 +160,7 @@ SetupDevice
   desc.subdevice_id_   = subdevice_id;
   desc.driver_         = driver;
   // If not a subdevice, query the number of subdevices; otherwise, set to 0
-  desc.num_subdevices_ = (subdevice_id == -1) ? level0GetSubDeviceCount(device, dispatch) : 0;
+  desc.num_subdevices_ = (subdevice_id == -1) ? level0GetSubDeviceCount(device) : 0;
 
   devices_->insert({device, std::move(desc)});
 }
@@ -175,12 +173,11 @@ SetupDevice
 std::vector<ze_device_handle_t>
 level0GetDevices
 (
-  ze_driver_handle_t driver,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_driver_handle_t driver
 )
 {
   uint32_t num_devices = 0;
-  ze_result_t status = pcsampling::callZeDeviceGet(driver, &num_devices, nullptr, dispatch);
+  ze_result_t status = f_zeDeviceGet(driver, &num_devices, nullptr);
   level0_check_result(status, __LINE__);
 
   if (num_devices == 0) {
@@ -188,7 +185,7 @@ level0GetDevices
   }
 
   std::vector<ze_device_handle_t> devices(num_devices);
-  status = pcsampling::callZeDeviceGet(driver, &num_devices, devices.data(), dispatch);
+  status = f_zeDeviceGet(driver, &num_devices, devices.data());
   level0_check_result(status, __LINE__);
 
   return devices;
@@ -198,12 +195,11 @@ std::vector<ze_device_handle_t>
 level0GetSubDevices
 (
   ze_device_handle_t device,
-  uint32_t num_sub_devices,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  uint32_t num_sub_devices
 )
 {
   std::vector<ze_device_handle_t> sub_devices(num_sub_devices);
-  ze_result_t status = pcsampling::callZeDeviceGetSubDevices(device, &num_sub_devices, sub_devices.data(), dispatch);
+  ze_result_t status = f_zeDeviceGetSubDevices(device, &num_sub_devices, sub_devices.data());
   level0_check_result(status, __LINE__);
   return sub_devices;
 }
@@ -211,12 +207,11 @@ level0GetSubDevices
 uint32_t
 level0GetSubDeviceCount
 (
-  ze_device_handle_t device,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_device_handle_t device
 )
 {
   uint32_t num_sub_devices = 0;
-  ze_result_t status = pcsampling::callZeDeviceGetSubDevices(device, &num_sub_devices, nullptr, dispatch);
+  ze_result_t status = f_zeDeviceGetSubDevices(device, &num_sub_devices, nullptr);
   level0_check_result(status, __LINE__);
   return num_sub_devices;
 }
@@ -225,34 +220,33 @@ void
 level0EnumerateDevices
 (
   std::map<ze_device_handle_t, ZeDeviceDescriptor*>& device_descriptors,  // Not used anymore - kept for compatibility
-  std::vector<ze_context_handle_t>& metric_contexts,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  std::vector<ze_context_handle_t>& metric_contexts
 )
 {
   const std::string metric_group = "EuStallSampling";
   const bool stall_sampling = (metric_group == "EuStallSampling");
 
-  std::vector<ze_driver_handle_t> drivers = level0GetDrivers(dispatch);
+  std::vector<ze_driver_handle_t> drivers = level0GetDrivers();
 
   int32_t did = 0;
   for (const auto& driver : drivers) {
     // Create a context for the current driver
-    ze_context_handle_t context = level0CreateContext(driver, dispatch);
+    ze_context_handle_t context = level0CreateContext(driver);
     metric_contexts.push_back(context);
 
     // Retrieve devices associated with the driver
-    std::vector<ze_device_handle_t> devices = level0GetDevices(driver, dispatch);
+    std::vector<ze_device_handle_t> devices = level0GetDevices(driver);
 
     for (const auto& device : devices) {
       // Create the root device descriptor
-      ZeDeviceDescriptor* root_desc = createDeviceDescriptor(device, did, driver, context, stall_sampling, metric_group, dispatch);
+      ZeDeviceDescriptor* root_desc = createDeviceDescriptor(device, did, driver, context, stall_sampling, metric_group);
       if (root_desc != nullptr) {
         level0InsertDeviceDescriptor(device, root_desc);
 
         // If the device has sub-devices, enumerate and create their descriptors
         uint32_t num_sub_devices = root_desc->num_sub_devices_;
         if (num_sub_devices > 0) {
-          std::vector<ze_device_handle_t> sub_devices = level0GetSubDevices(device, num_sub_devices, dispatch);
+          std::vector<ze_device_handle_t> sub_devices = level0GetSubDevices(device, num_sub_devices);
           for (uint32_t j = 0; j < num_sub_devices; j++) {
             ZeDeviceDescriptor* sub_desc = createSubDeviceDescriptor(root_desc, sub_devices[j], j);
             level0InsertDeviceDescriptor(sub_devices[j], sub_desc);
@@ -267,14 +261,13 @@ level0EnumerateDevices
 ze_device_properties_t
 level0GetDeviceProperties
 (
-  ze_device_handle_t device,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_device_handle_t device
 )
 {
   ze_device_properties_t deviceProps = {};
   deviceProps.stype = ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES;
 
-  ze_result_t status = pcsampling::callZeDeviceGetProperties(device, &deviceProps, dispatch);
+  ze_result_t status = f_zeDeviceGetProperties(device, &deviceProps);
   level0_check_result(status, __LINE__);
 
   return deviceProps;
@@ -283,12 +276,11 @@ level0GetDeviceProperties
 ze_device_handle_t
 level0DeviceGetRootDevice
 (
-  ze_device_handle_t device,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_device_handle_t device
 )
 {
   ze_device_handle_t rootDevice = nullptr;
-  ze_result_t status = pcsampling::callZeDeviceGetRootDevice(device, &rootDevice, dispatch);
+  ze_result_t status = f_zeDeviceGetRootDevice(device, &rootDevice);
   level0_check_result(status, __LINE__);
   return (rootDevice != nullptr) ? rootDevice : device;
 }
@@ -307,7 +299,6 @@ typedef void (*level0_device_op_t)(
 // Helper structure for device enumeration
 struct level0_device_apply_helper_state {
   level0_device_op_t op;
-  const struct hpcrun_foil_appdispatch_level0* dispatch;
   void* user_data;
   int32_t* device_counter;
 };
@@ -343,9 +334,9 @@ level0ApplyToDeviceAndSubdevices
   state->op(device, driver, device_id, -1, nullptr, -1, state->user_data);
 
   // Apply operation to sub-devices if any
-  uint32_t num_sub_devices = level0GetSubDeviceCount(device, state->dispatch);
+  uint32_t num_sub_devices = level0GetSubDeviceCount(device);
   if (num_sub_devices > 0) {
-    std::vector<ze_device_handle_t> sub_devices = level0GetSubDevices(device, num_sub_devices, state->dispatch);
+    std::vector<ze_device_handle_t> sub_devices = level0GetSubDevices(device, num_sub_devices);
     for (uint32_t j = 0; j < num_sub_devices; j++) {
       state->op(sub_devices[j], driver, device_id, device_id, device, j, state->user_data);
     }
@@ -357,22 +348,20 @@ static void
 level0DeviceApplyHelper
 (
   level0_device_op_t device_op,
-  const struct hpcrun_foil_appdispatch_level0* dispatch,
   void* user_data
 )
 {
-  std::vector<ze_driver_handle_t> drivers = level0GetDrivers(dispatch);
+  std::vector<ze_driver_handle_t> drivers = level0GetDrivers();
 
   int32_t device_counter = 0;
   level0_device_apply_helper_state state = {
     .op = device_op,
-    .dispatch = dispatch,
     .user_data = user_data,
     .device_counter = &device_counter
   };
 
   for (auto driver : drivers) {
-    std::vector<ze_device_handle_t> devices = level0GetDevices(driver, dispatch);
+    std::vector<ze_device_handle_t> devices = level0GetDevices(driver);
     for (auto device : devices) {
       level0ApplyToDeviceAndSubdevices(device, driver, device_counter, &state);
       ++device_counter;
@@ -393,22 +382,19 @@ level0DeviceSetupOp
   void* user_data
 )
 {
-  const struct hpcrun_foil_appdispatch_level0* dispatch =
-    static_cast<const struct hpcrun_foil_appdispatch_level0*>(user_data);
-  SetupDevice(device, driver, device_id, parent_device_id, parent_device, subdevice_id, dispatch);
+  SetupDevice(device, driver, device_id, parent_device_id, parent_device, subdevice_id);
 }
 
 // Public API: Enumerate and setup all devices
 void
 level0EnumerateAndSetupDevices
 (
-  const struct hpcrun_foil_appdispatch_level0* dispatch
 )
 {
   level0InitializeDeviceMapIfNeeded();
 
   // Use the helper pattern to enumerate and setup devices
-  level0DeviceApplyHelper(level0DeviceSetupOp, dispatch, const_cast<void*>(static_cast<const void*>(dispatch)));
+  level0DeviceApplyHelper(level0DeviceSetupOp, nullptr);
 }
 
 void

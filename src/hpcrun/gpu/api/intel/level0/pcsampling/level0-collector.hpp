@@ -31,7 +31,6 @@
 #include "level0-metric-profiler.hpp"
 #include "level0-module.hpp"
 #include "level0-tracing-callback-methods.hpp"
-#include "level0-tracing.hpp"
 
 
 //*****************************************************************************
@@ -40,20 +39,14 @@
 
 class ZeCollector {
  public:
- static ZeCollector* Create(const struct hpcrun_foil_appdispatch_level0* dispatch);
+ static ZeCollector* Create();
   static void Destroy(ZeCollector* collector);
   ZeCollector(const ZeCollector& that) = delete;
   ZeCollector& operator=(const ZeCollector& that) = delete;
   ~ZeCollector();
 
-  const struct hpcrun_foil_appdispatch_level0* getDispatch() const { return dispatch_; }
-
  private:
-  ZeCollector(const struct hpcrun_foil_appdispatch_level0* dispatch);
-
- private:
-  /** Function dispatch table for Level Zero API calls */
-  const struct hpcrun_foil_appdispatch_level0* dispatch_;
+  ZeCollector();
 };
 
 

@@ -211,19 +211,18 @@ zebin_id_map_entry_elf_vector_get
 char*
 level0_kernel_name_get
 (
-  ze_kernel_handle_t hKernel,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_kernel_handle_t hKernel
 )
 {
   size_t name_len = 0;
-  ze_result_t status = f_zeKernelGetName(hKernel, &name_len, NULL, dispatch);
+  ze_result_t status = f_zeKernelGetName(hKernel, &name_len, NULL);
   if (status != ZE_RESULT_SUCCESS || name_len == 0) {
     fprintf(stderr, "zeKernelGetName failed or returned zero length\n");
     return NULL;
   }
 
   char* kernel_name = (char*) malloc(name_len);
-  status = f_zeKernelGetName(hKernel, &name_len, kernel_name, dispatch);
+  status = f_zeKernelGetName(hKernel, &name_len, kernel_name);
   if (status != ZE_RESULT_SUCCESS) {
     fprintf(stderr, "zeKernelGetName failed\n");
     free(kernel_name);
@@ -238,16 +237,14 @@ uint8_t*
 level0_module_debug_zebin_get
 (
   ze_module_handle_t hModule,
-  size_t* zebin_size,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  size_t* zebin_size
 )
 {
   f_zetModuleGetDebugInfo(
     hModule,
     ZET_MODULE_DEBUG_INFO_FORMAT_ELF_DWARF,
     zebin_size,
-    NULL,
-    dispatch
+    NULL
   );
 
   uint8_t* debug_zebin = (uint8_t*) malloc(*zebin_size);
@@ -255,8 +252,7 @@ level0_module_debug_zebin_get
     hModule,
     ZET_MODULE_DEBUG_INFO_FORMAT_ELF_DWARF,
     zebin_size,
-    debug_zebin,
-    dispatch
+    debug_zebin
   );
 
   return debug_zebin;
@@ -272,13 +268,12 @@ zebin_id_transform
 (
   ze_module_handle_t hModule,
   ze_kernel_handle_t hKernel,
-  uint64_t offset,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  uint64_t offset
 )
 {
   ip_normalized_t ip = {0, 0};
 
-  char* function_name = level0_kernel_name_get(hKernel, dispatch);
+  char* function_name = level0_kernel_name_get(hKernel);
   if (!function_name) {
     return ip;
   }
@@ -297,7 +292,7 @@ zebin_id_transform
     ip.lm_id = (uint16_t)hpctoolkit_module_id;
 
     void* function_pointer = NULL;
-    ze_result_t status = f_zeModuleGetFunctionPointer(hModule, function_name, &function_pointer, dispatch);
+    ze_result_t status = f_zeModuleGetFunctionPointer(hModule, function_name, &function_pointer);
     if (status == ZE_RESULT_SUCCESS && function_pointer != NULL) {
       ip.lm_ip = (uintptr_t)function_pointer + offset;
     } else {

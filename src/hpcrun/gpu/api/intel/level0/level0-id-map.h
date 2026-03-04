@@ -29,8 +29,6 @@
 // type definitions
 //*****************************************************************************
 
-struct hpcrun_foil_appdispatch_level0;
-
 struct zebin_id_map_entry_s {
   uint32_t zebin_id;
   uint32_t hpctoolkit_module_id;
@@ -96,16 +94,14 @@ uint8_t*
 level0_module_debug_zebin_get
 (
   ze_module_handle_t hModule,
-  size_t* zebin_size,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  size_t* zebin_size
 );
 
 
 char*
 level0_kernel_name_get
 (
-  ze_kernel_handle_t hKernel,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  ze_kernel_handle_t hKernel
 );
 
 
@@ -114,8 +110,7 @@ zebin_id_transform
 (
   ze_module_handle_t hModule,
   ze_kernel_handle_t hKernel,
-  uint64_t offset,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  uint64_t offset
 );
 
 

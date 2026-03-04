@@ -41,11 +41,10 @@ activateMetricGroup
   ze_context_handle_t context,
   ze_device_handle_t device,
   zet_metric_group_handle_t group,
-  uint32_t count,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  uint32_t count
 )
 {
-  ze_result_t status = pcsampling::callZetContextActivateMetricGroups(context, device, count, &group, dispatch);
+  ze_result_t status = f_zetContextActivateMetricGroups(context, device, count, &group);
   level0_check_result(status, __LINE__);
 }
 
@@ -55,8 +54,7 @@ openMetricStreamer
   ze_context_handle_t context,
   ze_device_handle_t device,
   zet_metric_group_handle_t group,
-  zet_metric_streamer_handle_t& streamer,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_streamer_handle_t& streamer
 )
 {
   uint32_t kInterval = pcsampling::get_sampling_period();  // Sampling interval in nanoseconds
@@ -69,8 +67,8 @@ openMetricStreamer
     kInterval
   };
 
-  ze_result_t status = pcsampling::callZetMetricStreamerOpen(context, device, group, &streamer_desc,
-                                                            nullptr, &streamer, dispatch);
+  ze_result_t status = f_zetMetricStreamerOpen(context, device, group, &streamer_desc,
+                                                            nullptr, &streamer);
   if (status != ZE_RESULT_SUCCESS) {
     pcsampling::error("Failed to open metric streamer (%d). The sampling interval might be too small.", status);
     return;
@@ -88,15 +86,14 @@ openMetricStreamer
 static void
 closeMetricStreamer
 (
-  zet_metric_streamer_handle_t streamer,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_streamer_handle_t streamer
 )
 {
   if (streamer == nullptr) {
     return;
   }
 
-  ze_result_t status = pcsampling::callZetMetricStreamerClose(streamer, dispatch);
+  ze_result_t status = f_zetMetricStreamerClose(streamer);
   level0_check_result(status, __LINE__);
 }
 
@@ -111,8 +108,7 @@ level0InitializeMetricStreamer
   ze_context_handle_t context,
   ze_device_handle_t device,
   zet_metric_group_handle_t group,
-  zet_metric_streamer_handle_t& streamer,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_streamer_handle_t& streamer
 )
 {
   if (context == nullptr || device == nullptr || group == nullptr) {
@@ -121,15 +117,15 @@ level0InitializeMetricStreamer
   }
 
   // Activate the metric group
-  activateMetricGroup(context, device, group, 1, dispatch);
+  activateMetricGroup(context, device, group, 1);
 
   // Open the metric streamer
-  openMetricStreamer(context, device, group, streamer, dispatch);
+  openMetricStreamer(context, device, group, streamer);
 
   if (streamer == nullptr) {
     pcsampling::error("Failed to initialize metric streamer");
     // Revert the activation so callers do not leak state on failure.
-    activateMetricGroup(context, device, group, 0, dispatch);
+    activateMetricGroup(context, device, group, 0);
   }
 }
 
@@ -139,12 +135,11 @@ level0CleanupMetricStreamer
   ze_context_handle_t context,
   ze_device_handle_t device,
   zet_metric_group_handle_t group,
-  zet_metric_streamer_handle_t streamer,
-  const struct hpcrun_foil_appdispatch_level0* dispatch
+  zet_metric_streamer_handle_t streamer
 )
 {
-  closeMetricStreamer(streamer, dispatch);
+  closeMetricStreamer(streamer);
 
   // Deactivate the metric group
-  activateMetricGroup(context, device, group, 0, dispatch);
+  activateMetricGroup(context, device, group, 0);
 }

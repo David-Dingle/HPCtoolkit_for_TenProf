@@ -51,6 +51,7 @@
 #define PRINT(...)
 #endif
 
+#define NSEC_PER_SECOND 1000000000 // one billion
 
 
 /******************************************************************************
@@ -288,9 +289,11 @@ ompt_device_map_count
 uint64_t
 ompt_activity_time
 (
+  ompt_translate_time_t ompt_translate_time,
   ompt_device_map_entry_t *e,
   uint64_t t
 )
 {
-  return t + e->clock_offset_ns;
+  double time_in_seconds = ompt_translate_time(e->device, t);
+  return time_in_seconds * NSEC_PER_SECOND;
 }
