@@ -50,7 +50,9 @@
 
 #define _GNU_SOURCE
 
+#ifdef DBG_LINE_WRAPPING
 #include <stdio.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -76,6 +78,10 @@ int strwrap(char * s, int w, char *** line_ret, int ** len_ret)
   int open_word;
   int i;
 
+  #ifdef DBG_LINE_WRAPPING
+    printf ("strwrap: s=%p, strlen(s)=%zu, w=%d\n", s, strlen(s), w);
+  #endif
+
   if (s == NULL)
     return 0;
 
@@ -90,10 +96,19 @@ int strwrap(char * s, int w, char *** line_ret, int ** len_ret)
     Preemptively allocate memory. This should be enough for most uses;
     if we need more we will realloc later.
   */
-  allocated = (tl / w) * 1.5 + 1;
+  #ifdef DBG_LINE_WRAPPING
+  #define ALLOC_FACTOR 0.3
+  #else
+  #define ALLOC_FACTOR 1.5
+  #endif
+  allocated = (tl / w) * ALLOC_FACTOR + 1;
 
   line = (char **) malloc(sizeof(char *) * allocated);
   len = (int *) malloc(sizeof(int) * allocated);
+  #ifdef DBG_LINE_WRAPPING
+    printf ("strwrap_buf_init: allocated=%u\n", allocated);
+  #endif
+
 
   if (line == NULL || len == NULL) {
     goto cleanup;
@@ -194,6 +209,9 @@ int strwrap(char * s, int w, char *** line_ret, int ** len_ret)
     line[lines] = &s[p];
     len[lines] = l;
     lines++;
+#if DBG_LINE_WRAPPING
+    printf ("Added line %u: %.*s (%d)\n", lines, l, &s[p], l);
+#endif
 
     if (lines >= allocated)
     {
@@ -201,6 +219,9 @@ int strwrap(char * s, int w, char *** line_ret, int ** len_ret)
 
       line = (char **) realloc(line, sizeof(char *) * allocated);
       len = (int *) realloc(len, sizeof(int) * allocated);
+#ifdef DBG_LINE_WRAPPING
+      printf ("strwrap_buf_resize: lines=%u, allocated=%u\n", lines, allocated);
+#endif
 
       if (line == NULL || len == NULL)
         goto cleanup;
@@ -220,6 +241,9 @@ int strwrap(char * s, int w, char *** line_ret, int ** len_ret)
   /* Finally, relinquish memory we don't need */
   line = (char **) realloc(line, sizeof(char *) * lines);
   len = (int *) realloc(len, sizeof(int) * lines);
+#ifdef DBG_LINE_WRAPPING
+  printf ("strwrap_buf_reclaim: oldsize=%u, newsize=%u\n", allocated, lines);
+#endif
 
   *line_ret = line;
   *len_ret = len;
