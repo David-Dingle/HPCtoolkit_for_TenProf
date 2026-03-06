@@ -5,6 +5,8 @@
 #ifndef __LINE_WRAPPING_H__
 #define __LINE_WRAPPING_H__
 
-int strwrap(char * s, int w, char *** line_ret, int ** len_ret);
+#include <stddef.h>
+
+size_t strwrap(char * s, size_t s_bufsize, int w, char *** line_ret, int ** len_ret);
 
 #endif

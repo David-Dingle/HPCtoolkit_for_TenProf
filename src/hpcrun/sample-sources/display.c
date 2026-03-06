@@ -77,7 +77,7 @@ printw(FILE *output, const char *name, const char *desc_unsanitized)
   int *len;
   char sdesc[MAX_DESC_PER_LINE];
 
-  int dlen;
+  size_t dlen;
   char *desc_buffer;
 
   if (desc_unsanitized) {
@@ -85,7 +85,7 @@ printw(FILE *output, const char *name, const char *desc_unsanitized)
     desc_buffer = (char *) malloc(dlen+1);
     char *desc = sanitize(desc_buffer, desc_unsanitized);
 
-    int lines = strwrap((char *)desc, MAX_DESC_PER_LINE, &line, &len);
+    size_t lines = strwrap((char *)desc, dlen+1, MAX_DESC_PER_LINE, &line, &len);
     if (lines == 0) {
       fprintf(output, "%s\n", name);
     } else {
@@ -96,8 +96,8 @@ printw(FILE *output, const char *name, const char *desc_unsanitized)
         const char *name_ptr = " ";
 
         if (i == 0) {
-          int len = strlen(name);
-          if (len > MAX_EVENT_NAME) {
+          size_t namelen = strlen(name);
+          if (namelen > MAX_EVENT_NAME) {
             fprintf(output, "%s\n", name);
           } else {
             name_ptr = name;
@@ -105,10 +105,10 @@ printw(FILE *output, const char *name, const char *desc_unsanitized)
         }
         output_name_desc(output,  name_ptr, sdesc);
       }
-      free(line);
-      free(len);
+      free((void *)line);
+      free((void *)len);
     }
-    free(desc);
+    free((void *)desc);
   } else {
     fprintf(output, "%s\n", name);
   }
