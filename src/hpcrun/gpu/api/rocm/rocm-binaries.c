@@ -250,12 +250,12 @@ parse_uri
 
   // Get the offset field in the uri
   char* uri_suffix = separator + 1;
-  char* index = strstr(uri_suffix, "offset=") + strlen("offset=");
+  char* index = strstr(uri_suffix, "offset=") + CONST_STRLEN("offset=");
   char* endptr;
   *offset = strtoull(index, &endptr, 0);
 
   // Get the size field in the uri
-  index = strstr(uri_suffix, "size=") + strlen("size=");
+  index = strstr(uri_suffix, "size=") + CONST_STRLEN("size=");
   *size = strtoul(index, &endptr, 0);
 
   PRINT("Parsing URI: (spec=%s, offset=0x%llx, size=0x%lx)\n",
