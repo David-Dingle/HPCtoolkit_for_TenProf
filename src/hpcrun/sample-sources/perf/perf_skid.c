@@ -12,7 +12,6 @@
 
 #include <stdlib.h>
 #include <limits.h>
-#include <ctype.h>
 
 #include <string.h>
 
@@ -171,7 +170,7 @@ u64
 perf_skid_get_precise_ip(struct perf_event_attr *attr)
 {
   // check if user wants a specific ip-precision
-  int val = getEnvLong(HPCRUN_OPTION_PRECISE_IP, PERF_EVENT_AUTODETECT_SKID);
+  long val = getEnvLong(HPCRUN_OPTION_PRECISE_IP, PERF_EVENT_AUTODETECT_SKID);
   if (val >= PERF_EVENT_SKID_ARBITRARY && val <= PERF_EVENT_SKID_ZERO_REQUIRED)
   {
     attr->precise_ip = val;
@@ -206,8 +205,8 @@ perf_skid_get_precise_ip(struct perf_event_attr *attr)
 int
 perf_skid_parse_event(const char *event_string, char **event_string_without_skidmarks)
 {
-  int len_suf = DEFSTRLEN(PRECISE_IP_SUFFIX);
-  int len_evt = strlen(event_string);
+  size_t len_suf = DEFSTRLEN(PRECISE_IP_SUFFIX);
+  size_t len_evt = strlen(event_string);
   int precise = 0;
 
   if (len_evt <= len_suf) {

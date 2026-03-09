@@ -73,8 +73,8 @@ sanitize
 static void
 printw(FILE *output, const char *name, const char *desc_unsanitized)
 {
-  char **line;
-  int *len;
+  char **line = NULL;
+  int *len = NULL;
   char sdesc[MAX_DESC_PER_LINE];
 
   size_t dlen;
@@ -105,9 +105,9 @@ printw(FILE *output, const char *name, const char *desc_unsanitized)
         }
         output_name_desc(output,  name_ptr, sdesc);
       }
-      free((void *)line);
-      free((void *)len);
     }
+    if (line) free((void *)line);
+    if (len) free((void *)len);
     free((void *)desc);
   } else {
     fprintf(output, "%s\n", name);

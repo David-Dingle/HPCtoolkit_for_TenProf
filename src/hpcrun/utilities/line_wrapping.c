@@ -123,24 +123,23 @@ static void strwrap_buf_clear (strwrap_buf_t * buf)
 // On failure, the buffer memory is released iff free_on_fail is true.
 static bool strwrap_buf_resize (strwrap_buf_t * buf, size_t numlines, bool free_on_fail)
 {
-  char ** line = NULL;
-  int * len = NULL;
+  void * tmp;
 
   // Fail if attempting to make smaller than the number of lines in the buffer.
   if(numlines < buf->n_used)
     goto fail;
 
-  line = (char **) realloc(buf->line, sizeof(char *) * numlines);
-  if (line == NULL)
+  tmp = realloc((void *)buf->line, sizeof(char *) * numlines);
+  if (tmp == NULL)
     goto fail;
+  buf->line = (char **) tmp;
 
-  len = (int *) realloc(buf->len, sizeof(int) * numlines);
-  if (len == NULL)
+  tmp = realloc((void *)buf->len, sizeof(int) * numlines);
+  if (tmp == NULL)
     goto fail;
+  buf->len = (int *) tmp;
 
-  // All reallocations succeeded. Update buf.
-  buf->line = line;
-  buf->len = len;
+  // All reallocations succeeded. Update allocated size.
   buf->n_allocated = numlines;
 #ifdef DBG_LINE_WRAPPING
   printf ("strwrap_buf_resize: n_used=%zu, n_allocated=%zu\n", buf->n_used, buf->n_allocated);
@@ -148,10 +147,10 @@ static bool strwrap_buf_resize (strwrap_buf_t * buf, size_t numlines, bool free_
   return true;
 
 fail:
-  if (line != NULL)
-    free((void *)line);
-  if (len != NULL)
-    free((void *)len);
+  // If the first realloc succeeds but the second fails, and free_on_fail is false,
+  // the arrays are left in an inconsistent state with different sizes. For us, this
+  // does not particularly matter: the len array returned to the user just won't be
+  // trimmed properly.
   if (free_on_fail)
     strwrap_buf_clear (buf);
   return false;
