@@ -59,20 +59,13 @@ clang-format:
     - meson setup -Dcuda=enabled builddir/
     - meson setup -Dtests=disabled builddir/ --reconfigure
     - meson setup -Dtests=enabled -Dcuda=disabled builddir/ --reconfigure
-"meson setup: [rocm]":
+"meson setup: [rocm+level0]":
   extends: "meson setup: [ubuntu22.04]"
   image: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-aio@sha256:aed3071b8690dbdf3e2b4fec2071b47680c0be171e1a5613e43f425b55b67c2c
   script:
     - meson setup -Drocm=enabled builddir/
     - meson setup -Dtests=disabled builddir/ --reconfigure
     - meson setup -Dtests=enabled -Drocm=disabled builddir/ --reconfigure
-"meson setup: [intel]":
-  extends: "meson setup: [ubuntu22.04]"
-  rules:
-    - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
-  tags: [saas-linux-medium-amd64]
-  image: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-intel@sha256:b0e20bc8b8f13d07d9d451e5b0216422b8d9610809ebabc1939af79f5384ae5f
-  script:
     - meson setup -Dlevel0=enabled -Dgtpin=enabled builddir/
     - meson setup -Dtests=disabled builddir/ --reconfigure
     - meson setup -Dtests=enabled -Dgtpin=disabled builddir/ --reconfigure
