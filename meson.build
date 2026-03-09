@@ -838,7 +838,7 @@ endif
 level0_dep = dependency(
   'level-zero',
   required: get_option('level0'),
-  version: '>=1.0',
+  version: '>=1.16.0',
   include_type: 'system',
 )
 if level0_dep.found()
