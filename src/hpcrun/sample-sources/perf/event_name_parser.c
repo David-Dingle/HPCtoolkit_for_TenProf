@@ -27,8 +27,10 @@ perf_util_parse_eventname(const char *event, perf_event_name_t* event_name)
       start++; // Skip the opening brace
       end = strchr(start, '}');
 
-      if (end == NULL)
+      if (end == NULL) {
+        free(pure_event_name);
         return -1;
+      }
 
       strncpy(pure_event_name, start, end - start);
       pure_event_name[end - start] = '\0';
@@ -83,6 +85,7 @@ perf_util_parse_eventname(const char *event, perf_event_name_t* event_name)
 
       if (event_name->event_names[count] == NULL) {
         // not enough memory. Perhaps we should exit the program instead?
+        free (pure_event_name);
         return count;
       }
       count++;
