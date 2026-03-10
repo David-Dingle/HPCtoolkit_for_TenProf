@@ -87,6 +87,7 @@ control_knob_init()
     } else {
       fprintf(stderr, "\tcontrol token %s not recognized\n\n", f);
     }
+    free (tmp);
   }
 }
 
