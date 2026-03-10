@@ -27,6 +27,7 @@
 #include "../../../libmonitor/monitor.h" // enable and disable threads
 #include "../../../memory/hpcrun-malloc.h"
 #include "../../../messages/messages.h"
+#include "../../../utilities/const-string-ops.h"
 #include "../common/gpu-binary.h"
 
 #include "rocm-binaries.h"
@@ -49,11 +50,6 @@
 
 #define FILE_URI_PREFIX      "file://"
 #define MEMORY_URI_PREFIX    "memory://"
-
-#define CONST_STRLEN(c)  (sizeof(c) - 1)
-
-#define EQ_CONST_STRING(s, const) (strncmp(s, const, CONST_STRLEN(const)) == 0)
-
 
 
 //******************************************************************************

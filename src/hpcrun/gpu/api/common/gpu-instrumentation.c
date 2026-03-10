@@ -20,7 +20,7 @@
 //******************************************************************************
 
 #include "../../../messages/messages.h"
-#include "../../../utilities/defstrings.h"
+#include "../../../utilities/const-string-ops.h"
 
 #include "gpu-instrumentation.h"
 
@@ -85,14 +85,14 @@ gpu_instrumentation_options_set
     ostr++;
 
     // check for pc sampling knob first
-    match_len = DEFSTRLEN(PC_SAMPLING);
+    match_len = CONST_STRLEN(PC_SAMPLING);
     if (strncmp(ostr, PC_SAMPLING, match_len) == 0) {
       options->pc_sampling = true;
       ostr += match_len;
     } else {
 #ifdef ENABLE_GTPIN
       // otherwise require the inst prefix (when instrumentation knobs are enabled)
-      match_len = DEFSTRLEN(INST_PREFIX);
+      match_len = CONST_STRLEN(INST_PREFIX);
       if (strncmp(ostr, INST_PREFIX, match_len) != 0) {
         fprintf(stderr, "ERROR: hpcrun: while parsing GPU instrumentation knobs, expected 'inst' but found '%s'\n", ostr);
         exit(-1);

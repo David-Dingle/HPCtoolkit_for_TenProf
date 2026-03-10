@@ -21,7 +21,10 @@
 
 // Determine at compile time the length of a constant string defined by #DEFINE.
 // We subtract 1 because the terminating null is included in sizeof.
-#define DEFSTRLEN(s)	(sizeof(s)-1)
+#define CONST_STRLEN(c)  (sizeof(c) - 1)
+
+#define EQ_CONST_STRING(s, const) (strncmp(s, const, CONST_STRLEN(const)) == 0)
+
 
 
 #endif  // ! __DEFSTRINGS_H__

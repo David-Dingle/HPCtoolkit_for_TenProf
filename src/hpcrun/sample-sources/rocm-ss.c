@@ -15,7 +15,7 @@
 #include "../gpu/trace/gpu-trace-api.h"
 #include "../messages/messages.h"
 #include "../thread_data.h"
-#include "../utilities/defstrings.h"
+#include "../utilities/const-string-ops.h"
 #include "../utilities/tokenize.h"
 
 #include "common.h"
@@ -157,8 +157,7 @@ METHOD_FN(supports_event, const char *ev_str)
   // only support rocm events if AMD GPU hardware is present
   if (check_kfd_topology_dir_exists() == false) return false;
 
-  bool is_rocm_counter = strncmp(ev_str, ROCM_CTR_PREFIX, DEFSTRLEN(ROCM_CTR_PREFIX)) == 0;
-  return (strncmp(ev_str, AMD_ROCM, DEFSTRLEN(AMD_ROCM)) == 0) || is_rocm_counter;
+  return EQ_CONST_STRING(ev_str, AMD_ROCM) || EQ_CONST_STRING(ev_str, ROCM_CTR_PREFIX);
 }
 
 
@@ -194,8 +193,7 @@ METHOD_FN(process_event_list)
       gpu_monitoring_trace_sampling_period_set(trace_period);
     }
 #if (AMD_PC_SAMPLING_SW == 1 || AMD_PC_SAMPLING_HW == 1)
-    else if (strncmp(event, AMD_ROCM_GPU_INSTRUCTION_SAMPLING,
-                       DEFSTRLEN(AMD_ROCM_GPU_INSTRUCTION_SAMPLING)) == 0) {
+    else if (EQ_CONST_STRING(event, AMD_ROCM_GPU_INSTRUCTION_SAMPLING)) {
       // attempt to set flags and period
       gpu_monitoring_instruction_sampling_flags_set(event, AMD_ROCM);
 
@@ -246,12 +244,12 @@ METHOD_FN(process_event_list)
       }
     }
 #endif
-    else if (strncmp(rocm_event_name, ROCM_CTR_PREFIX, DEFSTRLEN(ROCM_CTR_PREFIX)) == 0) {
+    else if (EQ_CONST_STRING(rocm_event_name, ROCM_CTR_PREFIX)) {
         hardware_counters_requested = true;
-        gpu_counter_set_insert(rocm_counter_names, rocm_event_name + DEFSTRLEN(ROCM_CTR_PREFIX));
+        gpu_counter_set_insert(rocm_counter_names, rocm_event_name + CONST_STRLEN(ROCM_CTR_PREFIX));
     } else {
       fprintf(stderr, "ERROR: hpcrun: unrecognized suffix in ROCm monitoring specification '%s'\n",
-        rocm_event_name + DEFSTRLEN(AMD_ROCM));
+        rocm_event_name + CONST_STRLEN(AMD_ROCM));
       exit(-1);
     }
   }
