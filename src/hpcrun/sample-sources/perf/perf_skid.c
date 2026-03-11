@@ -223,9 +223,27 @@ perf_skid_parse_event(const char *event_string, char **event_string_without_skid
 #ifdef _PERF_SKID_DEBUG_
     memset(buffer,1, sizeof(buffer));
 #endif
-    memcpy(buffer, event_string, ptr_att - event_string);
-    buffer[ptr_att - event_string] = 0;
-    strcat(buffer, ptr_att + CONST_STRLEN(PRECISE_IP_MAX_SUFFIX));
+    size_t n_left = sizeof(buffer) - 1; // Bytes left, excluding terminating nul.
+
+    // Copy prefix of event_string before PRECISE_IP_MAX_SUFFIX.
+    size_t n_prefix = ptr_att - event_string;
+    size_t n_copy;
+    if (n_prefix <= n_left) {
+      // Prefix fits entirely within buffer.
+      // We expect to always execute this path.
+      n_copy = n_prefix;
+      n_left -= n_prefix;
+    } else {
+      // Prefix only partially fits within buffer.
+      // We don't expect to ever execute this path.
+      n_copy = n_left;
+      n_left = 0;
+    }
+    memcpy(buffer, event_string, n_copy);
+    buffer[n_copy] = 0;
+
+    // Copy suffix of event_string after PRECISE_IP_MAX_SUFFIX without overflowing buffer.
+    strncat(buffer, ptr_att + CONST_STRLEN(PRECISE_IP_MAX_SUFFIX), n_left);
     *event_string_without_skidmarks = strdup(buffer);
     return PERF_EVENT_AUTODETECT_SKID;
   }
