@@ -104,6 +104,22 @@ static YAML::Emitter& operator<<(YAML::Emitter& e, const MetricScope ms) {
   }
   std::abort();
 }
+static YAML::Emitter& operator<<(YAML::Emitter& e,
+                                 const metric_context_dependency_t dt) {
+  switch (dt) {
+  case METRIC_CONTEXT_DEPENDENCY_NONE:
+    return e << "none";
+  case METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT:
+    return e << "absolute";
+  case METRIC_CONTEXT_DEPENDENCY_RELATIVE_PARENT:
+    return e << "relative";
+  case METRIC_CONTEXT_DEPENDENCY_VIEW:
+    return e << "view";
+  case METRIC_CONTEXT_DEPENDENCY_PEERS:
+    return e << "peer";
+  }
+  std::abort();
+}
 } // namespace YAML
 
 static util::optional_ref<const Metric>
@@ -327,17 +343,145 @@ static void rawLeaf(YAML::Emitter& out, const Metric& m) {
     out << Key << "visible by default" << Value << false;
     break;
   }
+  if (m.dependencyType() != METRIC_CONTEXT_DEPENDENCY_NONE)
+    out << Key << "type" << Value << m.dependencyType();
   rawLeafVariants(out, m);
   out << EndMap;
 }
 
-static void rawLeaf(YAML::Emitter& out, const ExtraStatistic& es) {
+// Forward declaration so dumpMetricNode can recurse into child metrics.
+static void dumpMetricNode(
+    YAML::Emitter& out, const Metric& m,
+    const std::unordered_map<
+        unsigned int, std::vector<std::reference_wrapper<const Metric>>>& childMetrics,
+    const std::unordered_map<unsigned int,
+                             std::vector<std::reference_wrapper<const ExtraStatistic>>>&
+        childExtraStats);
+
+// Forward declaration so dumpMetricNode can call dumpExtraStatNode for its
+// ExtraStatistic children and vice-versa.
+static void dumpExtraStatNode(
+    YAML::Emitter& out, const ExtraStatistic& es,
+    const std::unordered_map<
+        unsigned int, std::vector<std::reference_wrapper<const Metric>>>& childMetrics,
+    const std::unordered_map<unsigned int,
+                             std::vector<std::reference_wrapper<const ExtraStatistic>>>&
+        childExtraStats);
+
+/// Emit one Metric node (and its children recursively) into the YAML stream.
+/// Parent metrics emit their own variants first, then a "children:" sequence.
+/// Leaf metrics (no children) behave identically to rawLeaf().
+static void dumpMetricNode(
+    YAML::Emitter& out, const Metric& m,
+    const std::unordered_map<
+        unsigned int, std::vector<std::reference_wrapper<const Metric>>>& childMetrics,
+    const std::unordered_map<unsigned int,
+                             std::vector<std::reference_wrapper<const ExtraStatistic>>>&
+        childExtraStats) {
+  // Same guard as rawLeaf: skip metrics that have no statistics yet.
+  if (m.statistics().empty())
+    return;
+
+  using namespace YAML;
+  out << BeginMap << Key << "name" << Value << m.name() << Key << "description" << Value
+      << m.description();
+
+  switch (m.visibility()) {
+  case Metric::Settings::visibility_t::invisible:
+    assert(false && "Unreachable");
+    std::abort();
+  case Metric::Settings::visibility_t::shownByDefault:
+    break; // Default
+  case Metric::Settings::visibility_t::hiddenByDefault:
+    out << Key << "visible by default" << Value << false;
+    break;
+  }
+
+  if (m.dependencyType() != METRIC_CONTEXT_DEPENDENCY_NONE)
+    out << Key << "type" << Value << m.dependencyType();
+  rawLeafVariants(out, m);
+
+  // Emit children if this metric is a parent in the hierarchy.
+  if (m.orderId().has_value()) {
+    unsigned int oid = m.orderId().value();
+    auto cmIt = childMetrics.find(oid);
+    auto ceIt = childExtraStats.find(oid);
+
+    bool hasChildMetrics = cmIt != childMetrics.end() && !cmIt->second.empty();
+    bool hasChildExtraStats = ceIt != childExtraStats.end() && !ceIt->second.empty();
+
+    if (hasChildMetrics || hasChildExtraStats) {
+      out << Key << "children" << Value << BeginSeq;
+      if (hasChildMetrics) {
+        for (const Metric& child : cmIt->second)
+          dumpMetricNode(out, child, childMetrics, childExtraStats);
+      }
+      if (hasChildExtraStats) {
+        for (const ExtraStatistic& child : ceIt->second)
+          dumpExtraStatNode(out, child, childMetrics, childExtraStats);
+      }
+      out << EndSeq;
+    }
+  }
+
+  out << EndMap;
+}
+
+/// Emit one ExtraStatistic node (and its children recursively) into the YAML
+/// stream.  When the ExtraStatistic has children it emits a "children:"
+/// sequence containing Metric and/or ExtraStatistic descendants; otherwise it
+/// behaves identically to rawLeaf().
+static void dumpExtraStatNode(
+    YAML::Emitter& out, const ExtraStatistic& es,
+    const std::unordered_map<
+        unsigned int, std::vector<std::reference_wrapper<const Metric>>>& childMetrics,
+    const std::unordered_map<unsigned int,
+                             std::vector<std::reference_wrapper<const ExtraStatistic>>>&
+        childExtraStats) {
   using namespace YAML;
   out << BeginMap << Key << "name" << Value << es.name() << Key << "description"
       << Value << es.description();
   if (!es.format().empty())
     out << Key << "format" << Value << es.format();
+
+  switch (es.visibility()) {
+  case Metric::Settings::visibility_t::invisible:
+    assert(false && "Unreachable");
+    std::abort();
+  case Metric::Settings::visibility_t::shownByDefault:
+    break; // Default
+  case Metric::Settings::visibility_t::hiddenByDefault:
+    out << Key << "visible by default" << Value << false;
+    break;
+  }
+
+  if (es.dependencyType() != METRIC_CONTEXT_DEPENDENCY_NONE)
+    out << Key << "type" << Value << es.dependencyType();
   rawLeafVariants(out, es);
+
+  // Emit children if this ExtraStatistic is a parent in the hierarchy.
+  if (es.orderId().has_value()) {
+    unsigned int oid = es.orderId().value();
+    auto cmIt = childMetrics.find(oid);
+    auto ceIt = childExtraStats.find(oid);
+
+    bool hasChildMetrics = cmIt != childMetrics.end() && !cmIt->second.empty();
+    bool hasChildExtraStats = ceIt != childExtraStats.end() && !ceIt->second.empty();
+
+    if (hasChildMetrics || hasChildExtraStats) {
+      out << Key << "children" << Value << BeginSeq;
+      if (hasChildMetrics) {
+        for (const Metric& child : cmIt->second)
+          dumpMetricNode(out, child, childMetrics, childExtraStats);
+      }
+      if (hasChildExtraStats) {
+        for (const ExtraStatistic& child : ceIt->second)
+          dumpExtraStatNode(out, child, childMetrics, childExtraStats);
+      }
+      out << EndSeq;
+    }
+  }
+
   out << EndMap;
 }
 
@@ -676,56 +820,131 @@ void MetricsYAML::standard(std::ostream& os) {
   Emitter out(os);
   out << BeginMap << Key << "version" << Value << 0;
 
-  std::vector<std::variant<std::reference_wrapper<const Metric>,
-                           std::reference_wrapper<const ExtraStatistic>>>
-      mets;
-  mets.reserve(src.metrics().size() + src.extraStatistics().size());
+  // Collect all visible metrics and build a lookup table by orderId so that
+  // parent-child relationships can be resolved efficiently.
+  using MetricRef = std::reference_wrapper<const Metric>;
+  using ExtraStatRef = std::reference_wrapper<const ExtraStatistic>;
+  using AnyMetricRef = std::variant<MetricRef, ExtraStatRef>;
 
-  // Before doing anything else, make sure we have access to all the inputs
+  std::unordered_map<unsigned int, MetricRef> metricByOrderId;
+
+  // First pass: populate the orderId lookup tables for all visible metrics and
+  // extra-statistics.  Both tables must be built before the parent-child
+  // classification loops so that a child whose parent is either a plain Metric
+  // or an ExtraStatistic (e.g. a "memory" metric that carries a formula and is
+  // therefore stored as an ExtraStatistic) can find its parent regardless of
+  // the (unspecified) iteration order of the collections.
+  for (const Metric& m : src.metrics().citerate()) {
+    if (m.visibility() != Metric::Settings::visibility_t::invisible) {
+      if (m.orderId().has_value())
+        metricByOrderId.emplace(m.orderId().value(), std::cref(m));
+    }
+  }
+
+  // Parallel lookup table for ExtraStatistics so that Metric children whose
+  // declared parent orderId belongs to an ExtraStatistic (not a plain Metric)
+  // can still be placed under the correct parent in the hierarchy.
+  std::unordered_map<unsigned int, ExtraStatRef> extraStatByOrderId;
+  for (const ExtraStatistic& es : src.extraStatistics().citerate()) {
+    if (es.visibility() != Metric::Settings::visibility_t::invisible) {
+      if (es.orderId().has_value())
+        extraStatByOrderId.emplace(es.orderId().value(), std::cref(es));
+    }
+  }
+
+  // Second pass: emit input anchors for visible metrics only.
+  // Invisible metrics are excluded here so that their names never appear
+  // in the "inputs" section of the YAML output.
   out << Key << "inputs" << BeginSeq;
   for (const Metric& m : src.metrics().citerate()) {
-    if (m.visibility() != Metric::Settings::visibility_t::invisible)
-      mets.push_back(std::cref(m));
-    const auto f = [&](MetricScope s) {
-      if (!m.scopes().has(s))
-        return false;
-      for (const auto& p : m.partials()) {
-        out << Anchor(anchorName(m, p, s)) << BeginMap << Key << "metric" << Value
-            << m.name() << Key << "scope" << Value << s << Key << "formula" << Value
-            << MetaDB::accumulateFormulaString(p.accumulate()) << Key << "combine"
-            << Value << p.combinator() << EndMap;
-      }
-      return true;
-    };
-    f(MetricScope::execution);
-    f(MetricScope::lex_aware);
-    if (!f(MetricScope::function))
-      f(MetricScope::point);
+    if (m.visibility() != Metric::Settings::visibility_t::invisible) {
+      const auto f = [&](MetricScope s) {
+        if (!m.scopes().has(s))
+          return false;
+        for (const auto& p : m.partials()) {
+          out << Anchor(anchorName(m, p, s)) << BeginMap << Key << "metric" << Value
+              << m.name() << Key << "scope" << Value << s << Key << "formula" << Value
+              << MetaDB::accumulateFormulaString(p.accumulate()) << Key << "combine"
+              << Value << p.combinator() << EndMap;
+        }
+        return true;
+      };
+      f(MetricScope::execution);
+      f(MetricScope::lex_aware);
+      if (!f(MetricScope::function))
+        f(MetricScope::point);
+    }
   }
   out << EndSeq;
 
-  // Also add the ExtraStatistics into the set before sorting
-  for (const ExtraStatistic& es : src.extraStatistics().citerate())
-    if (es.visibility() != Metric::Settings::visibility_t::invisible)
-      mets.push_back(std::cref(es));
+  // Build parent→children maps and collect root-level entries.
+  // A metric/extra-statistic is a "root" when it has no parent, or when its
+  // declared parent is not present in the visible metric set.
+  std::unordered_map<unsigned int, std::vector<MetricRef>> childMetrics;
+  std::unordered_map<unsigned int, std::vector<ExtraStatRef>> childExtraStats;
+  std::vector<AnyMetricRef> roots;
 
-  // Sort the metrics in the order we want to present them in the end
-  std::sort(mets.begin(), mets.end(), [](const auto& a, const auto& b) -> bool {
-    return std::visit(
-        [](auto ref_a, auto ref_b) -> bool {
-          const auto& a = ref_a.get();
-          const auto& b = ref_b.get();
-          if (a.orderId() && b.orderId() && a.orderId().value() != b.orderId().value())
-            return a.orderId().value() < b.orderId().value();
-          return a.name() < b.name();
-        },
-        a, b);
-  });
+  for (const Metric& m : src.metrics().citerate()) {
+    if (m.visibility() == Metric::Settings::visibility_t::invisible)
+      continue;
+    if (m.parentMetricOrderId().has_value()) {
+      unsigned int pid = m.parentMetricOrderId().value();
+      // Accept the metric as a child when its declared parent orderId resolves
+      // to either a plain Metric OR an ExtraStatistic (e.g. a formula-carrying
+      // "memory" parent that was stored as an ExtraStatistic by hpcrun4.cpp).
+      if (metricByOrderId.count(pid) > 0 || extraStatByOrderId.count(pid) > 0) {
+        childMetrics[pid].push_back(std::cref(m));
+        continue;
+      }
+    }
+    roots.push_back(std::cref(m));
+  }
 
-  // Emit all the metrics without any hierarchy, in order
+  for (const ExtraStatistic& es : src.extraStatistics().citerate()) {
+    if (es.visibility() == Metric::Settings::visibility_t::invisible)
+      continue;
+    if (es.parentMetricOrderId().has_value()) {
+      unsigned int pid = es.parentMetricOrderId().value();
+      // Same dual-lookup as for Metric children above.
+      if (metricByOrderId.count(pid) > 0 || extraStatByOrderId.count(pid) > 0) {
+        childExtraStats[pid].push_back(std::cref(es));
+        continue;
+      }
+    }
+    roots.push_back(std::cref(es));
+  }
+
+  // Sort root entries in the order we want to present them.
+  std::sort(roots.begin(), roots.end(),
+            [](const AnyMetricRef& a, const AnyMetricRef& b) -> bool {
+              return std::visit(
+                  [](auto ref_a, auto ref_b) -> bool {
+                    const auto& va = ref_a.get();
+                    const auto& vb = ref_b.get();
+                    if (va.orderId() && vb.orderId() &&
+                        va.orderId().value() != vb.orderId().value())
+                      return va.orderId().value() < vb.orderId().value();
+                    return va.name() < vb.name();
+                  },
+                  a, b);
+            });
+
+  // Emit the metric hierarchy.  Parent metrics recursively emit their children
+  // under a "children:" key; leaf metrics emit only their own data.
   out << Key << "roots" << Value << BeginSeq;
-  for (const auto& x : mets) {
-    std::visit([&](auto ref_x) { rawLeaf(out, ref_x); }, x);
+  for (const AnyMetricRef& x : roots) {
+    std::visit(
+        [&](auto ref_x) {
+          using T = std::decay_t<decltype(ref_x.get())>;
+          if constexpr (std::is_same_v<T, Metric>)
+            dumpMetricNode(out, ref_x.get(), childMetrics, childExtraStats);
+          else
+            // Use dumpExtraStatNode (not rawLeaf) so that ExtraStatistic roots
+            // that are parents in the hierarchy (e.g. the "memory" metric whose
+            // formula makes it an ExtraStatistic) still emit their children.
+            dumpExtraStatNode(out, ref_x.get(), childMetrics, childExtraStats);
+        },
+        x);
   }
   out << EndSeq;
 

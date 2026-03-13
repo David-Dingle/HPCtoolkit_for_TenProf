@@ -45,6 +45,8 @@
 #include "placeholders.h"
 #include "id-tuple.h"
 
+#include "metric_context.h"
+
 //***************************************************************************
 
 //***************************************************************************
@@ -337,6 +339,27 @@ hpcrun_fmt_metricDesc_fread(metric_desc_t* x, FILE* fs,
   HPCFMT_ThrowIfError(hpcfmt_str_fread(&(x->formula), fs, alloc));
   HPCFMT_ThrowIfError(hpcfmt_str_fread(&(x->format), fs, alloc));
 
+  // metric hierarchy information
+  // Reset context to NULL before reading so that the helper functions below
+  // always allocate fresh storage, regardless of whether x->context held an
+  // uninitialized value (first call) or a dangling freed pointer (subsequent
+  // calls when the same metric_desc_t is reused across loop iterations).
+  x->context = NULL;
+
+  uint16_t dependency_type;
+  uint16_t parent_id;
+  uint16_t order_id;
+
+  HPCFMT_ThrowIfError(hpcfmt_int2_fread(&dependency_type, fs));
+  HPCFMT_ThrowIfError(hpcfmt_int2_fread(&parent_id, fs));
+  HPCFMT_ThrowIfError(hpcfmt_int2_fread(&order_id, fs));
+
+  metric_context_set_dependency_type(x, dependency_type);
+  metric_context_set_parent_by_id(x, parent_id);
+  metric_context_set_orderId(x, order_id);
+
+  // perf_event information
+
   HPCFMT_ThrowIfError(hpcfmt_int2_fread ((uint16_t*)&(x->is_frequency_metric),    fs));
   HPCFMT_ThrowIfError(hpcfmt_int2_fread ((uint16_t*)&(x->aux_info.is_multiplexed),  fs));
   HPCFMT_ThrowIfError(hpcfmt_real8_fread(&(x->aux_info.threshold_mean),  fs));
@@ -360,6 +383,15 @@ hpcrun_fmt_metricDesc_fwrite(metric_desc_t* x, FILE* fs)
   HPCFMT_ThrowIfError(hpcfmt_str_fwrite(x->formula, fs));
   HPCFMT_ThrowIfError(hpcfmt_str_fwrite(x->format, fs));
 
+  // metric hierarchy information
+  int dependency_type = metric_context_get_dependency_type(x);
+  int parent_id = metric_context_get_parent_id(x);
+  int order_id  = metric_context_get_orderId(x);
+
+  HPCFMT_ThrowIfError(hpcfmt_int2_fwrite(dependency_type, fs));
+  HPCFMT_ThrowIfError(hpcfmt_int2_fwrite(parent_id, fs));
+  HPCFMT_ThrowIfError(hpcfmt_int2_fwrite(order_id, fs));
+
   HPCFMT_ThrowIfError(hpcfmt_int2_fwrite(x->is_frequency_metric, fs));
 
   HPCFMT_ThrowIfError(hpcfmt_int2_fwrite(x->aux_info.is_multiplexed, fs));
@@ -373,10 +405,14 @@ hpcrun_fmt_metricDesc_fwrite(metric_desc_t* x, FILE* fs)
 int
 hpcrun_fmt_metricDesc_fprint(metric_desc_t* x, FILE* fs, const char* pre, uint32_t id)
 {
-  fprintf(fs, "%s[(id: %d) (nm: %s) (desc: %s) "
+  int parent_id = metric_context_get_parent_id(x);
+  metric_context_dependency_t dependency_type = metric_context_get_dependency_type(x);
+
+  fprintf(fs, "%s[(id: %d) (nm: %s) (desc: %s) (parent: %d) (dep: %d)"
           "((ty: %d) (val-ty: %d) (val-fmt: %d) (partner: %u) (show: %d) (showPercent: %d)) "
           "(period: %"PRIu64") (formula: %s) (format: %s)\n" ,
           pre, id, hpcfmt_str_ensure(x->name), hpcfmt_str_ensure(x->description),
+          parent_id, dependency_type,
           (int)x->flags.fields.ty, (int)x->flags.fields.valTy,
           (int)x->flags.fields.valFmt,
           (unsigned int)x->flags.fields.partner, x->flags.fields.show, x->flags.fields.showPercent,
@@ -400,6 +436,15 @@ hpcrun_fmt_metricDesc_free(metric_desc_t* x, hpcfmt_free_fn dealloc)
   x->formula = NULL;
   hpcfmt_str_free(x->format, dealloc);
   x->format = NULL;
+  // Free the metric hierarchy context that was allocated by
+  // metric_context_set_dependency_type / metric_context_set_parent_by_id
+  // during hpcrun_fmt_metricDesc_fread.  Without this the context pointer
+  // becomes a dangling pointer on the next read into the same descriptor,
+  // and the heap memory is leaked.
+  if (x->context) {
+    dealloc(x->context);
+    x->context = NULL;
+  }
 }
 
 

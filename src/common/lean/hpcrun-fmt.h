@@ -297,8 +297,8 @@ hpcrun_metricVal_isZero(hpcrun_metricVal_t x)
   return (x.bits == hpcrun_metricVal_ZERO.bits);
 }
 
-
-
+// forward declaration
+typedef struct metric_context_s metric_context_t;
 
 // --------------------------------------------------------------------------
 // metric_desc_t
@@ -321,6 +321,9 @@ typedef struct metric_desc_t {
   // Additional perf events info
   bool is_frequency_metric;
   metric_aux_info_t aux_info;
+
+  // additional info on metric contexts like hierarchy, ...
+  metric_context_t* context;
 } metric_desc_t;
 
 extern const metric_desc_t metricDesc_NULL;

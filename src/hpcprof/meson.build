@@ -75,6 +75,20 @@ hpcprof = executable(
   install: true,
 )
 
+test(
+  'hpcprof-metricsyaml',
+  executable(
+    'hpcprof-metricsyaml-test',
+    'sinks/metricsyaml_test.cpp',
+    version_cpp,
+    _srcs,
+    'mpi/standalone.cpp',
+    implicit_include_directories: false,
+    dependencies: [_deps, gtest_main_dep, gmock_dep],
+  ),
+  protocol: 'gtest',
+)
+
 if get_option('hpcprof_mpi').enable_auto_if(mpi_dep.found()).enabled()
   hpcprof_mpi = executable(
     'hpcprof-mpi',
