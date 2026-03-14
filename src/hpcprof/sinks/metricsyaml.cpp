@@ -852,28 +852,27 @@ void MetricsYAML::standard(std::ostream& os) {
     }
   }
 
-  // Second pass: emit input anchors for visible metrics only.
-  // Invisible metrics are excluded here so that their names never appear
-  // in the "inputs" section of the YAML output.
+  // Second pass: emit input anchors for all metrics, including invisible ones.
+  // Invisible metrics must appear in "inputs" so that their YAML anchors are
+  // defined before any visible parent metric's variants block references them
+  // via an alias.
   out << Key << "inputs" << BeginSeq;
   for (const Metric& m : src.metrics().citerate()) {
-    if (m.visibility() != Metric::Settings::visibility_t::invisible) {
-      const auto f = [&](MetricScope s) {
-        if (!m.scopes().has(s))
-          return false;
-        for (const auto& p : m.partials()) {
-          out << Anchor(anchorName(m, p, s)) << BeginMap << Key << "metric" << Value
-              << m.name() << Key << "scope" << Value << s << Key << "formula" << Value
-              << MetaDB::accumulateFormulaString(p.accumulate()) << Key << "combine"
-              << Value << p.combinator() << EndMap;
-        }
-        return true;
-      };
-      f(MetricScope::execution);
-      f(MetricScope::lex_aware);
-      if (!f(MetricScope::function))
-        f(MetricScope::point);
-    }
+    const auto f = [&](MetricScope s) {
+      if (!m.scopes().has(s))
+        return false;
+      for (const auto& p : m.partials()) {
+        out << Anchor(anchorName(m, p, s)) << BeginMap << Key << "metric" << Value
+            << m.name() << Key << "scope" << Value << s << Key << "formula" << Value
+            << MetaDB::accumulateFormulaString(p.accumulate()) << Key << "combine"
+            << Value << p.combinator() << EndMap;
+      }
+      return true;
+    };
+    f(MetricScope::execution);
+    f(MetricScope::lex_aware);
+    if (!f(MetricScope::function))
+      f(MetricScope::point);
   }
   out << EndSeq;
 

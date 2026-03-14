@@ -459,7 +459,10 @@ TEST(MetricsYAMLTest, InvisibleMetricIsNotEmitted) {
   EXPECT_EQ(roots[0]["name"].as<std::string>(), "VISIBLE");
 }
 
-TEST(MetricsYAMLTest, InvisibleMetricNotInInputs) {
+TEST(MetricsYAMLTest, InvisibleMetricAppearsInInputs) {
+  // Invisible metrics must be emitted into the "inputs" section so that their
+  // YAML anchors are defined and available for alias references from visible
+  // parent metrics' variants blocks.
   TestSource src;
   src.add({"VISIBLE", "Shown", 1, std::nullopt, METRIC_CONTEXT_DEPENDENCY_NONE,
            Metric::Settings::visibility_t::shownByDefault});
@@ -467,14 +470,29 @@ TEST(MetricsYAMLTest, InvisibleMetricNotInInputs) {
            Metric::Settings::visibility_t::invisible});
   auto doc = YAML::Load(runAndGetYaml(src));
   auto inputs = doc["inputs"];
-  // No input anchor should reference the invisible metric's name.
-  if (inputs.IsSequence()) {
-    for (const auto& inp : inputs) {
-      if (inp["metric"]) {
-        EXPECT_NE(inp["metric"].as<std::string>(), "INVISIBLE");
-      }
-    }
+  ASSERT_TRUE(inputs.IsSequence()) << "inputs section must be a sequence";
+  bool found = false;
+  for (const auto& inp : inputs) {
+    if (inp["metric"] && inp["metric"].as<std::string>() == "INVISIBLE")
+      found = true;
   }
+  EXPECT_TRUE(found) << "INVISIBLE metric must appear in the inputs section";
+}
+
+TEST(MetricsYAMLTest, InvisibleMetricStillAbsentFromRoots) {
+  // Even though invisible metrics now appear in inputs, they must still be
+  // absent from the roots/hierarchy section of the YAML output.
+  TestSource src;
+  src.add({"VISIBLE", "Shown", 1, std::nullopt, METRIC_CONTEXT_DEPENDENCY_NONE,
+           Metric::Settings::visibility_t::shownByDefault});
+  src.add({"INVISIBLE", "Hidden", 2, std::nullopt, METRIC_CONTEXT_DEPENDENCY_NONE,
+           Metric::Settings::visibility_t::invisible});
+  auto doc = YAML::Load(runAndGetYaml(src));
+  auto roots = doc["roots"];
+  ASSERT_EQ(seqSize(roots), 1u);
+  EXPECT_EQ(roots[0]["name"].as<std::string>(), "VISIBLE");
+  EXPECT_FALSE(findByName(roots, "INVISIBLE"))
+      << "INVISIBLE metric must not appear in the roots section";
 }
 
 TEST(MetricsYAMLTest, InvisibleParentChildTreatedAsOrphan) {
