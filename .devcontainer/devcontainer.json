@@ -1,12 +1,8 @@
 {
   "capAdd": [
-    "PERFMON"
+    "PERFMON",
+    "SYS_PTRACE"
   ],
-  "containerEnv": {
-    "LANG": "${localEnv:LANG:C.UTF-8}",
-    "OMPI_ALLOW_RUN_AS_ROOT": "1",
-    "OMPI_ALLOW_RUN_AS_ROOT_CONFIRM": "1"
-  },
   "customizations": {
     "vscode": {
       "extensions": [
@@ -21,7 +17,7 @@
       }
     }
   },
-  "image": "registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-aio",
+  "image": "registry.gitlab.com/hpctoolkit/rtt-images:2.0.0",
   "mounts": [
     {
       "source": "hpctoolkit-builddir-${devcontainerId}",
@@ -29,8 +25,8 @@
       "type": "volume"
     },
     {
-      "source": "ccache-${devcontainerId}",
-      "target": "/var/cache/ccache",
+      "source": "home-${devcontainerId}",
+      "target": "/root",
       "type": "volume"
     },
     {
@@ -39,10 +35,6 @@
     }
   ],
   "onCreateCommand": {
-    "compile_commands.json": "[ -e '${containerWorkspaceFolder}'/compile_commands.json ] && [ \"$(readlink '${containerWorkspaceFolder}'/compile_commands.json)\" = builddir/compile_commands.json ] || ln -sb builddir/compile_commands.json '${containerWorkspaceFolder}'/compile_commands.json"
-  },
-  "remoteEnv": {
-    "CCACHE_DIR": "/var/cache/ccache",
-    "SHELL": "/usr/bin/bash"
+    "compile_commands.json": "[ -e compile_commands.json ] && [ \"$(readlink compile_commands.json)\" = builddir/compile_commands.json ] || ln -sb builddir/compile_commands.json compile_commands.json"
   }
 }
