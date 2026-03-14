@@ -30,6 +30,8 @@
 #include "../common/lean/hpcrun-fmt.h"
 #include "../common/lean/metric_context.h"
 
+#define METRIC_ID_NONE -1
+
 typedef hpcrun_metricVal_t cct_metric_data_t;
 
 // abstract the metric set

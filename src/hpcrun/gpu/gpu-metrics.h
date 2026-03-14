@@ -19,6 +19,10 @@
 // types
 //*****************************************************************************
 
+// GPU kind bit flags
+#define NVIDIA_GPU 1
+#define AMD_GPU    2
+#define INTEL_GPU  4
 
 typedef enum {
   GPU_CYCLES_TYPE_ANY = 0
@@ -136,40 +140,40 @@ typedef struct instruction_metrics_t {
 
 // GPU cycles
 #define FORALL_GPU_CYCLES_TYPE(macro)                                     \
-  macro("GCYCLES", GPU_CYCLES_TYPE_ANY,                                   \
+  macro("GPUCYCLES ", GPU_CYCLES_TYPE_ANY,                                \
         "GPU cycles (estimated using PC sampling)")
 
 // GPU instructions issued
 #define FORALL_GPU_INST_TYPE(macro)                                       \
-  macro("GCYCLES:ISU", GPU_INST_TYPE_ANY,                                 \
+  macro("GCYCLES:ISU:ANY", GPU_INST_TYPE_ANY,                   \
         "GPU issue cycles: issued any instruction")                       \
-  macro("GCYCLES:ISU:MATR", GPU_INST_TYPE_MATRIX,                         \
+  macro("GCYCLES:ISU:COMP:VECT:MATR", GPU_INST_TYPE_MATRIX,     \
         "GPU issue cycles: issued matrix instruction")                    \
-  macro("GCYCLES:ISU:VEC2", GPU_INST_TYPE_VECTOR_DUAL,                    \
+  macro("GCYCLES:ISU:COMP:VECT:VEC2", GPU_INST_TYPE_VECTOR_DUAL,  \
         "GPU issue cycles: issued dual vector instructions")              \
-  macro("GCYCLES:ISU:VEC", GPU_INST_TYPE_VECTOR,                          \
+  macro("GCYCLES:ISU:COMP:VECT:VEC", GPU_INST_TYPE_VECTOR,                \
         "GPU issue cycles: issued a vector instruction")                  \
-  macro("GCYCLES:ISU:SCLR", GPU_INST_TYPE_SCALAR,                         \
+  macro("GCYCLES:ISU:COMP:SCLR", GPU_INST_TYPE_SCALAR,                    \
         "GPU issue cycles: issued a scalar instruction")                  \
-  macro("GCYCLES:ISU:TEX", GPU_INST_TYPE_TEXTURE,                         \
+  macro("GCYCLES:ISU:MEM:TEX", GPU_INST_TYPE_TEXTURE,                     \
         "GPU issue cycles: issued a texture instruction")                 \
-  macro("GCYCLES:ISU:LDS", GPU_INST_TYPE_LDS,                             \
+  macro("GCYCLES:ISU:MEM:LDS", GPU_INST_TYPE_LDS,                         \
         "GPU issue cycles: issued a Local Data Store instruction")        \
-  macro("GCYCLES:ISU:LDSD", GPU_INST_TYPE_LDS_DIRECT,                     \
+  macro("GCYCLES:ISU:MEM:LDSD", GPU_INST_TYPE_LDS_DIRECT,                 \
         "GPU issue cycles: issued a Local Data Store direct instruction") \
-  macro("GCYCLES:ISU:FLAT", GPU_INST_TYPE_FLAT,                           \
+  macro("GCYCLES:ISU:MEM:FLAT", GPU_INST_TYPE_FLAT,                       \
         "GPU issue cycles: issued a flat instruction")                    \
-  macro("GCYCLES:ISU:XPRT", GPU_INST_TYPE_EXPORT,                         \
+  macro("GCYCLES:ISU:COMM:XPRT", GPU_INST_TYPE_EXPORT,                    \
         "GPU issue cycles: issued an export instruction")                 \
-  macro("GCYCLES:ISU:MESG", GPU_INST_TYPE_MSG,                            \
+  macro("GCYCLES:ISU:COMM:MESG", GPU_INST_TYPE_MSG,                       \
         "GPU issue cycles: issued a message instruction")                 \
-  macro("GCYCLES:ISU:BAR", GPU_INST_TYPE_BARRIER,                         \
+  macro("GCYCLES:ISU:SYNC:BAR", GPU_INST_TYPE_BARRIER,                    \
         "GPU issue cycles: issued a barrier instruction")                 \
-  macro("GCYCLES:ISU:BRT", GPU_INST_TYPE_BRANCH_TAKEN,                    \
+  macro("GCYCLES:ISU:CFLOW:BR:TKN", GPU_INST_TYPE_BRANCH_TAKEN,           \
         "GPU issue cycles: issued a branch taken instruction")            \
-  macro("GCYCLES:ISU:BRNT", GPU_INST_TYPE_BRANCH_NOT_TAKEN,               \
+  macro("GCYCLES:ISU:CFLOW:BR:NTKN", GPU_INST_TYPE_BRANCH_NOT_TAKEN,      \
         "GPU issue cycles: issued a branch not taken instruction")        \
-  macro("GCYCLES:ISU:JMP", GPU_INST_TYPE_JUMP,                            \
+  macro("GCYCLES:ISU:CFLOW:JMP", GPU_INST_TYPE_JUMP,                      \
         "GPU issue cycles: issued a jump instruction")                    \
   macro("GCYCLES:ISU:OTHR", GPU_INST_TYPE_OTHER,                          \
         "GPU issue cycles: issued an 'other' instruction")                \
@@ -179,39 +183,160 @@ typedef struct instruction_metrics_t {
 #define FORALL_GPU_INST_STALL(macro)                                      \
   macro("GCYCLES:STL", GPU_INST_STALL_ANY,                                \
         "GPU exposed instruction issue stall cycles: any kind")           \
-  macro("GCYCLES:STL:MEM", GPU_INST_STALL_MEM,                            \
+  macro("GCYCLES:STL:BE:MEM:GEN", GPU_INST_STALL_MEM,                            \
         "GPU exposed instruction issue stall cycles: await completion of a kind of memory "   \
         "access")                                                         \
-  macro("GCYCLES:STL:GMEM", GPU_INST_STALL_GMEM,                          \
+  macro("GCYCLES:STL:BE:MEM:GBL", GPU_INST_STALL_GMEM,                          \
         "GPU exposed instruction issue stall cycles: await completion of a global memory "      \
         "access")                                                         \
-  macro("GCYCLES:STL:MTHR", GPU_INST_STALL_MEM_THROTTLE,                  \
+  macro("GCYCLES:STL:BE:MEM:THR", GPU_INST_STALL_MEM_THROTTLE,                  \
         "GPU exposed instruction issue stall cycles: global memory request queue full")       \
-  macro("GCYCLES:STL:TMEM", GPU_INST_STALL_TMEM,                          \
+  macro("GCYCLES:STL:BE:MEM:TEX", GPU_INST_STALL_TMEM,                          \
         "GPU exposed instruction issue stall cycles: texture memory request queue full")      \
-  macro("GCYCLES:STL:CMEM", GPU_INST_STALL_CMEM,                          \
+  macro("GCYCLES:STL:BE:MEM:CNST", GPU_INST_STALL_CMEM,                          \
         "GPU exposed instruction issue stall cycles: await completion of constant or "        \
         "immediate memory access")                                        \
-  macro("GCYCLES:STL:IFET", GPU_INST_STALL_IFETCH,                        \
+  macro("GCYCLES:STL:FE:IFET", GPU_INST_STALL_IFETCH,                        \
         "GPU exposed instruction issue stall cycles: await availability of next "             \
         "instruction (fetch or branch delay)")                            \
-  macro("GCYCLES:STL:IDEP", GPU_INST_STALL_IDEPEND,                       \
+  macro("GCYCLES:STL:BE:COMP:IDEP", GPU_INST_STALL_IDEPEND,                    \
         "GPU exposed instruction issue stall cycles: await satisfaction of instruction "      \
         "input dependence")                                               \
-  macro("GCYCLES:STL:PIPE", GPU_INST_STALL_PIPE_BUSY,                     \
+  macro("GCYCLES:STL:BE:COMP:PIPE", GPU_INST_STALL_PIPE_BUSY,                     \
         "GPU exposed instruction issue stall cycles: await completion of required "           \
         "compute resources")                                              \
-  macro("GCYCLES:STL:SYNC", GPU_INST_STALL_SYNC,                          \
+  macro("GCYCLES:STL:BE:SYNC", GPU_INST_STALL_SYNC,                          \
         "GPU exposed instruction issue stall cycles: await completion of thread or "          \
         "memory synchronization")                                         \
-  macro("GCYCLES:STL:OTHR", GPU_INST_STALL_OTHER,                         \
-        "GPU exposed instruction issue stall cycles: other")                                  \
-  macro("GCYCLES:STL:SLP", GPU_INST_STALL_SLEEP,                          \
-        "GPU exposed instruction issue stall cycles: sleep")                                  \
-  macro("GCYCLES:STL:HID", GPU_INST_STALL_HIDDEN,                         \
-        "GPU exposed instruction issue stall cycles: don't care because latency hidden")      \
+  macro("GCYCLES:STL:BE:OTHR", GPU_INST_STALL_OTHER,                         \
+        "GPU exposed instruction issue stall cycles: other")              \
+  macro("GCYCLES:STL:BE:SLP",  GPU_INST_STALL_SLEEP,                          \
+        "GPU exposed instruction issue stall cycles: sleep")              \
+  macro("GCYCLES:STL:BE:PRES", GPU_INST_STALL_PIPE_RES,                            \
+        "GPU Pipeline Resources")                                           \
+  macro("GCYCLES:HSTL", GPU_INST_STALL_HIDDEN,                            \
+        "GPU Hidden Stalls")                                           \
   macro("GCYCLES:STL:INV", GPU_INST_STALL_INVALID,                        \
-        "GPU exposed instruction issue stall cycles: invalid")
+        "GPU Exposed Stalls: invalid")
+
+#define GCYCLES 0
+#define   GCYCLES_ISU (GCYCLES + 1)
+#define     GCYCLES_ISU_COMP (GCYCLES_ISU + 1)
+#define       GCYCLES_ISU_COMP_VECT (GCYCLES_ISU_COMP + 1)
+#define         GCYCLES_ISU_COMP_VECT_MAT  (GCYCLES_ISU_COMP_VECT + 1)
+#define         GCYCLES_ISU_COMP_VECT_VEC2 (GCYCLES_ISU_COMP_VECT + 2)
+#define         GCYCLES_ISU_COMP_VECT_VEC  (GCYCLES_ISU_COMP_VECT + 3)
+#define       GCYCLES_ISU_COMP_SCLR (GCYCLES_ISU_COMP_VECT + 4)
+#define     GCYCLES_ISU_MEM (GCYCLES_ISU_COMP_SCLR + 1)
+#define       GCYCLES_ISU_MEM_FLAT (GCYCLES_ISU_MEM + 1)
+#define       GCYCLES_ISU_MEM_LDS  (GCYCLES_ISU_MEM + 2)
+#define       GCYCLES_ISU_MEM_LDSD (GCYCLES_ISU_MEM + 3)
+#define       GCYCLES_ISU_MEM_TEX  (GCYCLES_ISU_MEM + 4)
+#define     GCYCLES_ISU_COMM (GCYCLES_ISU_MEM + 5)
+#define       GCYCLES_ISU_COMM_MSG (GCYCLES_ISU_COMM + 1)
+#define       GCYCLES_ISU_COMM_XPRT (GCYCLES_ISU_COMM + 2)
+#define     GCYCLES_ISU_CFLOW (GCYCLES_ISU_COMM + 3)
+#define       GCYCLES_ISU_CFLOW_JMP (GCYCLES_ISU_CFLOW + 1)
+#define       GCYCLES_ISU_CFLOW_BR (GCYCLES_ISU_CFLOW + 2)
+#define         GCYCLES_ISU_CFLOW_BR_TKN (GCYCLES_ISU_CFLOW_BR + 1)
+#define         GCYCLES_ISU_CFLOW_BR_NTKN (GCYCLES_ISU_CFLOW_BR + 2)
+#define     GCYCLES_ISU_SYNC (GCYCLES_ISU_CFLOW_BR + 3) /* barrier */
+#define     GCYCLES_ISU_OTHR (GCYCLES_ISU_SYNC + 1)
+#define   GCYCLES_HSTL (GCYCLES_ISU_OTHR + 1)
+#define   GCYCLES_STL (GCYCLES_HSTL + 1)
+#define     GCYCLES_STL_FE (GCYCLES_STL + 1)
+#define       GCYCLES_STL_FE_IFET (GCYCLES_STL_FE + 1)
+#define     GCYCLES_STL_BE (GCYCLES_STL_FE + 2)
+#define       GCYCLES_STL_BE_COMP (GCYCLES_STL_BE + 1)
+#define         GCYCLES_STL_BE_COMP_PIPE_BUSY (GCYCLES_STL_BE_COMP + 1)
+#define         GCYCLES_STL_BE_COMP_INST_DEP (GCYCLES_STL_BE_COMP + 2)
+#define       GCYCLES_STL_BE_MEM (GCYCLES_STL_BE_COMP + 3)
+#define         GCYCLES_STL_BE_MEM_GEN  (GCYCLES_STL_BE_MEM + 1)
+#define         GCYCLES_STL_BE_MEM_GMEM (GCYCLES_STL_BE_MEM + 2)
+#define         GCYCLES_STL_BE_MEM_CMEM (GCYCLES_STL_BE_MEM + 3)
+#define         GCYCLES_STL_BE_MEM_TMEM (GCYCLES_STL_BE_MEM + 4)
+#define         GCYCLES_STL_BE_MEM_MTHR (GCYCLES_STL_BE_MEM + 5)
+#define       GCYCLES_STL_BE_SYNC (GCYCLES_STL_BE_MEM + 6)
+#define       GCYCLES_STL_BE_SLP (GCYCLES_STL_BE_SYNC + 1)
+#define       GCYCLES_STL_BE_OTHR (GCYCLES_STL_BE_SLP + 1)
+#define       GCYCLES_STL_BE_PIPE_RES (GCYCLES_STL_BE_OTHR + 1)
+
+#define FORALL_GPU_INST_VIEW_HIERARCHY(macro)                             \
+  /* GCYCLES */                                                           \
+  macro("GCYCLES", "GPU Cycles",                                          \
+      GCYCLES, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,                  \
+        "GPU Cycles", "", 0)                                              \
+                                                                          \
+  /* Synthetic children of GCYCLES */                                     \
+  macro("GCYCLES:ISU", "Issue",                                           \
+      GCYCLES_ISU, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,              \
+        "GPU Issues", "GCYCLES", 0)                                       \
+  macro("GCYCLES:HSTL", "Hidden Stall",                                   \
+      GCYCLES_ISU, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,              \
+        "GPU Hidden Stalls", "GCYCLES", 1)                                \
+  macro("GCYCLES:STL", "Stall",                                           \
+      GCYCLES_ISU, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,              \
+        "GPU Stalls", "GCYCLES", 2)                                       \
+                                                                          \
+  /* Synthetic children of GCYCLES:ISU */                                 \
+  macro("GCYCLES:ISU:COMP", "Compute",                                    \
+      GCYCLES_ISU_COMP, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,         \
+        "GPU issue: computation", "GCYCLES:ISU", 0)                       \
+  macro("GCYCLES:ISU:MEM", "Memory",                                      \
+      GCYCLES_ISU_MEM, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,          \
+        "GPU issue: memory access", "GCYCLES:ISU", 1)                     \
+  macro("GCYCLES:ISU:COMM", "Communication",                              \
+      GCYCLES_ISU_COMM, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,         \
+        "GPU issue: communication", "GCYCLES:ISU", 2)                     \
+  macro("GCYCLES:ISU:CFLOW", "Control Flow",                              \
+      GCYCLES_ISU_CFLOW, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,        \
+        "GPU issue: control flow", "GCYCLES:ISU", 3)                      \
+  macro("GCYCLES:ISU:SYNC", "Synchronization",                            \
+      GCYCLES_ISU_SYNC, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,         \
+        "GPU issue: synchronization", "GCYCLES:ISU", 4)                   \
+  macro("GCYCLES:ISU:OTHR", "Other",                                      \
+      GCYCLES_ISU_OTHR, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,         \
+        "GPU issue: other", "GCYCLES:ISU", 5)                             \
+                                                                          \
+   /* Synthetic children of GCYCLES_ISU_COMP */                           \
+  macro("GCYCLES:ISU:COMP:VECT", "Vector",                                \
+      GCYCLES_ISU_COMP_VECT, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,    \
+        "GPU issue cycles: Vector", "GCYCLES:ISU:COMP", 0)                \
+                                                                          \
+  /* Synthetic children of GCYCLES_ISU_CFLOW */                           \
+  macro("GCYCLES:ISU:CFLOW:BR", "Branch",                                 \
+      GCYCLES_ISU_CFLOW_BR, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,     \
+        "GPU issue cycles: Branch", "GCYCLES:ISU:CFLOW", 1)               \
+                                                                          \
+                                                                          \
+                                                                          \
+  /* Synthetic children of GCYCLES:STL */                                 \
+  macro("GCYCLES:STL:FE", "Front End",                                    \
+      GCYCLES_STL_FE, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,           \
+        "GPU exposed stall: Front End", "GCYCLES:STL", 0)                 \
+  macro("GCYCLES:STL:BE", "Back End",                                     \
+      GCYCLES_STL_BE, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,           \
+        "GPU issue: memory access", "GCYCLES:STL", 1)                     \
+                                                                          \
+  /* Synthetic children of GCYCLES_STL_BE */                              \
+  macro("GCYCLES:STL:BE:COMP", "Compute",                                 \
+      GCYCLES_STL_BE_COMP, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,      \
+        "GPU exposed stall: Compute", "GCYCLES:STL:BE", 0)                \
+  macro("GCYCLES:STL:BE:MEM", "Memory",                                   \
+      GCYCLES_STL_BE_MEM, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,       \
+        "GPU exposed stall: Memory", "GCYCLES:STL:BE", 1)                 \
+  macro("GCYCLES:STL:BE:SYNC", "Synchronization",                         \
+      GCYCLES_STL_BE_SYNC, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,      \
+        "GPU exposed stall: Synchronization", "GCYCLES:STL:BE", 2)        \
+  macro("GCYCLES:STL:BE:SLP", "Sleep",                                    \
+      GCYCLES_STL_BE_SLP, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,       \
+        "GPU exposed stall: Sleep", "GCYCLES:STL:BE", 3)                  \
+  macro("GCYCLES:STL:BE:OTHR", "Other",                                   \
+      GCYCLES_STL_BE_OTHR, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,      \
+        "GPU exposed stall: Other", "GCYCLES:STL:BE", 4)                  \
+  macro("GCYCLES:STL:BE:PIPE", "Pipeline Resources",                      \
+      GCYCLES_STL_BE_PIPE, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,      \
+        "GPU exposed stall: Pipeline Resources", "GCYCLES:STL:BE", 5)
 
 // GPU pipeline cycles: instantiate with either stall or issue
 #define FORALL_GPU_PIPE_TYPE(macro, si, sil)                            \
@@ -622,14 +747,21 @@ void gpu_metrics_GICOPY_enable(
 void
 gpu_metrics_GPU_INST_enable
 (
- void
+  void
 );
 
 // record NVIDIA GPU instruction stall reasons
 void gpu_metrics_GPU_INST_STALL_enable
 (
+  int gpu_kind
+);
+
+void
+gpu_metrics_GPU_TopDown_create
+(
  void
 );
+
 
 // record NVIDIA GPU instruction sampling statistics
 void gpu_metrics_GSAMP_enable
@@ -699,7 +831,7 @@ gpu_metrics_GPU_CYCLES_TYPE_enable
 void
 gpu_metrics_GPU_INST_TYPE_enable
 (
-  void
+  int gpu_kind
 );
 
 //--------------------------------------------------
