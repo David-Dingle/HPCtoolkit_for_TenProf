@@ -6,11 +6,9 @@
   extends: .compile
   script:
     - mkdir tmp/
-    # FIXME: This particular combination of PAPI et al. seems to cause hpcrun to hang, always.
-    # Disable PAPI in the build until a proper investigation can be carried out.
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false
-      -Dpapi=disabled -Dzydis=enabled
+      -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
@@ -24,11 +22,9 @@
 .rhel9:compile+test:
   extends: .compile+test
   script:
-    # FIXME: This particular combination of PAPI et al. seems to cause hpcrun to hang, always.
-    # Disable PAPI in the build until a proper investigation can be carried out.
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized
-      -Dpapi=disabled -Dzydis=enabled
+      -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
@@ -41,7 +37,7 @@ rhel9 amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-rhel9@sha256:df04f89eb8e6c9f02eacdf67f4e31bb7d84be83dde69e28e3949d8a6969efb97
+    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0
     docker:
       platform: linux/amd64
 
@@ -63,7 +59,7 @@ rhel9 arm64:compile:
     - if: *on_gitlab
   tags: [$GITLAB_SAAS_LINUX_MAX_ARM64]
   image: &image_arm64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-rhel9@sha256:df04f89eb8e6c9f02eacdf67f4e31bb7d84be83dde69e28e3949d8a6969efb97
+    name: *image_name
     docker:
       platform: linux/arm64
 
@@ -87,7 +83,7 @@ rhel9 ppc64le:test:
     - if: $HPCTOOLKIT_LINUX_MAX_PPC64LE
   tags: [$HPCTOOLKIT_LINUX_MAX_PPC64LE]
   image:
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-rhel9@sha256:df04f89eb8e6c9f02eacdf67f4e31bb7d84be83dde69e28e3949d8a6969efb97
+    name: *image_name
     docker:
       platform: linux/ppc64le
 

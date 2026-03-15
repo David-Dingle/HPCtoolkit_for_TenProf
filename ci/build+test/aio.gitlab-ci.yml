@@ -10,7 +10,7 @@ aio amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-aio@sha256:aed3071b8690dbdf3e2b4fec2071b47680c0be171e1a5613e43f425b55b67c2c
+    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images:2.0.0
     docker:
       platform: linux/amd64
   script:
@@ -22,11 +22,7 @@ aio amd64:compile:
       -Dhip_args="['--offload-arch=gfx908,gfx90a,gfx942']"
       -Ddev_quality=enabled -Dcuda=enabled -Drocm=enabled -Dlevel0=enabled -Dgtpin=enabled -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
-    # FIXME: Tests that use Level Zero fail on systems that don't have a suitable GPU attached.
-    # This should be fixed, but for now don't try to run any of the affected tests.
-    # FIXME: The ROCm-enabled tests FAIL instead of SKIP if there is no AMD hardware available to run the test.
-    # For now, disable these tests to allow the CI job to pass
-    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite level0 --no-suite rocm
+    - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
 
 aio amd64:test cpu:
@@ -40,11 +36,7 @@ aio amd64:test cpu:
   image: *image_amd64
   script:
     - cd tmp/builddir-${BUILD_SLUG}/
-    # FIXME: Tests that use Level Zero fail on systems that don't have a suitable GPU attached.
-    # This should be fixed, but for now don't try to run any of the affected tests.
-    # FIXME: The ROCm-enabled tests FAIL instead of SKIP if there is no AMD hardware available to run the test.
-    # For now, disable these tests to allow the CI job to pass
-    - meson test --print-errorlogs --repeat 7 'hpctoolkit:*' --no-suite level0 --no-suite rocm
+    - meson test --print-errorlogs --repeat 7 'hpctoolkit:*'
 
 aio amd64:test nvidia gpu:
   extends: .test
@@ -59,9 +51,6 @@ aio amd64:test nvidia gpu:
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64_GPU_STANDARD]
   image: *image_amd64
   script:
-    # These paths need to be set for compatibility with nvidia-docker v1
-    - export PATH="$PATH":/usr/local/nvidia/bin
-    - export LD_LIBRARY_PATH="$LD_LIBRARY_PATH":/usr/local/nvidia/lib:/usr/local/nvidia/lib64
     - cd tmp/builddir-${BUILD_SLUG}/
     # FIXME: -arch=native is needed in CI to avoid PTX JIT-compilation. Without this the
     # CI falls over if the CUDA is too new compared to the driver.
@@ -98,4 +87,4 @@ aio amd64:quality:
     - meson compile -C tmp/builddir-${BUILD_SLUG}/ quality-codeclimate
   artifacts:
     reports:
-      codequality: '**/*.codeclimate.json'
+      codequality: "**/*.codeclimate.json"

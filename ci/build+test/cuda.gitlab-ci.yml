@@ -7,11 +7,19 @@
   rules:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
+  before_script: &cuda_before_script
+    # FIXME: These environment variables are needed to ensure we use the desired CUDA both at build
+    # time (CUDA_PATH, PATH) and at runtime (LD_LIBRARY_PATH). This is a bit of a pain but it does
+    # work in the end.
+    # See also https://github.com/mesonbuild/meson/issues/11906
+    - export CUDA_PATH=/usr/local/cuda-"$CUDA_VER"/
+    - export PATH="$CUDA_PATH/bin":"$PATH"
+    - for libdir in "$CUDA_PATH"/lib64 "$CUDA_PATH"/targets/*/lib; do export LD_LIBRARY_PATH="$libdir":"$LD_LIBRARY_PATH"; done
   script:
     - mkdir tmp/
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false
-      -Dcuda=enabled -Dzydis=enabled
+      -Dcuda=enabled -Dzydis=enabled --native-file=cuda-"$CUDA_VER".ini
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
@@ -21,6 +29,7 @@
   rules:
     - if: $GITLAB_SAAS_LINUX_MAX_AMD64_GPU_STANDARD
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64_GPU_STANDARD]
+  before_script: *cuda_before_script
   script:
     - cd tmp/builddir-${BUILD_SLUG}/
     # FIXME: -arch=native is needed in CI to avoid PTX JIT-compilation. Without this the
@@ -38,11 +47,14 @@
   parallel:
     matrix:
       - NVIDIA_GPU_ARCH: [a100]
+  before_script: *cuda_before_script
   script:
     - mkdir tmp/
+    # FIXME: -arch=native is needed in CI to avoid PTX JIT-compilation. Without this the
+    # CI falls over if the CUDA is too new compared to the driver.
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized
-      -Dcuda=enabled -Dzydis=enabled
+      -Dcuda=enabled -Dzydis=enabled -Dcuda_args=-arch=native
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
@@ -51,8 +63,9 @@ cuda12.0 amd64:compile:
   extends: .cuda amd64:compile
   variables:
     BUILD_SLUG: cuda12.0-amd64
-  image: &image_cuda12_0_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-cuda12.0@sha256:4fdf8c1abbbd3d6971b02ea455a607e57a7ecdad765100ffe5eab2d6c2e3c8c9
+    CUDA_VER: "12.0"
+  image: &image_rhel9_amd64
+    name: &image_rhel9_name registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0
     docker:
       platform: linux/amd64
 
@@ -60,99 +73,101 @@ cuda12.0 amd64:test nvidia gpu:
   extends: .cuda amd64:test nvidia gpu
   variables:
     BUILD_SLUG: cuda12.0-amd64
+    CUDA_VER: "12.0"
   needs: [cuda12.0 amd64:compile]
-  image: *image_cuda12_0_amd64
+  image: *image_rhel9_amd64
 
 cuda12.0 amd64:test:hpsf:
   extends: .cuda amd64:test:hpsf
   variables:
     BUILD_SLUG: cuda12.0-amd64-hpsf
-  image: *image_cuda12_0_amd64
+    CUDA_VER: "12.0"
+  image: *image_rhel9_amd64
 
 cuda12.1 amd64:compile:
   extends: .cuda amd64:compile
   variables:
     BUILD_SLUG: cuda12.1-amd64
-  image: &image_cuda12_1_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-cuda12.1@sha256:2d31cbde10972cbc1cec4f446fcf2b4deae784023c9c142613af06716013f046
-    docker:
-      platform: linux/amd64
+    CUDA_VER: "12.1"
+  image: *image_rhel9_amd64
 
 cuda12.1 amd64:test nvidia gpu:
   extends: .cuda amd64:test nvidia gpu
   variables:
     BUILD_SLUG: cuda12.1-amd64
+    CUDA_VER: "12.1"
   needs: [cuda12.1 amd64:compile]
-  image: *image_cuda12_1_amd64
+  image: *image_rhel9_amd64
 
 cuda12.1 amd64:test:hpsf:
   extends: .cuda amd64:test:hpsf
   variables:
     BUILD_SLUG: cuda12.1-amd64-hpsf
-  image: *image_cuda12_1_amd64
+    CUDA_VER: "12.1"
+  image: *image_rhel9_amd64
 
 cuda12.2 amd64:compile:
   extends: .cuda amd64:compile
   variables:
     BUILD_SLUG: cuda12.2-amd64
-  image: &image_cuda12_2_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-cuda12.2@sha256:fd00a225efd6dfdac62dcf5dbd62ee30bc5893262a4c4b479684aacf9f77c875
-    docker:
-      platform: linux/amd64
+    CUDA_VER: "12.2"
+  image: *image_rhel9_amd64
 
 cuda12.2 amd64:test nvidia gpu:
   extends: .cuda amd64:test nvidia gpu
   variables:
     BUILD_SLUG: cuda12.2-amd64
+    CUDA_VER: "12.2"
   needs: [cuda12.2 amd64:compile]
-  image: *image_cuda12_2_amd64
+  image: *image_rhel9_amd64
 
 cuda12.2 amd64:test:hpsf:
   extends: .cuda amd64:test:hpsf
   variables:
     BUILD_SLUG: cuda12.2-amd64-hpsf
-  image: *image_cuda12_2_amd64
+    CUDA_VER: "12.2"
+  image: *image_rhel9_amd64
 
 cuda12.4 amd64:compile:
   extends: .cuda amd64:compile
   variables:
     BUILD_SLUG: cuda12.4-amd64
-  image: &image_cuda12_4_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-cuda12.4@sha256:7cc5dbff367dba6f9187b0759785fa7a4e72108dfdd7872a4b83aeaae7555d6c
-    docker:
-      platform: linux/amd64
+    CUDA_VER: "12.4"
+  image: *image_rhel9_amd64
 
 cuda12.4 amd64:test nvidia gpu:
   extends: .cuda amd64:test nvidia gpu
   variables:
     BUILD_SLUG: cuda12.4-amd64
+    CUDA_VER: "12.4"
   needs: [cuda12.4 amd64:compile]
-  image: *image_cuda12_4_amd64
+  image: *image_rhel9_amd64
 
 cuda12.4 amd64:test:hpsf:
   extends: .cuda amd64:test:hpsf
   variables:
     BUILD_SLUG: cuda12.4-amd64-hpsf
-  image: *image_cuda12_4_amd64
+    CUDA_VER: "12.4"
+  image: *image_rhel9_amd64
 
 cuda12.5 amd64:compile:
   extends: .cuda amd64:compile
   variables:
     BUILD_SLUG: cuda12.5-amd64
-  image: &image_cuda12_5_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-cuda12.5@sha256:2aa0499fff7f72a0b017f52de8bbc6e3bab8049e842e68fd0c82a48fa24b452f
-    docker:
-      platform: linux/amd64
+    CUDA_VER: "12.5"
+  image: *image_rhel9_amd64
 
 cuda12.5 amd64:test nvidia gpu:
   extends: .cuda amd64:test nvidia gpu
   variables:
     BUILD_SLUG: cuda12.5-amd64
+    CUDA_VER: "12.5"
   needs: [cuda12.5 amd64:compile]
-  image: *image_cuda12_5_amd64
+  image: *image_rhel9_amd64
 
 cuda12.5 amd64:test:hpsf:
   extends: .cuda amd64:test:hpsf
   variables:
     BUILD_SLUG: cuda12.5-amd64-hpsf
-  image: *image_cuda12_5_amd64
+    CUDA_VER: "12.5"
+  image: *image_rhel9_amd64

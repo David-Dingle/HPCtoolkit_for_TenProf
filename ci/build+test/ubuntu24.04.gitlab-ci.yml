@@ -34,7 +34,7 @@ ubuntu24.04 amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-ubuntu24.04@sha256:cbfd9374a67442b42f619da129ae47352383a6e1c6312c0f1e9511984f0f6f6b
+    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/ubuntu24.04:2.0.0
     docker:
       platform: linux/amd64
 
@@ -56,15 +56,14 @@ ubuntu24.04 arm64:compile:
     - if: *on_gitlab
   tags: [$GITLAB_SAAS_LINUX_MAX_ARM64]
   image: &image_arm64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-ubuntu24.04@sha256:cbfd9374a67442b42f619da129ae47352383a6e1c6312c0f1e9511984f0f6f6b
+    name: *image_name
     docker:
       platform: linux/arm64
   script:
     - mkdir tmp/
     - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
-    # FIXME: Dodge undiagnosed bugs in the OpenMP threading and Python support in this image specifically, in CI
-    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite hpcrun --no-suite python
+    - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
 
 ubuntu24.04 arm64:test cpu:
@@ -78,8 +77,7 @@ ubuntu24.04 arm64:test cpu:
   image: *image_arm64
   script:
     - cd tmp/builddir-${BUILD_SLUG}/
-    # FIXME: Dodge undiagnosed bugs in the OpenMP threading and Python support in this image specifically, in CI
-    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite hpcrun --no-suite python
+    - meson test --print-errorlogs 'hpctoolkit:*'
 
 # NB: Current GPU vendor runtimes don't support ppc64le, so we use a merged compile/test
 # architecture for better performance.
@@ -91,16 +89,14 @@ ubuntu24.04 ppc64le:test:
     - if: $HPCTOOLKIT_LINUX_MAX_PPC64LE
   tags: [$HPCTOOLKIT_LINUX_MAX_PPC64LE]
   image: &image_ppc64le
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-ubuntu24.04@sha256:cbfd9374a67442b42f619da129ae47352383a6e1c6312c0f1e9511984f0f6f6b
+    name: *image_name
     docker:
       platform: linux/ppc64le
   script:
     - mkdir tmp/
     - meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
-    # FIXME: For unknown reasons, the Python support doesn't work in this version of Python.
-    # Not sure why. Disable it for now. https://gitlab.com/hpctoolkit/hpctoolkit/-/issues/847
-    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite python
+    - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
 
 ubuntu24.04 ppc64le:test:hpsf:
