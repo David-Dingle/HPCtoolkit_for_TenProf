@@ -4,11 +4,15 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-hpctesttool="$1"
-hpcrun="$2"
-tstexe_sycl_vecadd="$3"
-event="$4"
-trace="$5"
+level0_check="$1"
+hpctesttool="$2"
+hpcrun="$3"
+tstexe_sycl_vecadd="$4"
+event="$5"
+trace="$6"
+
+# Exit 77 (skip) when no Level Zero GPU devices are available at runtime.
+"$level0_check" || exit $?
 
 set -- '^NODE [^A-Z]+\s+(((CORE [^A-Z]+\s+)?THREAD [^A-Z]+)|(GPUCONTEXT [^A-Z]+\s+GPUSTREAM [^A-Z]+))$' \
   'THREAD 0/0:logical' \
