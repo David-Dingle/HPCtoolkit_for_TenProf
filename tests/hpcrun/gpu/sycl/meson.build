@@ -9,11 +9,7 @@ endif
 # Small helper that exits 77 (skip) when no Level Zero GPU devices are present
 # at runtime.  Passed as the first argument to every test so the shell script
 # can run it before attempting anything that requires real hardware.
-_level0_check = executable(
-  'level0-check',
-  'level0-check.c',
-  dependencies: level0_dep,
-)
+_level0_check = executable('level0-check', 'level0-check.c', dependencies: level0_dep)
 
 if sycl_is_cpp
   _tstexe_vecadd_sycl = executable(
