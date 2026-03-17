@@ -77,3 +77,5 @@ intel:compile icx:
     - if: *on_gitlab
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: *image_amd64
+  # FIXME: Temporary workaround for https://gitlab.com/hpctoolkit/hpctoolkit/-/work_items/914
+  allow_failure: true

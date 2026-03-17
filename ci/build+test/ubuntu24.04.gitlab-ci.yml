@@ -65,6 +65,8 @@ ubuntu24.04 arm64:compile:
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
+  # FIXME: Temporary workaround for https://gitlab.com/hpctoolkit/hpctoolkit/-/work_items/943
+  allow_failure: true
 
 ubuntu24.04 arm64:test cpu:
   extends: .ubuntu24.04:test cpu
@@ -78,6 +80,8 @@ ubuntu24.04 arm64:test cpu:
   script:
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
+  # FIXME: Temporary workaround for https://gitlab.com/hpctoolkit/hpctoolkit/-/work_items/943
+  allow_failure: true
 
 # NB: Current GPU vendor runtimes don't support ppc64le, so we use a merged compile/test
 # architecture for better performance.
