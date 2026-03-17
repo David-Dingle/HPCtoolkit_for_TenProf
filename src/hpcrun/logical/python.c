@@ -189,7 +189,7 @@ static int python_profile(PyObject* ud, PyFrameObject* frame, int what, PyObject
     // is a stable physical frame within the top 4 callers of this callback.
     top->specific.python.cfunc = arg;
     top->expected++;
-    top->exit_len = 4;
+    top->exit_len = 8;
     for(size_t i = 0; i < top->exit_len; ++i)
       top->exit[i] = hpcrun_logical_frame_sp(i + 1);
 
