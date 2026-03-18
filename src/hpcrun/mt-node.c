@@ -201,8 +201,10 @@ node_formula_add_self
       snprintf(new_formula, len, "%s+%s",builder->formula, node->info->formula);
     }
   }
-  if (new_formula) free(builder->formula);
-  builder->formula = new_formula;
+  if (new_formula) {
+    free(builder->formula);
+    builder->formula = new_formula;
+  }
 }
 
 
@@ -215,14 +217,15 @@ node_formula_create
 {
   mt_node_fn_t metric_create = (mt_node_fn_t) arg;
   char *new_formula = NULL;
-  if (node->first_child == NULL) {
-    int index = node->info->metric_index;
-    if (index != METRIC_ID_NONE) {
-      // leaf node formula is #<metric_index>
-      char buffer[64];
-      snprintf(buffer, 64, "#%d+0", node->info->metric_index);
-      new_formula = strdup(buffer);
-    }
+  int index = node->info->metric_index;
+  if (index != METRIC_ID_NONE) {
+    // handle any node (leaf or interior) with a metric in the same way:
+    // create a formula for its metric and ignore its children.
+    // node formula is #<metric_index>+0. This ensures that the formula
+    // for a node won't just be spliced out in favor of its child metric.
+    char buffer[64];
+    snprintf(buffer, 64, "#%d+0", node->info->metric_index);
+    new_formula = strdup(buffer);
   } else {
     // interior node formula is sum of children
     mt_node_formula_t builder = { NULL };
