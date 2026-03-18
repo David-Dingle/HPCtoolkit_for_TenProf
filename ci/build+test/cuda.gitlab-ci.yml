@@ -171,3 +171,138 @@ cuda12.5 amd64:test:hpsf:
     BUILD_SLUG: cuda12.5-amd64-hpsf
     CUDA_VER: "12.5"
   image: *image_rhel9_amd64
+
+cuda12.6 amd64:compile:
+  extends: .cuda amd64:compile
+  variables:
+    BUILD_SLUG: cuda12.6-amd64
+    CUDA_VER: "12.6"
+  image: *image_rhel9_amd64
+
+cuda12.6 amd64:test nvidia gpu:
+  extends: .cuda amd64:test nvidia gpu
+  variables:
+    BUILD_SLUG: cuda12.6-amd64
+    CUDA_VER: "12.6"
+  needs: [cuda12.6 amd64:compile]
+  image: *image_rhel9_amd64
+
+cuda12.6 amd64:test:hpsf:
+  extends: .cuda amd64:test:hpsf
+  variables:
+    BUILD_SLUG: cuda12.6-amd64-hpsf
+    CUDA_VER: "12.6"
+  image: *image_rhel9_amd64
+
+cuda12.8 amd64:compile:
+  extends: .cuda amd64:compile
+  variables:
+    BUILD_SLUG: cuda12.8-amd64
+    CUDA_VER: "12.8"
+  image: *image_rhel9_amd64
+
+cuda12.8 amd64:test nvidia gpu:
+  extends: .cuda amd64:test nvidia gpu
+  variables:
+    BUILD_SLUG: cuda12.8-amd64
+    CUDA_VER: "12.8"
+  needs: [cuda12.8 amd64:compile]
+  image: *image_rhel9_amd64
+
+cuda12.8 amd64:test:hpsf:
+  extends: .cuda amd64:test:hpsf
+  variables:
+    BUILD_SLUG: cuda12.8-amd64-hpsf
+    CUDA_VER: "12.8"
+  image: *image_rhel9_amd64
+
+cuda12.9 amd64:compile:
+  extends: .cuda amd64:compile
+  variables:
+    BUILD_SLUG: cuda12.9-amd64
+    CUDA_VER: "12.9"
+  image: *image_rhel9_amd64
+
+cuda12.9 amd64:test nvidia gpu:
+  extends: .cuda amd64:test nvidia gpu
+  variables:
+    BUILD_SLUG: cuda12.9-amd64
+    CUDA_VER: "12.9"
+  needs: [cuda12.9 amd64:compile]
+  image: *image_rhel9_amd64
+
+cuda12.9 amd64:test:hpsf:
+  extends: .cuda amd64:test:hpsf
+  variables:
+    BUILD_SLUG: cuda12.9-amd64-hpsf
+    CUDA_VER: "12.9"
+  image: *image_rhel9_amd64
+
+cuda13.0 amd64:compile:
+  extends: .cuda amd64:compile
+  variables:
+    BUILD_SLUG: cuda13.0-amd64
+    CUDA_VER: "13.0"
+  image: &image_amd64
+    name: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0alpha
+    docker:
+      platform: linux/amd64
+
+cuda13.0 amd64:test nvidia gpu:
+  extends: .cuda amd64:test nvidia gpu
+  variables:
+    BUILD_SLUG: cuda13.0-amd64
+    CUDA_VER: "13.0"
+  needs: [cuda13.0 amd64:compile]
+  image: *image_amd64
+
+cuda13.0 amd64:test:hpsf:
+  extends: .cuda amd64:test:hpsf
+  variables:
+    BUILD_SLUG: cuda13.0-amd64-hpsf
+    CUDA_VER: "13.0"
+  image: *image_amd64
+
+cuda13.1 amd64:compile:
+  extends: .cuda amd64:compile
+  variables:
+    BUILD_SLUG: cuda13.1-amd64
+    CUDA_VER: "13.1"
+  image: *image_amd64
+
+cuda13.1 amd64:test nvidia gpu:
+  extends: .cuda amd64:test nvidia gpu
+  variables:
+    BUILD_SLUG: cuda13.1-amd64
+    CUDA_VER: "13.1"
+  needs: [cuda13.1 amd64:compile]
+  image: *image_amd64
+
+cuda13.1 amd64:test:hpsf:
+  extends: .cuda amd64:test:hpsf
+  variables:
+    BUILD_SLUG: cuda13.1-amd64-hpsf
+    CUDA_VER: "13.1"
+  image: *image_amd64
+
+cuda13.2 amd64:compile:
+  extends: .cuda amd64:compile
+  variables:
+    BUILD_SLUG: cuda13.2-amd64
+    CUDA_VER: "13.2"
+  image: *image_amd64
+
+cuda13.2 amd64:test nvidia gpu:
+  extends: .cuda amd64:test nvidia gpu
+  variables:
+    BUILD_SLUG: cuda13.2-amd64
+    CUDA_VER: "13.2"
+  needs: [cuda13.2 amd64:compile]
+  image: *image_amd64
+
+cuda13.2 amd64:test:hpsf:
+  extends: .cuda amd64:test:hpsf
+  variables:
+    BUILD_SLUG: cuda13.2-amd64-hpsf
+    CUDA_VER: "13.2"
+  image: *image_amd64

@@ -74,3 +74,94 @@ rocm6.3 amd64:test:hpsf:
     BUILD_SLUG: rocm6.3-amd64-hpsf
     ROCM_VER: "6.3"
   image: *image_rhel9_amd64
+
+rocm6.4 amd64:compile:
+  extends: .rocm amd64:compile
+  variables:
+    BUILD_SLUG: rocm6.4-amd64
+    ROCM_VER: "6.4"
+  image: *image_rhel9_amd64
+
+rocm6.4 amd64:test amd gpu:
+  extends: .rocm amd64:test amd gpu
+  variables:
+    BUILD_SLUG: rocm6.4-amd64
+    ROCM_VER: "6.4"
+  needs: [rocm6.4 amd64:compile]
+  image: *image_rhel9_amd64
+
+rocm6.4 amd64:test:hpsf:
+  extends: .rocm amd64:test:hpsf
+  variables:
+    BUILD_SLUG: rocm6.4-amd64-hpsf
+    ROCM_VER: "6.4"
+  image: *image_rhel9_amd64
+
+rocm7.0 amd64:compile:
+  extends: .rocm amd64:compile
+  variables:
+    BUILD_SLUG: rocm7.0-amd64
+    ROCM_VER: "7.0"
+  image: &image_amd64
+    name: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0alpha
+    docker:
+      platform: linux/amd64
+
+rocm7.0 amd64:test amd gpu:
+  extends: .rocm amd64:test amd gpu
+  variables:
+    BUILD_SLUG: rocm7.0-amd64
+    ROCM_VER: "7.0"
+  needs: [rocm7.0 amd64:compile]
+  image: *image_amd64
+
+rocm7.0 amd64:test:hpsf:
+  extends: .rocm amd64:test:hpsf
+  variables:
+    BUILD_SLUG: rocm7.0-amd64-hpsf
+    ROCM_VER: "7.0"
+  image: *image_amd64
+
+rocm7.1 amd64:compile:
+  extends: .rocm amd64:compile
+  variables:
+    BUILD_SLUG: rocm7.1-amd64
+    ROCM_VER: "7.1"
+  image: *image_amd64
+
+rocm7.1 amd64:test amd gpu:
+  extends: .rocm amd64:test amd gpu
+  variables:
+    BUILD_SLUG: rocm7.1-amd64
+    ROCM_VER: "7.1"
+  needs: [rocm7.1 amd64:compile]
+  image: *image_amd64
+
+rocm7.1 amd64:test:hpsf:
+  extends: .rocm amd64:test:hpsf
+  variables:
+    BUILD_SLUG: rocm7.1-amd64-hpsf
+    ROCM_VER: "7.1"
+  image: *image_amd64
+
+rocm7.2 amd64:compile:
+  extends: .rocm amd64:compile
+  variables:
+    BUILD_SLUG: rocm7.2-amd64
+    ROCM_VER: "7.2"
+  image: *image_amd64
+
+rocm7.2 amd64:test amd gpu:
+  extends: .rocm amd64:test amd gpu
+  variables:
+    BUILD_SLUG: rocm7.2-amd64
+    ROCM_VER: "7.2"
+  needs: [rocm7.2 amd64:compile]
+  image: *image_amd64
+
+rocm7.2 amd64:test:hpsf:
+  extends: .rocm amd64:test:hpsf
+  variables:
+    BUILD_SLUG: rocm7.2-amd64-hpsf
+    ROCM_VER: "7.2"
+  image: *image_amd64
