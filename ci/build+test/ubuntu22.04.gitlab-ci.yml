@@ -89,5 +89,5 @@ ubuntu22.04 ppc64le:test:hpsf:
   variables:
     BUILD_SLUG: ubuntu22.04-ppc64le-hpsf
   rules:
-    - if: &on_hpsf $CI_SERVER_FQDN == "gitlab.spack.io"
+    - if: &on_hpsf $CI_SERVER_FQDN == "gitlab.spack.io" || $CI_SERVER_FQDN == "gitlab.hpsf.io"
   tags: [hpsf-ppc64le]

@@ -42,7 +42,7 @@
 .cuda amd64:test:hpsf:
   extends: .compile+test
   rules:
-    - if: &on_hpsf $CI_SERVER_FQDN == "gitlab.spack.io"
+    - if: &on_hpsf $CI_SERVER_FQDN == "gitlab.spack.io" || $CI_SERVER_FQDN == "gitlab.hpsf.io"
   tags: [hpsf-gpu, x86_64-nvidiagpu, nvidia-$NVIDIA_GPU_ARCH]
   parallel:
     matrix:
