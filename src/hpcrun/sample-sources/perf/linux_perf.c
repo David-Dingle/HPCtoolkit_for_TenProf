@@ -483,6 +483,14 @@ perf_get_event_thread_from_id(int id, event_thread_t *event_thread, int nevents)
   return NULL;
 }
 
+static u64
+calculate_counter_delta(u64 old_val, u64 new_val, u16 pmc_bit_width)
+{
+  u64 mask = (1ULL << pmc_bit_width) - 1;
+  u64 delta = (new_val - old_val) & mask;
+
+  return delta;
+}
 
 static sample_val_t*
 record_sample(
@@ -490,7 +498,9 @@ record_sample(
   int num_events,
   perf_mmap_data_t *mmap_data,
   void* context,
-  sample_val_t* sv)
+  sample_val_t* sv,
+  u16 pmc_width
+)
 {
   if (events == NULL)
     return NULL;
@@ -530,7 +540,7 @@ record_sample(
     // since Linux perf_events store the aggregate value instead of the new one,
     // we have to subtract it with the previous value:
     //      metric value = the current aggregate value - previous aggregate one
-    u64 value = mmap_data->samples.values[i].value - current->old_value;
+    u64 value = calculate_counter_delta(mmap_data->samples.values[i].value, current->old_value, pmc_width);
     double counter = scale_f * (double) value;
 
     // store the current value for the next sample usage
@@ -1179,8 +1189,10 @@ perf_event_handler(
     sample_val_t sv;
     memset(&sv, 0, sizeof(sample_val_t));
 
-    if (mmap_data.header_type == PERF_RECORD_SAMPLE)
-      record_sample(event_thread, nevents, &mmap_data, context, &sv);
+    if (mmap_data.header_type == PERF_RECORD_SAMPLE) {
+      u16 pmc_width = current->mmap->pmc_width;
+      record_sample(event_thread, nevents, &mmap_data, context, &sv, pmc_width);
+    }
 
     kernel_block_handler(current, sv, &mmap_data);
 
