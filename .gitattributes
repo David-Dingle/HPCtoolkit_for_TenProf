@@ -4,3 +4,4 @@
 
 * text=auto
 *.hpcstruct -diff
+pixi.lock merge=binary linguist-language=YAML linguist-generated=true
