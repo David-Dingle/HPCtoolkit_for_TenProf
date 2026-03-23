@@ -490,7 +490,9 @@ record_sample(
   int num_events,
   perf_mmap_data_t *mmap_data,
   void* context,
-  sample_val_t* sv)
+  sample_val_t* sv,
+  u16 pmc_width
+)
 {
   if (events == NULL)
     return NULL;
@@ -529,8 +531,21 @@ record_sample(
 
     // since Linux perf_events store the aggregate value instead of the new one,
     // we have to subtract it with the previous value:
-    //      metric value = the current aggregate value - previous aggregate one
-    u64 value = mmap_data->samples.values[i].value - current->old_value;
+    //      metric value = (new_val - old_val) & mask
+    //
+    // Explanation on wrapping by masking (credit to JMC)
+    //
+    // The expression will compute the difference for a 48nd-bit counter across a single wrap.
+    // The logic is identical to the 32-bit case: you are performing modular arithmetic in a space defined by 2^{48}.
+    // When the counter wraps, new_val becomes smaller than old_val. The subtraction (new_val - old_val)
+    // results in a negative number, but the bitwise AND operation masks the result to the lower 48 bits,
+    // effectively calculating (new_val - old_val) mod 2^48.
+    //
+    // Think of the 48-bit range as a circle. The distance between two points on that circle remains constant
+    // regardless of whether you cross the "start/end" point (0 or 2^{48}-1), as long as the total distance traveled
+    // is less than 2^{48}.
+    u64 mask = (1ULL << pmc_width) - 1;
+    u64 value = (mmap_data->samples.values[i].value - current->old_value) & mask;
     double counter = scale_f * (double) value;
 
     // store the current value for the next sample usage
@@ -1179,8 +1194,9 @@ perf_event_handler(
     sample_val_t sv;
     memset(&sv, 0, sizeof(sample_val_t));
 
-    if (mmap_data.header_type == PERF_RECORD_SAMPLE)
-      record_sample(event_thread, nevents, &mmap_data, context, &sv);
+    if (mmap_data.header_type == PERF_RECORD_SAMPLE) {
+      record_sample(event_thread, nevents, &mmap_data, context, &sv, current->mmap->pmc_width);
+    }
 
     kernel_block_handler(current, sv, &mmap_data);
 
