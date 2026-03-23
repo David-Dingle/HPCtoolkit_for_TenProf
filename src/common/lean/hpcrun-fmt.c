@@ -407,12 +407,13 @@ hpcrun_fmt_metricDesc_fprint(metric_desc_t* x, FILE* fs, const char* pre, uint32
 {
   int parent_id = metric_context_get_parent_id(x);
   metric_context_dependency_t dependency_type = metric_context_get_dependency_type(x);
+  int order_id = metric_context_get_orderId(x);
 
-  fprintf(fs, "%s[(id: %d) (nm: %s) (desc: %s) (parent: %d) (dep: %d)"
-          "((ty: %d) (val-ty: %d) (val-fmt: %d) (partner: %u) (show: %d) (showPercent: %d)) "
+  fprintf(fs, "%s[(id: %d) (nm: %s) (desc: %s) (parent: %d) (order: %d) (dep: %d) (type: %d) "
+          "((val-ty: %d) (val-fmt: %d) (partner: %u) (show: %d) (showPercent: %d)) "
           "(period: %"PRIu64") (formula: %s) (format: %s)\n" ,
           pre, id, hpcfmt_str_ensure(x->name), hpcfmt_str_ensure(x->description),
-          parent_id, dependency_type,
+          parent_id, order_id, dependency_type,
           (int)x->flags.fields.ty, (int)x->flags.fields.valTy,
           (int)x->flags.fields.valFmt,
           (unsigned int)x->flags.fields.partner, x->flags.fields.show, x->flags.fields.showPercent,

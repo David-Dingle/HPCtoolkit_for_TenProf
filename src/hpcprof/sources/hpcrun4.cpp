@@ -262,13 +262,21 @@ bool Hpcrun4::realread(const DataClass& needed) try {
       int hpcrun_metric_orderId = metric_context_get_orderId(&m);
 
       // hpcrun_sparse_next_metric() returns a 1-based counter (cur_metric_id starts
-      // at 0 and is pre-incremented before each return).  The on-disk parent.id field,
-      // however, uses 0-based metric indices: the first metric in the file has id 0,
-      // the second has id 1, etc.  When no explicit orderId was stored in the file
-      // (context->orderId == 0, the default), we must therefore use (id - 1) as the
-      // fallback orderId so that a child's parentMetricOrderId (raw file index 0, 1, …)
-      // correctly resolves against the parent's orderId in metricByOrderId.
-      settings.orderId = hpcrun_metric_orderId > 0 ? hpcrun_metric_orderId : id - 1;
+      // at 0 and is pre-incremented before each return).  The on-disk parent.id field
+      // always uses 0-based metric indices (the file position of the parent metric),
+      // so settings.orderId MUST equal id - 1 for every metric so that a child's
+      // parentMetricOrderId (raw file index 0, 1, …) correctly resolves against the
+      // parent's orderId in metricByOrderId.
+      //
+      // The on-disk orderId field written by hpcrun is a *sibling ordering index*
+      // (0, 1, 2, … among children of the same parent).  It is NOT a globally unique
+      // metric identifier – multiple metrics can share the same value.  Using it as
+      // orderId would cause collisions in metricByOrderId and break parent lookup for
+      // any child whose parent's sibling-index differs from the parent's file position.
+      // It is therefore stored separately as siblingOrder for presentation ordering.
+      settings.orderId = id - 1;
+      if (hpcrun_metric_orderId > 0)
+        settings.siblingOrder = static_cast<unsigned int>(hpcrun_metric_orderId);
 
       settings.scopes = {MetricScope::execution, MetricScope::lex_aware,
                          MetricScope::function, MetricScope::point};

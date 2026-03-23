@@ -213,7 +213,16 @@ public:
 
     // Metrics may have an ordering id assigned to them by the Sources. This
     // number has no semantic meaning but may be of use for human presentation.
+    // It must be a globally unique identifier within the metric collection so
+    // that parent-child resolution via parentMetricOrderId works correctly.
     std::optional<unsigned int> orderId;
+
+    // Sibling ordering hint: when present, indicates the desired display
+    // position of this metric among its siblings (children of the same parent).
+    // This is distinct from orderId – it is a local, per-parent index (0, 1, …)
+    // and is NOT guaranteed to be globally unique.  It must never be used as a
+    // key for parent-child lookup; only orderId serves that role.
+    std::optional<unsigned int> siblingOrder;
 
     // Parent-child hierarchy context.
     // parentMetricOrderId: the orderId of this metric's parent, if it has one.
@@ -245,6 +254,12 @@ public:
   MetricScopeSet scopes() const noexcept { return u_settings().scopes; }
   Settings::visibility_t visibility() const noexcept { return u_settings().visibility; }
   std::optional<unsigned int> orderId() const noexcept { return u_settings().orderId; }
+
+  /// The desired display position of this metric among its siblings, if set.
+  // MT: Safe (const)
+  std::optional<unsigned int> siblingOrder() const noexcept {
+    return u_settings().siblingOrder;
+  }
 
   /// The orderId of this metric's parent in the metric hierarchy, if any.
   // MT: Safe (const)
@@ -391,6 +406,12 @@ public:
   const Expression& formula() const noexcept { return u_settings().formula; }
   const std::string& format() const noexcept { return u_settings().format; }
   std::optional<unsigned int> orderId() const noexcept { return u_settings().orderId; }
+
+  /// The desired display position of this extra-statistic among its siblings, if set.
+  // MT: Safe (const)
+  std::optional<unsigned int> siblingOrder() const noexcept {
+    return u_settings().siblingOrder;
+  }
 
   /// The orderId of this extra-statistic's parent metric in the hierarchy, if any.
   // MT: Safe (const)

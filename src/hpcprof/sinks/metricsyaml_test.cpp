@@ -69,6 +69,11 @@ struct MetricDef {
   metric_context_dependency_t depType = METRIC_CONTEXT_DEPENDENCY_NONE;
   Metric::Settings::visibility_t visibility =
       Metric::Settings::visibility_t::shownByDefault;
+  // Sibling ordering hint: maps to Metric::Settings::siblingOrder.
+  // When set, children are sorted by this value before being emitted.
+  // It is a per-parent local index (0, 1, 2 …) and must NOT be confused
+  // with orderId, which is the globally unique parent-lookup key.
+  std::optional<unsigned int> siblingOrder = std::nullopt;
 };
 
 /// Descriptor for an ExtraStatistic to be emitted by TestSource.
@@ -82,6 +87,7 @@ struct ExtraStatDef {
   metric_context_dependency_t depType = METRIC_CONTEXT_DEPENDENCY_NONE;
   Metric::Settings::visibility_t visibility =
       Metric::Settings::visibility_t::shownByDefault;
+  std::optional<unsigned int> siblingOrder = std::nullopt;
 };
 
 class TestSource final : public ProfileSource {
@@ -115,6 +121,7 @@ public:
       s.parentMetricOrderId = def.parentOrderId;
       s.dependencyType = def.depType;
       s.visibility = def.visibility;
+      s.siblingOrder = def.siblingOrder;
       // Give each metric both inclusive (execution) and exclusive (function)
       // scopes so that rawLeafVariants produces a non-empty variants block.
       s.scopes = {MetricScope::execution, MetricScope::function};
@@ -140,6 +147,7 @@ public:
       es.parentMetricOrderId = def.parentOrderId;
       es.dependencyType = def.depType;
       es.visibility = def.visibility;
+      es.siblingOrder = def.siblingOrder;
       es.scopes = {MetricScope::execution, MetricScope::function};
       // A trivial constant formula so the ExtraStatistic is valid.
       es.formula = Expression(0.0);
@@ -821,6 +829,219 @@ TEST(MetricsYAMLTest, ExtraStatChildOfExtraStatIsNested) {
   ASSERT_TRUE(roots[0]["children"].IsSequence());
   ASSERT_EQ(seqSize(roots[0]["children"]), 1u);
   EXPECT_EQ(roots[0]["children"][0]["name"].as<std::string>(), "child-stat");
+}
+
+// ---------------------------------------------------------------------------
+// Regression: sibling orderId collision when orderId is used as unique key
+//
+// hpcrun_metric_set_parent_ordered() stores a *per-parent sibling index*
+// (0, 1, 2 … among children of the same parent) in the on-disk orderId field.
+// Before the fix, hpcrun4.cpp set settings.orderId = on-disk-orderId when > 0,
+// causing multiple metrics from different subtrees that share the same sibling
+// position (e.g. every "second child" has sibling index 1) to collide in
+// metricByOrderId.  When a child then looked up its parent via
+// parentMetricOrderId (= parent's 0-based file position), it would find the
+// wrong metric or nothing at all, and fall back to root level.
+//
+// The perf_memory layout that triggered this (file-pos = orderId after fix):
+//
+//   file-pos  name                    sibling-idx  parent-file-pos
+//   0         CACHE-REFERENCES        0            9  (memory)
+//   1         L1D:ACCESS              0            0  (CACHE-REFERENCES)
+//   2         L1-DCACHE-LOADS         1            0  (CACHE-REFERENCES)
+//   3         CACHE-MISSES            1            9  (memory)   ← collides at 1
+//   4         L1D:MISS                0            3  (CACHE-MISSES)
+//   5         L1-DCACHE-LOAD-MISSES   1            3  (CACHE-MISSES) ← collides at 1
+//   6         L1I                     2            9  (memory)
+//   7         L1I:READ                0            6  (L1I)
+//   8         L1I:MISS                1            6  (L1I)      ← collides at 1
+//   9         memory                  0            (none)
+//
+// After the fix: orderId = file-pos (always unique); sibling-idx → siblingOrder.
+// ---------------------------------------------------------------------------
+
+// Helper that registers the full perf_memory tree into src.
+static void addPerfMemoryTree(TestSource& src) {
+  // orderId = file-pos (0-based), parentOrderId = parent's file-pos,
+  // siblingOrder = per-parent sibling index as set by hpcrun_metric_set_parent_ordered.
+  src.add({"perf::CACHE-REFERENCES",
+           "PERF_COUNT_HW_CACHE_REFERENCES",
+           0u,
+           9u,
+           METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,
+           Metric::Settings::visibility_t::shownByDefault,
+           {0u}});
+  src.add({"perf::PERF_COUNT_HW_CACHE_L1D:ACCESS",
+           "hit access",
+           1u,
+           0u,
+           METRIC_CONTEXT_DEPENDENCY_NONE,
+           Metric::Settings::visibility_t::shownByDefault,
+           {0u}});
+  src.add({"perf::L1-DCACHE-LOADS",
+           "L1 data cache",
+           2u,
+           0u,
+           METRIC_CONTEXT_DEPENDENCY_NONE,
+           Metric::Settings::visibility_t::shownByDefault,
+           {1u}});
+  src.add({"perf::CACHE-MISSES",
+           "PERF_COUNT_HW_CACHE_MISSES",
+           3u,
+           9u,
+           METRIC_CONTEXT_DEPENDENCY_RELATIVE_PARENT,
+           Metric::Settings::visibility_t::shownByDefault,
+           {1u}});
+  src.add({"perf::PERF_COUNT_HW_CACHE_L1D:MISS",
+           "miss access",
+           4u,
+           3u,
+           METRIC_CONTEXT_DEPENDENCY_NONE,
+           Metric::Settings::visibility_t::shownByDefault,
+           {0u}});
+  src.add({"perf::L1-DCACHE-LOAD-MISSES",
+           "miss access",
+           5u,
+           3u,
+           METRIC_CONTEXT_DEPENDENCY_NONE,
+           Metric::Settings::visibility_t::shownByDefault,
+           {1u}});
+  src.add({"perf::PERF_COUNT_HW_CACHE_L1I",
+           "L1 instruction cache",
+           6u,
+           9u,
+           METRIC_CONTEXT_DEPENDENCY_RELATIVE_PARENT,
+           Metric::Settings::visibility_t::shownByDefault,
+           {2u}});
+  src.add({"perf::PERF_COUNT_HW_CACHE_L1I:READ",
+           "read access",
+           7u,
+           6u,
+           METRIC_CONTEXT_DEPENDENCY_NONE,
+           Metric::Settings::visibility_t::shownByDefault,
+           {0u}});
+  src.add({"perf::PERF_COUNT_HW_CACHE_L1I:MISS",
+           "miss access",
+           8u,
+           6u,
+           METRIC_CONTEXT_DEPENDENCY_NONE,
+           Metric::Settings::visibility_t::shownByDefault,
+           {1u}});
+  src.add({"memory",
+           "memory",
+           9u,
+           std::nullopt,
+           METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT,
+           Metric::Settings::visibility_t::shownByDefault,
+           {0u}});
+}
+
+// Only "memory" must appear at root level; every other metric must be
+// nested somewhere in the hierarchy.
+TEST(MetricsYAMLTest, PerfMemorySiblingCollision_OnlyMemoryAtRoot) {
+  TestSource src;
+  addPerfMemoryTree(src);
+  auto doc = YAML::Load(runAndGetYaml(src));
+  auto roots = doc["roots"];
+  ASSERT_EQ(seqSize(roots), 1u)
+      << "Only 'memory' should be a root; all other metrics must be nested";
+  EXPECT_EQ(roots[0]["name"].as<std::string>(), "memory");
+}
+
+// memory must have exactly the three direct children declared in hpcrun
+// (CACHE-REFERENCES, CACHE-MISSES, L1I), in sibling order.
+TEST(MetricsYAMLTest, PerfMemorySiblingCollision_MemoryHasThreeChildren) {
+  TestSource src;
+  addPerfMemoryTree(src);
+  auto doc = YAML::Load(runAndGetYaml(src));
+  auto children = doc["roots"][0]["children"];
+  ASSERT_TRUE(children.IsSequence());
+  ASSERT_EQ(seqSize(children), 3u);
+  EXPECT_EQ(children[0]["name"].as<std::string>(), "perf::CACHE-REFERENCES");
+  EXPECT_EQ(children[1]["name"].as<std::string>(), "perf::CACHE-MISSES");
+  EXPECT_EQ(children[2]["name"].as<std::string>(), "perf::PERF_COUNT_HW_CACHE_L1I");
+}
+
+// CACHE-MISSES must have its two children; before the fix both fell back to root.
+TEST(MetricsYAMLTest, PerfMemorySiblingCollision_CacheMissesHasTwoChildren) {
+  TestSource src;
+  addPerfMemoryTree(src);
+  auto doc = YAML::Load(runAndGetYaml(src));
+  auto memory = doc["roots"][0];
+  auto misses = getByName(memory["children"], "perf::CACHE-MISSES");
+  ASSERT_TRUE(misses.IsDefined()) << "perf::CACHE-MISSES must be a child of memory";
+  ASSERT_TRUE(misses["children"].IsSequence())
+      << "perf::CACHE-MISSES must have a children sequence";
+  ASSERT_EQ(seqSize(misses["children"]), 2u);
+  EXPECT_TRUE(findByName(misses["children"], "perf::PERF_COUNT_HW_CACHE_L1D:MISS"));
+  EXPECT_TRUE(findByName(misses["children"], "perf::L1-DCACHE-LOAD-MISSES"));
+}
+
+// L1I must have its two children; before the fix both fell back to root.
+TEST(MetricsYAMLTest, PerfMemorySiblingCollision_L1IHasTwoChildren) {
+  TestSource src;
+  addPerfMemoryTree(src);
+  auto doc = YAML::Load(runAndGetYaml(src));
+  auto memory = doc["roots"][0];
+  auto l1i = getByName(memory["children"], "perf::PERF_COUNT_HW_CACHE_L1I");
+  ASSERT_TRUE(l1i.IsDefined())
+      << "perf::PERF_COUNT_HW_CACHE_L1I must be a child of memory";
+  ASSERT_TRUE(l1i["children"].IsSequence())
+      << "perf::PERF_COUNT_HW_CACHE_L1I must have a children sequence";
+  ASSERT_EQ(seqSize(l1i["children"]), 2u);
+  EXPECT_TRUE(findByName(l1i["children"], "perf::PERF_COUNT_HW_CACHE_L1I:READ"));
+  EXPECT_TRUE(findByName(l1i["children"], "perf::PERF_COUNT_HW_CACHE_L1I:MISS"));
+}
+
+// None of the non-root metrics may appear at root level.
+TEST(MetricsYAMLTest, PerfMemorySiblingCollision_NoSpuriousRoots) {
+  TestSource src;
+  addPerfMemoryTree(src);
+  auto doc = YAML::Load(runAndGetYaml(src));
+  auto roots = doc["roots"];
+  const std::vector<std::string> nonRoots = {
+      "perf::CACHE-REFERENCES",
+      "perf::PERF_COUNT_HW_CACHE_L1D:ACCESS",
+      "perf::L1-DCACHE-LOADS",
+      "perf::CACHE-MISSES",
+      "perf::PERF_COUNT_HW_CACHE_L1D:MISS",
+      "perf::L1-DCACHE-LOAD-MISSES",
+      "perf::PERF_COUNT_HW_CACHE_L1I",
+      "perf::PERF_COUNT_HW_CACHE_L1I:READ",
+      "perf::PERF_COUNT_HW_CACHE_L1I:MISS",
+  };
+  for (const auto& name : nonRoots)
+    EXPECT_FALSE(findByName(roots, name)) << name << " must not appear at root level";
+}
+
+// ---------------------------------------------------------------------------
+// Sibling ordering: children must be emitted in siblingOrder, not file order.
+//
+// Register two children whose file positions (orderId) would place B before A,
+// but whose siblingOrder values place A before B.  After sorting by siblingOrder
+// the YAML output must show A first.
+// ---------------------------------------------------------------------------
+
+TEST(MetricsYAMLTest, SiblingOrderOverridesFilePositionOrder) {
+  TestSource src;
+  // parent at file-pos 0, no sibling order of its own
+  src.add({"parent", "parent", 0u, std::nullopt});
+  // child_B at file-pos 1 but siblingOrder=1 → should appear SECOND
+  MetricDef childB{"child_B", "second child", 1u, 0u};
+  childB.siblingOrder = 1u;
+  src.add(childB);
+  // child_A at file-pos 2 but siblingOrder=0 → should appear FIRST
+  MetricDef childA{"child_A", "first child", 2u, 0u};
+  childA.siblingOrder = 0u;
+  src.add(childA);
+
+  auto doc = YAML::Load(runAndGetYaml(src));
+  auto children = doc["roots"][0]["children"];
+  ASSERT_TRUE(children.IsSequence());
+  ASSERT_EQ(seqSize(children), 2u);
+  EXPECT_EQ(children[0]["name"].as<std::string>(), "child_A")
+      << "child_A (siblingOrder=0) must appear before child_B (siblingOrder=1)";
+  EXPECT_EQ(children[1]["name"].as<std::string>(), "child_B");
 }
 
 } // anonymous namespace

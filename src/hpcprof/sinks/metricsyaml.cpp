@@ -913,6 +913,27 @@ void MetricsYAML::standard(std::ostream& os) {
     roots.push_back(std::cref(es));
   }
 
+  // Sort each children list by siblingOrder so that the YAML output matches
+  // the presentation order declared by hpcrun via hpcrun_metric_set_parent_ordered().
+  // siblingOrder is a per-parent local index (0, 1, 2, …) stored separately from
+  // orderId, which is the globally unique file-position key used for parent lookup.
+  // Fall back to orderId (file position), then name, when siblingOrder is absent.
+  const auto siblingComp = [](const auto& a_ref, const auto& b_ref) -> bool {
+    const auto& a = a_ref.get();
+    const auto& b = b_ref.get();
+    if (a.siblingOrder().has_value() && b.siblingOrder().has_value() &&
+        a.siblingOrder().value() != b.siblingOrder().value())
+      return a.siblingOrder().value() < b.siblingOrder().value();
+    if (a.orderId().has_value() && b.orderId().has_value() &&
+        a.orderId().value() != b.orderId().value())
+      return a.orderId().value() < b.orderId().value();
+    return a.name() < b.name();
+  };
+  for (auto& [pid, children] : childMetrics)
+    std::stable_sort(children.begin(), children.end(), siblingComp);
+  for (auto& [pid, children] : childExtraStats)
+    std::stable_sort(children.begin(), children.end(), siblingComp);
+
   // Sort root entries in the order we want to present them.
   std::sort(roots.begin(), roots.end(),
             [](const AnyMetricRef& a, const AnyMetricRef& b) -> bool {
