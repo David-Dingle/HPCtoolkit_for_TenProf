@@ -15,7 +15,7 @@ clang-format:
   needs: []
   rules:
     - if: *on_gitlab
-  image: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-ubuntu24.04@sha256:cbfd9374a67442b42f619da129ae47352383a6e1c6312c0f1e9511984f0f6f6b
+  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0
   script:
     - meson setup --backend=ninja builddir
     - if ninja -C builddir/ clang-format-check; then exit 0; fi
