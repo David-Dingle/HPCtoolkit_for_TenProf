@@ -36,7 +36,7 @@ public:
             class = std::enable_if_t<!std::is_same_v<reference_index, std::decay_t<U>>>,
             class = std::void_t<decltype(reference_index::FUN(std::declval<U>()))>>
   reference_index(U&& x) noexcept : d(std::forward<U>(x)){};
-  reference_index(const std::reference_wrapper<T>& o) noexcept : d(o){};
+  reference_index(const std::reference_wrapper<T>& o) noexcept : d(o) {};
 
   reference_index(const reference_index&) = default;
 
@@ -207,7 +207,7 @@ public:
   optional_ref(std::nullopt_t) noexcept {};
   optional_ref(const optional_ref&) = default;
   optional_ref(optional_ref&&) = default;
-  optional_ref(T& v) noexcept : d(v){};
+  optional_ref(T& v) noexcept : d(v) {};
   ~optional_ref() = default;
 
   optional_ref& operator=(std::nullopt_t n) noexcept {

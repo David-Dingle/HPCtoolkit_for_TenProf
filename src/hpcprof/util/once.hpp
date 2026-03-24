@@ -33,7 +33,7 @@ public:
 
   private:
     friend class Once;
-    Caller(Once& o) : once(o){};
+    Caller(Once& o) : once(o) {};
     Once& once;
   };
 

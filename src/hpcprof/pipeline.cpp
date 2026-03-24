@@ -44,12 +44,12 @@ bool ProfilePipeline::TupleEqual::operator()(
 }
 
 detail::ProfilePipelineBase::SourceEntry::SourceEntry(ProfileSource& s)
-    : source(s), up_source(nullptr){};
+    : source(s), up_source(nullptr) {};
 detail::ProfilePipelineBase::SourceEntry::SourceEntry(
     std::unique_ptr<ProfileSource>&& up)
-    : source(*up), up_source(std::move(up)){};
+    : source(*up), up_source(std::move(up)) {};
 detail::ProfilePipelineBase::SourceEntry::SourceEntry(SourceEntry&& o)
-    : source(std::move(o.source)), up_source(std::move(o.up_source)){};
+    : source(std::move(o.source)), up_source(std::move(o.up_source)) {};
 
 Settings& Settings::operator<<(ProfileSource& s) {
   sources.emplace_back(s);
@@ -509,17 +509,17 @@ void ProfilePipeline::run() {
   ANNOTATE_HAPPENS_AFTER(&end_arc);
 }
 
-Source::Source() : pipe(nullptr), finalizeContexts(false){};
+Source::Source() : pipe(nullptr), finalizeContexts(false) {};
 
 // This signature is used for Finalizers, which don't have a SourceLocal.
 Source::Source(ProfilePipeline& p, const DataClass& ds, const ExtensionClass& es)
     : pipe(&p), slocal(nullptr), dataLimit(ds), extensionLimit(es),
-      finalizeContexts(false){};
+      finalizeContexts(false) {};
 // This signature is for Sources, which have a SourceLocal.
 Source::Source(ProfilePipeline& p, const DataClass& ds, const ExtensionClass& es,
                SourceLocal& sl)
     : pipe(&p), slocal(&sl), dataLimit(ds), extensionLimit(es),
-      finalizeContexts(true){};
+      finalizeContexts(true) {};
 
 const decltype(ProfilePipeline::Extensions::identifier)& Source::identifier() const {
   assert(extensionLimit.hasIdentifier() &&
@@ -953,12 +953,13 @@ Source& Source::operator=(Source&& o) {
   return *this;
 }
 
-Sink::Sink() : pipe(nullptr), idx(0){};
+Sink::Sink() : pipe(nullptr), idx(0) {};
 Sink::Sink(ProfilePipeline& p, const DataClass& d, const ExtensionClass& e,
            std::size_t i)
     : pipe(&p), dataLimit(d), extensionLimit(e), idx(i), orderedWavefront(false),
       priorWavefrontDepOnce(std::numeric_limits<std::size_t>::max()),
-      orderedWrite(false), priorWriteDepOnce(std::numeric_limits<std::size_t>::max()){};
+      orderedWrite(false),
+      priorWriteDepOnce(std::numeric_limits<std::size_t>::max()) {};
 
 void Sink::registerOrderedWavefront() {
   assert(!pipe->depChainComplete && "Attempt to register a Sink for an ordered "

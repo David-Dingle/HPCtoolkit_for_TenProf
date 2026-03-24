@@ -18,7 +18,7 @@ public:
   ~DataClass() = default;
 
   // Default constructor corresponds to the empty set
-  constexpr DataClass() noexcept : mask(){};
+  constexpr DataClass() noexcept : mask() {};
 
 private:
   // Enum-like class hierarchy for singleton sets.
@@ -145,8 +145,8 @@ public:
   }
 
 private:
-  constexpr DataClass(unsigned long long v) : mask(v){};
-  constexpr DataClass(decltype(mask) m) : mask(m){};
+  constexpr DataClass(unsigned long long v) : mask(v) {};
+  constexpr DataClass(decltype(mask) m) : mask(m) {};
 };
 
 namespace literals::data {
@@ -167,7 +167,7 @@ public:
   ~ExtensionClass() = default;
 
   // Default constructor corresponds to the empty set
-  ExtensionClass() noexcept : mask(){};
+  ExtensionClass() noexcept : mask() {};
 
 private:
   // Enum-like class hierarchy for singleton sets.
@@ -296,8 +296,8 @@ public:
   }
 
 private:
-  constexpr ExtensionClass(unsigned long long v) : mask(v){};
-  constexpr ExtensionClass(decltype(mask) m) : mask(m){};
+  constexpr ExtensionClass(unsigned long long v) : mask(v) {};
+  constexpr ExtensionClass(decltype(mask) m) : mask(m) {};
 };
 
 namespace literals::extensions {

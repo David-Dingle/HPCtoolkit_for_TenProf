@@ -114,10 +114,8 @@ class ContextTrace(StructureBase):
             tot = "0s"
             rang = "0-0"
         else:
-            tot = (
-                f"{(self.line[-1].timestamp-self.line[0].timestamp) / 1000000000:.9f}s"
-            )
-            rang = f"{self.line[0].timestamp/1000000000:.9f}-{self.line[-1].timestamp/1000000000:.9f}"
+            tot = f"{(self.line[-1].timestamp - self.line[0].timestamp) / 1000000000:.9f}s"
+            rang = f"{self.line[0].timestamp / 1000000000:.9f}-{self.line[-1].timestamp / 1000000000:.9f}"
         prof = (
             f"{{{self._profile.id_tuple.shorthand}}}"
             if hasattr(self, "_profile") and self._profile.id_tuple is not None
@@ -172,7 +170,7 @@ class ContextTraceElement(StructureBase):
         tim = (
             f"+{(self.timestamp - self._first) / 1000000000:.9f}s"
             if hasattr(self, "_first")
-            else f"{self.timestamp/1000000000:.9f}s"
+            else f"{self.timestamp / 1000000000:.9f}s"
         )
         if hasattr(self, "_context"):
             ctx = self._context.shorthand if self._context is not None else "<root>"

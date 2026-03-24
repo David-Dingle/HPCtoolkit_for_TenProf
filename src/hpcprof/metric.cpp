@@ -49,18 +49,18 @@ ExtraStatistic::ExtraStatistic(Settings s) : u_settings(std::move(s)) {
 
 Statistic::Statistic(std::string suff, bool showp, Expression form, bool showBD)
     : m_suffix(std::move(suff)), m_showPerc(showp), m_formula(std::move(form)),
-      m_visibleByDefault(showBD){};
+      m_visibleByDefault(showBD) {};
 
 Metric::Metric(Metric&& o)
     : userdata(std::move(o.userdata), std::cref(*this)),
       u_settings(std::move(o.u_settings)), m_thawed_stats(std::move(o.m_thawed_stats)),
       m_thawed_sumPartial(o.m_thawed_sumPartial),
       m_frozen(o.m_frozen.load(std::memory_order_relaxed)),
-      m_partials(std::move(o.m_partials)), m_stats(std::move(o.m_stats)){};
+      m_partials(std::move(o.m_partials)), m_stats(std::move(o.m_stats)) {};
 
 Metric::Metric(ud_t::struct_t& rs, Settings s)
     : userdata(rs, std::cref(*this)), u_settings(std::move(s)),
-      m_thawed_sumPartial(std::numeric_limits<std::size_t>::max()), m_frozen(false){};
+      m_thawed_sumPartial(std::numeric_limits<std::size_t>::max()), m_frozen(false) {};
 
 std::unique_lock<std::mutex> Metric::StatsAccess::synchronize() {
   if (m.m_frozen.load(std::memory_order_acquire)) {

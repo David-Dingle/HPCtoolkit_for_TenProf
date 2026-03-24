@@ -60,7 +60,7 @@ def maybe_compress_gzip(
             # Didn't compress enough, just skip
             return
         if not quiet:
-            print(f"Installing {src} (compressed to {ratio*100:.1f}%) -> {dst}")
+            print(f"Installing {src} (compressed to {ratio * 100:.1f}%) -> {dst}")
         temp.seek(0)
         with dst.open("wb") as f:
             shutil.copyfileobj(temp, f)

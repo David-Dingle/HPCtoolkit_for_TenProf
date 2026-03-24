@@ -34,17 +34,17 @@ def assert_good_traversal(obj, seen=None):
     ):
         pass
     elif isinstance(obj, base.StructureBase):
-        assert (
-            obj not in seen
-        ), f"Object {obj!r} was observed twice during the traversal!"
+        assert obj not in seen, (
+            f"Object {obj!r} was observed twice during the traversal!"
+        )
         seen.add(obj)
         for f in obj.owning_fields():
             assert_good_traversal(getattr(obj, f.name), seen=seen)
     elif isinstance(obj, dict):
         for k, v in obj.items():
-            assert isinstance(
-                k, (str, int, float, base.Enumeration, base.BitFlags)
-            ), f"Bad traversal, observed invalid key {k!r}"
+            assert isinstance(k, (str, int, float, base.Enumeration, base.BitFlags)), (
+                f"Bad traversal, observed invalid key {k!r}"
+            )
             assert_good_traversal(v, seen=seen)
     elif isinstance(obj, list):
         for v in obj:

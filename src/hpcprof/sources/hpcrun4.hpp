@@ -65,7 +65,7 @@ private:
   stdshim::filesystem::path measDirPath;
 
   struct metric_t {
-    metric_t(Metric& metric) : metric(metric){};
+    metric_t(Metric& metric) : metric(metric) {};
     Metric& metric;
     // Multiplicitive factor applied to all metric values before injection
     uint64_t factor = 1;
@@ -91,9 +91,9 @@ private:
   // Simple single Context.
   struct singleCtx_t {
     singleCtx_t(util::optional_ref<Context> par, std::pair<Context&, Context&> ctxs)
-        : par(par), rel(ctxs.first), full(ctxs.second){};
+        : par(par), rel(ctxs.first), full(ctxs.second) {};
     singleCtx_t(util::optional_ref<Context> par, Context& rel, Context& full)
-        : par(par), rel(rel), full(full){};
+        : par(par), rel(rel), full(full) {};
     util::optional_ref<Context> par; ///< Parent Context
     Context& rel;                    ///< Context referring to the Relation
     Context& full;                   ///< Full nested Context

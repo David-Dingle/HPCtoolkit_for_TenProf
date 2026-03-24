@@ -36,7 +36,7 @@ namespace detail {
 class lzmastream_base {
 protected:
   lzmastreambuf zbuf;
-  lzmastream_base(std::streambuf* buf) : zbuf(buf){};
+  lzmastream_base(std::streambuf* buf) : zbuf(buf) {};
 };
 } // namespace detail
 
@@ -44,7 +44,7 @@ protected:
 class ilzmastream : virtual detail::lzmastream_base, public std::istream {
 public:
   explicit ilzmastream(std::streambuf* buf)
-      : detail::lzmastream_base(buf), std::ios(&zbuf), std::istream(&zbuf){};
+      : detail::lzmastream_base(buf), std::ios(&zbuf), std::istream(&zbuf) {};
   ~ilzmastream() = default;
 };
 

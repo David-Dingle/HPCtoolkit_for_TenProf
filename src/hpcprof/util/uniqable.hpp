@@ -79,8 +79,8 @@ using is_uniqable =
 template <class T> //, typename std::enable_if<is_uniqable<T>::value, int>::type = 0>
 class uniqued {
 public:
-  uniqued(const uniqued& o) : real(o.real){};
-  uniqued(uniqued&& o) : real(std::move(o.real)){};
+  uniqued(const uniqued& o) : real(o.real) {};
+  uniqued(uniqued&& o) : real(std::move(o.real)) {};
   template <class... Args>
   uniqued(Args&&... args) : real(std::forward<Args>(args)...){};
   ~uniqued() = default;

@@ -8,7 +8,7 @@ import typing
 
 from .. import base
 
-__all__ = ["DiffStrategy", "DiffHunk", "AccuracyStrategy"]
+__all__ = ["AccuracyStrategy", "DiffHunk", "DiffStrategy"]
 
 
 class DiffHunk:

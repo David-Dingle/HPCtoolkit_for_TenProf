@@ -37,7 +37,7 @@ namespace {
 
 class ThreadIdExscan : public ProfileSink {
 public:
-  ThreadIdExscan(std::size_t& result) : result(result){};
+  ThreadIdExscan(std::size_t& result) : result(result) {};
 
   void write() override {}
   DataClass accepts() const noexcept override { return DataClass::threads; }
@@ -55,7 +55,7 @@ private:
 };
 class ThreadIdProvider : public ProfileFinalizer {
 public:
-  ThreadIdProvider(std::size_t offset) : nextId((unsigned int)offset){};
+  ThreadIdProvider(std::size_t offset) : nextId((unsigned int)offset) {};
 
   ExtensionClass provides() const noexcept override {
     return ExtensionClass::identifier;
@@ -71,7 +71,7 @@ private:
 
 class ManyIdPacker : public IdPacker {
 public:
-  ManyIdPacker(std::vector<uint8_t>& result) : result(result){};
+  ManyIdPacker(std::vector<uint8_t>& result) : result(result) {};
 
   void notifyPacked(std::vector<uint8_t>&& block) override {
     result = std::move(block);

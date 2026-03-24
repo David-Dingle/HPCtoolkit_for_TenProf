@@ -23,10 +23,10 @@ using namespace hpctoolkit;
 
 Context::Context(ud_t::struct_t& rs, util::optional_ref<Context> p, NestedScope s)
     : userdata(rs, std::ref(*this)), children_p(new children_t()),
-      reconsts_p(new reconsts_t()), m_parent(p), u_scope(s){};
+      reconsts_p(new reconsts_t()), m_parent(p), u_scope(s) {};
 Context::Context(Context&& c)
     : userdata(std::move(c.userdata), std::ref(*this)), children_p(new children_t()),
-      reconsts_p(new reconsts_t()), m_parent(c.m_parent), u_scope(c.u_scope){};
+      reconsts_p(new reconsts_t()), m_parent(c.m_parent), u_scope(c.u_scope) {};
 
 Context::~Context() noexcept {
   // C++ generates a recursive algorithm for this by default
@@ -41,7 +41,7 @@ void Context::iterate(const std::function<void(Context&)>& pre,
                       const std::function<void(Context&)>& post) {
   struct frame_t {
     frame_t(Context& c)
-        : ctx(c), iter(c.children_p->iterate()), here(iter.begin()), end(iter.end()){};
+        : ctx(c), iter(c.children_p->iterate()), here(iter.begin()), end(iter.end()) {};
     Context& ctx;
     using iter_t = decltype(children_p->iterate());
     iter_t iter;
@@ -75,7 +75,8 @@ void Context::citerate(const std::function<void(const Context&)>& pre,
                        const std::function<void(const Context&)>& post) const {
   struct frame_t {
     frame_t(const Context& c)
-        : ctx(c), iter(c.children_p->citerate()), here(iter.begin()), end(iter.end()){};
+        : ctx(c), iter(c.children_p->citerate()), here(iter.begin()),
+          end(iter.end()) {};
     const Context& ctx;
     using iter_t = decltype(children_p->citerate());
     iter_t iter;

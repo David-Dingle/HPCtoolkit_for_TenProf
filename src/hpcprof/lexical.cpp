@@ -15,7 +15,7 @@
 using namespace hpctoolkit;
 
 File::File(File&& f)
-    : userdata(std::move(f.userdata), std::ref(*this)), u_path(std::move(f.path())){};
+    : userdata(std::move(f.userdata), std::ref(*this)), u_path(std::move(f.path())) {};
 
 File::File(ud_t::struct_t& rs, stdshim::filesystem::path p)
     : userdata(rs, std::ref(*this)), u_path(std::move(p)) {
@@ -28,10 +28,10 @@ util::stable_hash_state& hpctoolkit::operator<<(util::stable_hash_state& h,
 }
 
 Function::Function(const Module& m, std::optional<uint64_t> o, std::string n)
-    : m_module(&m), m_offset(o), m_name(std::move(n)){};
+    : m_module(&m), m_offset(o), m_name(std::move(n)) {};
 Function::Function(const Module& m, std::optional<uint64_t> o, std::string n,
                    const File& f, uint64_t l)
-    : m_module(&m), m_offset(o), m_name(std::move(n)), m_file(f), m_line(l){};
+    : m_module(&m), m_offset(o), m_name(std::move(n)), m_file(f), m_line(l) {};
 
 void Function::offset(uint64_t offset) noexcept {
   assert(!m_offset && "Attempt to overwrite a Function's offset, use += instead!");

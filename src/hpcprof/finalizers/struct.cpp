@@ -44,7 +44,7 @@ static std::string xmlstr(const XMLCh* const str) {
 }
 
 struct XMLStr {
-  XMLStr(const std::string& s) : str(XMLString::transcode(s.c_str())){};
+  XMLStr(const std::string& s) : str(XMLString::transcode(s.c_str())) {};
   ~XMLStr() { XMLString::release(&str); }
   operator const XMLCh*() const { return str; }
   XMLCh* str;
@@ -67,8 +67,8 @@ struct LHandler : public DefaultHandler {
 
   LHandler(std::function<void(const std::string&, const Attributes&)> s,
            std::function<void(const std::string&)> e)
-      : start(s), end(e){};
-  LHandler(std::function<void(const std::string&, const Attributes&)> s) : start(s){};
+      : start(s), end(e) {};
+  LHandler(std::function<void(const std::string&, const Attributes&)> s) : start(s) {};
 };
 
 namespace hpctoolkit::finalizers::detail {
@@ -436,7 +436,7 @@ bool StructFileParser::parse(ProfilePipeline::Source& sink, const Module& m,
     util::optional_ref<const Function> func;
     const trienode* node;
     uint64_t a_line;
-    Ctx() : tag('R'), node(nullptr), a_line(0){};
+    Ctx() : tag('R'), node(nullptr), a_line(0) {};
     Ctx(const Ctx& o, char t) : Ctx(o) { tag = t; }
   };
   std::stack<Ctx, std::deque<Ctx>> stack;

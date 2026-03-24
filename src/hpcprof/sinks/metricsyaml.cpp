@@ -22,7 +22,7 @@ namespace hpctoolkit::staticdata {
 extern const char metrics_yaml[];
 }
 
-MetricsYAML::MetricsYAML(stdshim::filesystem::path p) : dir(std::move(p)){};
+MetricsYAML::MetricsYAML(stdshim::filesystem::path p) : dir(std::move(p)) {};
 
 void MetricsYAML::notifyWavefront(DataClass dc) {
   assert(dc.hasAttributes());
@@ -615,7 +615,7 @@ struct GPU {
   } c_memalloc;
 
   GPU(std::unordered_map<std::string_view, const Metric&>& mets)
-      : c_ker(mets), c_sync(mets), c_memcpy(mets), c_memset(mets), c_memalloc(mets){};
+      : c_ker(mets), c_sync(mets), c_memcpy(mets), c_memset(mets), c_memalloc(mets) {};
   void dump(YAML::Emitter& out) {
     if (c_ker.empty && c_sync.empty && c_memcpy.empty && c_memset.empty &&
         c_memalloc.empty)

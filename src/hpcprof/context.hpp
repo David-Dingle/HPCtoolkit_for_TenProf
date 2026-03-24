@@ -279,7 +279,7 @@ public:
   class Template final {
   public:
     Template(Scope entry, std::vector<Scope> path)
-        : m_entry(entry), m_path(std::move(path)){};
+        : m_entry(entry), m_path(std::move(path)) {};
 
     Template(const Template&) = default;
     Template(Template&&) = default;

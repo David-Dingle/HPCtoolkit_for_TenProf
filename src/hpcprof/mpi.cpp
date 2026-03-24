@@ -19,7 +19,7 @@ using namespace hpctoolkit::mpi;
 using namespace detail;
 
 struct detail::Datatype {
-  Datatype(MPI_Datatype d, std::size_t s) : value(d), sz(s){};
+  Datatype(MPI_Datatype d, std::size_t s) : value(d), sz(s) {};
   MPI_Datatype value;
   std::size_t sz;
 };
@@ -52,7 +52,7 @@ static Datatype d_double(MPI_DOUBLE, sizeof(double));
 template <> const Datatype& detail::asDatatype<double>() { return d_double; }
 
 struct BaseOp : hpctoolkit::mpi::Op {
-  BaseOp(MPI_Op o) : op(o){};
+  BaseOp(MPI_Op o) : op(o) {};
   MPI_Op op;
 };
 
@@ -106,7 +106,7 @@ void World::finalize() noexcept {
 namespace {
 struct SmallMem final {
   SmallMem(std::size_t sz)
-      : mem(sz > sizeof buf ? std::make_unique<char[]>(sz) : nullptr){};
+      : mem(sz > sizeof buf ? std::make_unique<char[]>(sz) : nullptr) {};
 
   operator void*() noexcept { return mem ? mem.get() : buf; }
 

@@ -53,8 +53,8 @@ public:
   static inline constexpr none_t none = {};
 
   /// Initialize with all or none of the message types enabled
-  Settings(all_t) : bits(~decltype(bits)(0)){};
-  Settings(none_t) : bits(0){};
+  Settings(all_t) : bits(~decltype(bits)(0)) {};
+  Settings(none_t) : bits(0) {};
 
   /// Full initialization
   Settings(bool v_error, bool v_warning, bool v_verbose, bool v_info, bool v_debug)
@@ -93,7 +93,7 @@ public:
   auto debug() { return bits[4]; }
 
 private:
-  Settings(std::bitset<5> bits) : bits(bits){};
+  Settings(std::bitset<5> bits) : bits(bits) {};
 
   std::bitset<5> bits;
 };

@@ -42,7 +42,7 @@ namespace detail {
 class atomic_uint32 : public std::atomic<std::uint32_t> {
 public:
   atomic_uint32() noexcept = default;
-  constexpr atomic_uint32(std::uint32_t v) : std::atomic<std::uint32_t>(v){};
+  constexpr atomic_uint32(std::uint32_t v) : std::atomic<std::uint32_t>(v) {};
   atomic_uint32(const atomic_uint32&) = delete;
 
   /// Compare the current value with that given and atomically block.
@@ -75,7 +75,7 @@ template <class T> class atomic_nonint : private atomic_uint32 {
 public:
   atomic_nonint() noexcept = default;
   constexpr atomic_nonint(T v) noexcept
-      : atomic_uint32(static_cast<std::uint32_t>(v)){};
+      : atomic_uint32(static_cast<std::uint32_t>(v)) {};
   atomic_nonint(const atomic_nonint&) = delete;
 
   T operator=(T v) noexcept {
@@ -200,7 +200,7 @@ public:
 template <class T> class atomic_int : public atomic_nonint<T> {
 public:
   atomic_int() noexcept = default;
-  constexpr atomic_int(T v) noexcept : atomic_nonint<T>(v){};
+  constexpr atomic_int(T v) noexcept : atomic_nonint<T>(v) {};
   atomic_int(const atomic_int&) = delete;
 
   T fetch_add(T v, std::memory_order o = std::memory_order_seq_cst) noexcept {

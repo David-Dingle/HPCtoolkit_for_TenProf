@@ -129,8 +129,9 @@ configure_file(
   input: '_version.json.in',
   configuration: {
     'VERSION': meson.project_version(),
-    'URL': get_option('docs_host_url') != '' ? get_option('docs_host_url') : 'file://'
-    + (get_option('prefix') / docdir),
+    'URL': get_option('docs_host_url') != '' ? get_option('docs_host_url') : 'file://' + (
+      get_option('prefix') / docdir
+    ),
   },
   install: true,
   install_tag: 'docs',

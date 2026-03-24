@@ -10,7 +10,7 @@
 
 using namespace hpctoolkit::util;
 
-xmlquoted::xmlquoted(std::string_view s, bool q) : str(s), addquotes(q){};
+xmlquoted::xmlquoted(std::string_view s, bool q) : str(s), addquotes(q) {};
 
 std::ostream& hpctoolkit::util::operator<<(std::ostream& os, const xmlquoted& q) {
   if (q.addquotes)

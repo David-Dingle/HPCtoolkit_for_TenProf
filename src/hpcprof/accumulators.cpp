@@ -66,7 +66,7 @@ static void atomic_op(std::atomic<double>& a, const double v,
 }
 
 StatisticAccumulator::StatisticAccumulator(const Metric& m)
-    : partials(m.partials().size()){};
+    : partials(m.partials().size()) {};
 
 StatisticAccumulator::raw_t StatisticAccumulator::Partial::getRaw() const noexcept {
   return raw_t{
@@ -327,9 +327,9 @@ void PerThreadTemporary::finalize() noexcept {
   // Now that the critical subtree is built, recursively propagate up.
   using md_t = decltype(c_data)::mapped_type;
   struct frame_t {
-    frame_t(const Context& c) : ctx(c){};
+    frame_t(const Context& c) : ctx(c) {};
     frame_t(const Context& c, const decltype(children)::mapped_type& v)
-        : ctx(c), here(v.cbegin()), end(v.cend()){};
+        : ctx(c), here(v.cbegin()), end(v.cend()) {};
     const Context& ctx;
     decltype(children)::mapped_type::const_iterator here;
     decltype(children)::mapped_type::const_iterator end;

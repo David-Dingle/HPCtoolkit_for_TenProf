@@ -75,13 +75,15 @@ add_project_arguments('-D_GNU_SOURCE', language: ['c', 'cpp'])
 libcrts_dep = dependency('', required: false)
 if not cc.has_function('_Unwind_Resume')
   libcrts_dep = cc.find_library('gcc_s', required: false)
-  if (not cppunwind_dep.found()
-or not cc.has_function('_Unwind_Resume', dependencies: cppunwind_dep)
-)
+  if (
+    not cppunwind_dep.found()
+    or not cc.has_function('_Unwind_Resume', dependencies: cppunwind_dep)
+  )
     libcrts_dep = cc.find_library('gcc', required: false)
-    if (not cppunwind_dep.found()
-or not cc.has_function('_Unwind_Resume', dependencies: cppunwind_dep)
-)
+    if (
+      not cppunwind_dep.found()
+      or not cc.has_function('_Unwind_Resume', dependencies: cppunwind_dep)
+    )
       libcrts_dep = dependency('', required: false)
     endif
   endif
@@ -115,25 +117,27 @@ cfg.set(
   cc.has_function('execvpe', prefix: '#include <unistd.h>') ? 1 : false,
 )
 
-build_coredump = (get_option('coredump').enable_auto_if(
+build_coredump = (
+  get_option('coredump').enable_auto_if(
   host_machine.cpu_family() in [
-    'aarch64',
-    'arm',
-    'mips',
-    'mips64',
-    'sh4',
-    'x86',
-    'x86_64',
-    'riscv32',
-    'riscv64',
-    'loongarch64',
-  ],
-).enabled()
+        'aarch64',
+      'arm',
+      'mips',
+      'mips64',
+      'sh4',
+      'x86',
+      'x86_64',
+      'riscv32',
+      'riscv64',
+      'loongarch64',
+      ],
+  ).enabled()
 )
-build_ptrace = (get_option('ptrace').disable_if(
+build_ptrace = (
+  get_option('ptrace').disable_if(
   cfg.get('HAVE_SYS_PTRACE_H') != 1,
-  error_message: '-Dptrace=enabled but ptrace not supported on target',
-).allowed()
+    error_message: '-Dptrace=enabled but ptrace not supported on target',
+  ).allowed()
 )
 
 if build_ptrace
@@ -203,26 +207,29 @@ if not cc.has_function('backtrace')
   execinfo_dep = cc.find_library('execinfo')
 endif
 
-if (get_option('b_ndebug') == 'false'
-or (get_option('b_ndebug') == 'if-release'
-and get_option('buildtype') == 'release'
-)
+if (
+  get_option('b_ndebug') == 'false'
+  or (
+    get_option('b_ndebug') == 'if-release'
+    and get_option('buildtype') == 'release'
+  )
 )
   add_project_arguments('-DDEBUG', language: ['c', 'cpp'])
 endif
 
-support_cxx_exceptions = (get_option('cxx_exceptions').enable_auto_if(
+support_cxx_exceptions = (
+  get_option('cxx_exceptions').enable_auto_if(
   host_machine.cpu_family() in [
-    'aarch64',
-    'arm',
-    'mips',
-    'mips64',
-    'x86',
-    'x86_64',
-    's390x',
-    'loongarch64',
-  ],
-).enabled()
+        'aarch64',
+      'arm',
+      'mips',
+      'mips64',
+      'x86',
+      'x86_64',
+      's390x',
+      'loongarch64',
+      ],
+  ).enabled()
 )
 
 config_docs = false

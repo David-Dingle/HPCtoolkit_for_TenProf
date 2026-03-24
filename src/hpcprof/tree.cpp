@@ -18,9 +18,9 @@ RankTree::RankTree(std::size_t arity)
       parent(mpi::World::rank() > 0 ? (mpi::World::rank() - 1) / arity
                                     : (std::size_t)-1),
       min(mpi::World::rank() * arity + 1),
-      max(std::min<std::size_t>(min + arity, mpi::World::size())){};
+      max(std::min<std::size_t>(min + arity, mpi::World::size())) {};
 
-Sender::Sender(RankTree& t) : tree(t){};
+Sender::Sender(RankTree& t) : tree(t) {};
 
 void Sender::notifyPipeline() noexcept {
   sinks::Packed::notifyPipeline();
@@ -39,8 +39,8 @@ void Sender::write() {
 }
 
 Receiver::Receiver(std::size_t peer, std::vector<std::uint8_t>& block)
-    : peer(peer), block(block){};
-Receiver::Receiver(std::vector<std::uint8_t>& block) : readBlock(true), block(block){};
+    : peer(peer), block(block) {};
+Receiver::Receiver(std::vector<std::uint8_t>& block) : readBlock(true), block(block) {};
 
 void Receiver::read(const DataClass& d) {
   if (!readBlock) {
@@ -65,7 +65,8 @@ void Receiver::append(ProfilePipeline::Settings& pB, RankTree& tree,
   }
 }
 
-MetricSender::MetricSender(RankTree& t) : sinks::ParallelPacked(false, true), tree(t){};
+MetricSender::MetricSender(RankTree& t)
+    : sinks::ParallelPacked(false, true), tree(t) {};
 
 void MetricSender::notifyPipeline() noexcept {
   sinks::ParallelPacked::notifyPipeline();
@@ -83,7 +84,7 @@ void MetricSender::write() {
 util::WorkshareResult MetricSender::help() { return helpPackMetrics(); }
 
 MetricReceiver::MetricReceiver(std::size_t p, sources::Packed::IdTracker& tracker)
-    : sources::Packed(tracker), peer(p){};
+    : sources::Packed(tracker), peer(p) {};
 
 void MetricReceiver::read(const DataClass& d) {
   if (!readBlock) {

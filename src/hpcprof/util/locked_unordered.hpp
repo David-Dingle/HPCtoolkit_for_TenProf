@@ -23,10 +23,10 @@ template <class...> struct sfinae_true : std::true_type {};
 
 // C++20 Concepts for dummies (C++11)
 template <class M>
-static auto
-SharedMutex_helper(int) -> sfinae_true<decltype(std::declval<M>().lock_shared()),
-                                       decltype(std::declval<M>().try_lock_shared()),
-                                       decltype(std::declval<M>().unlock_shared())>;
+static auto SharedMutex_helper(int)
+    -> sfinae_true<decltype(std::declval<M>().lock_shared()),
+                   decltype(std::declval<M>().try_lock_shared()),
+                   decltype(std::declval<M>().unlock_shared())>;
 template <class M> static auto SharedMutex_helper(long) -> std::false_type;
 template <class M> struct SharedMutex : decltype(SharedMutex_helper<M>((int)0)) {};
 
@@ -50,8 +50,8 @@ protected:
 public:
   locked_unordered_map() = default;
   locked_unordered_map(std::initializer_list<typename real_t::value_type> it)
-      : real(it){};
-  locked_unordered_map(locked_unordered_map&& o) : real(std::move(o.real)){};
+      : real(it) {};
+  locked_unordered_map(locked_unordered_map&& o) : real(std::move(o.real)) {};
   ~locked_unordered_map() = default;
 
   locked_unordered_map& operator=(locked_unordered_map&& o) {
@@ -147,7 +147,7 @@ private:
     friend class locked_unordered_map;
     locked_unordered_map& from;
     std::unique_lock<M> lk;
-    iteration(locked_unordered_map& m) : from(m), lk(m.lock){};
+    iteration(locked_unordered_map& m) : from(m), lk(m.lock) {};
   };
   class const_iteration {
   public:
@@ -158,7 +158,7 @@ private:
     friend class locked_unordered_map;
     const locked_unordered_map& from;
     su_lock<M> lk;
-    const_iteration(const locked_unordered_map& m) : from(m), lk(m.lock){};
+    const_iteration(const locked_unordered_map& m) : from(m), lk(m.lock) {};
   };
 
 public:
@@ -267,7 +267,7 @@ private:
     friend class locked_unordered_set;
     locked_unordered_set& from;
     std::unique_lock<M> lk;
-    iteration(locked_unordered_set& m) : from(m), lk(m.lock){};
+    iteration(locked_unordered_set& m) : from(m), lk(m.lock) {};
   };
   class const_iteration {
   public:
@@ -278,7 +278,7 @@ private:
     friend class locked_unordered_set;
     const locked_unordered_set& from;
     su_lock<M> lk;
-    const_iteration(const locked_unordered_set& m) : from(m), lk(m.lock){};
+    const_iteration(const locked_unordered_set& m) : from(m), lk(m.lock) {};
   };
 
 public:

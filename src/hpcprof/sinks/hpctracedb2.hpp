@@ -68,7 +68,7 @@ private:
 
   class udContext {
   public:
-    udContext(const Context&, HPCTraceDB2& tdb) : uds(tdb.uds), used(false){};
+    udContext(const Context&, HPCTraceDB2& tdb) : uds(tdb.uds), used(false) {};
     ~udContext() = default;
 
     struct uds& uds;

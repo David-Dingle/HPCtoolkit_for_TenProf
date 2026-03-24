@@ -17,16 +17,16 @@ import ruamel.yaml
 from ._util import VersionedStructure, preserve_filepos
 
 __all__ = [
-    "yaml_object",
-    "canonical_paths",
-    "StructureBase",
+    "BitFlags",
     "DatabaseBase",
     "DatabaseFile",
     "Enumeration",
-    "BitFlags",
-    "InvalidFormatError",
     "IncompatibleFormatError",
+    "InvalidFormatError",
+    "StructureBase",
     "UnsupportedFormatWarning",
+    "canonical_paths",
+    "yaml_object",
 ]
 
 
