@@ -16,40 +16,37 @@ repos:
   # ------------------------------------------------------------------------------------
 
   - repo: https://github.com/asottile/pyupgrade
-    rev: v3.17.0
+    rev: v3.21.2
     hooks:
       # Automatically elide older Python syntax and replace with newer ones
       - id: pyupgrade
         args: [--py38-plus]
 
-  - repo: https://github.com/charliermarsh/ruff-pre-commit
-    rev: "v0.6.8"
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: "v0.15.7"
     hooks:
       # Run a number of Python linters in Rust. Not completely feature-parity with Python-based linters,
       # but can autofix a number of issues before they run. Also wicked fast.
-      - id: ruff
+      - id: ruff-check
         args: [--target-version=py38, --fix]
+        exclude: &newpy_files '^ci/perf_report\.py$'
+      - id: ruff-check
+        args: [--fix]
+        files: *newpy_files
 
   # ------------------------------------------------------------------------------------
   #  Formatting hooks:  Hooks that alter the syntax but not semantics of files
   # ------------------------------------------------------------------------------------
 
-  - repo: https://github.com/psf/black
-    rev: "24.8.0"
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: "v0.15.7"
     hooks:
-      # Blacken all Python code
-      - id: black
+      # Ruff-en all Python code. Similar formatting to Black, but faster
+      - id: ruff-format
         args: ["--target-version=py38"]
-        exclude: &newpy_files '^ci/perf_report\.py$'
-      - id: black
+        exclude: *newpy_files
+      - id: ruff-format
         files: *newpy_files
-
-  - repo: https://github.com/PyCQA/isort
-    rev: 5.13.2
-    hooks:
-      # Sort imports in all the Python code
-      - id: isort
-        args: [--profile, black]
 
   - repo: local
     hooks:
@@ -62,36 +59,36 @@ repos:
         types: [text] # TODO: This should be just [meson] but that doesn't cover new Meson filenames
         files: (^|/)(meson\.(build|options|format)|meson_options\.txt)$
         additional_dependencies:
-          - meson ==1.5.2
+          - meson ==1.10.2
 
   - repo: https://github.com/executablebooks/mdformat
-    rev: 0.7.22
+    rev: 1.0.0
     hooks:
       # Format CommonMark (Markdown) files to have a consistent style.
       - id: mdformat
         exclude: ^(doc/src/|doc/FORMATS\.md$|LICENSE\.md$|\.gitlab/)
         additional_dependencies:
-          - mdformat-tables ==1.0.0
+          - mdformat-gfm ==1.0.0
       # FORMATS.md is carefully crafted for viewing in a terminal (i.e. unrendered)
       - id: mdformat
         files: ^doc/FORMATS\.md$
         args: [--wrap=80, --number]
         additional_dependencies:
-          - mdformat-tables ==1.0.0
+          - mdformat-gfm ==1.0.0
       # Format MyST (CommonMark for Sphinx) files to have a consistent style.
       - id: mdformat
         files: ^doc/src/
         additional_dependencies:
-          - mdformat-myst ==0.2.1
-          - mdformat-deflist ==0.1.3
+          - mdformat-myst ==0.3.0
+          - mdformat-deflist ==0.1.4
       # Format GFM (CommmonMark for GitHub/GitLab) files to have a consistent style.
       - id: mdformat
         files: ^\.gitlab/
         additional_dependencies:
-          - mdformat-gfm ==0.4.1
+          - mdformat-gfm ==1.0.0
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.6.0
+    rev: v6.0.0
     hooks:
       # Format JSON files to have a consistent style.
       - id: pretty-format-json
@@ -126,7 +123,7 @@ repos:
       - id: check-useless-excludes
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.6.0
+    rev: v6.0.0
     hooks:
       # Ensure all executable scripts have a shebang
       - id: check-executables-have-shebangs
@@ -143,7 +140,7 @@ repos:
         args: [--branch, master, --branch, develop]
 
   - repo: https://github.com/editorconfig-checker/editorconfig-checker.python
-    rev: "3.0.3"
+    rev: "3.6.1"
     hooks:
       # Run a separate checker to ensure the .editorconfig rules are being followed
       - id: editorconfig-checker
@@ -152,14 +149,14 @@ repos:
         exclude: *vendored
 
   - repo: https://github.com/python-poetry/poetry
-    rev: "1.8.0"
+    rev: "2.3.2"
     hooks:
       # Ensure the pyproject.toml files are valid for Poetry
       - id: poetry-check
         args: [-C, src/hpctesttool/, --lock]
 
   - repo: https://github.com/netromdk/vermin
-    rev: v1.6.0
+    rev: v1.8.0
     hooks:
       # Check that the Python code doesn't require a newer version than expected
       - id: vermin
@@ -172,14 +169,14 @@ repos:
         exclude: *newpy_files
 
   - repo: https://github.com/jendrikseipp/vulture
-    rev: v2.12
+    rev: v2.15
     hooks:
       # Check that there isn't any dead Python code lying around
       - id: vulture
         args: ["src/hpctesttool"]
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.11.2
+    rev: v1.19.1
     hooks:
       # Run static checks on the Python code
       - id: mypy
@@ -203,7 +200,7 @@ repos:
         args: [--scripts-are-modules, --pretty]
 
   - repo: https://github.com/pylint-dev/pylint
-    rev: v3.3.1
+    rev: v4.0.5
     hooks:
       # Run the aggressive static Python linter
       - id: pylint
@@ -217,14 +214,14 @@ repos:
         args: [--disable=line-too-long]
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.10.0.1
+    rev: v0.11.0.1
     hooks:
       # Find common errors in shell scripts using shellcheck
       - id: shellcheck
         args: ["--exclude=SC2154"]
 
   - repo: https://github.com/codespell-project/codespell
-    rev: v2.3.0
+    rev: v2.4.2
     hooks:
       # Identify common spelling mistakes in code and comments
       - id: codespell
