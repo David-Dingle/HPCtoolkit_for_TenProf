@@ -19,7 +19,7 @@ from ..base import (
 if typing.TYPE_CHECKING:
     from .metadb import MetaDB
 
-__all__ = [
+__all__ = [  # noqa: RUF022
     "ProfileDB",
     # v4.0
     "ProfileInfos",

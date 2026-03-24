@@ -440,7 +440,7 @@ void HashTable::Dump ()
       int i;
 
       for (i =0; stp.Current(); stp++, i++) {
-         cout << i << " : indx " << GetEntryIndex(stp.Current())
+         cout << i << " : index " << GetEntryIndex(stp.Current())
                    << " : ptr  " << stp.Current() << endl;
       }
    } else {

@@ -98,7 +98,7 @@ class AnyValue(Value):
     @classmethod
     def parser(cls, **_kwargs) -> pp.ParserElement:
         # pylint: disable=unnecessary-lambda
-        return pp.Literal("*").set_parse_action(lambda: cls())
+        return pp.Literal("*").set_parse_action(lambda: cls())  # noqa: PLW0108
 
 
 class LiteralValue(Value):

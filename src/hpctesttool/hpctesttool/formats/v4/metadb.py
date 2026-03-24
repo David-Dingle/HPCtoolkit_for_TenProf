@@ -18,7 +18,7 @@ from ..base import (
     yaml_object,
 )
 
-__all__ = [
+__all__ = [  # noqa: RUF022
     "MetaDB",
     # v4.0
     "GeneralProperties",

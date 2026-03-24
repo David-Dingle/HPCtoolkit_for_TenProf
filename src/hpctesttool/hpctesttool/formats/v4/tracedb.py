@@ -12,7 +12,7 @@ if typing.TYPE_CHECKING:
     from .metadb import MetaDB
     from .profiledb import ProfileDB
 
-__all__ = [
+__all__ = [  # noqa: RUF022
     "TraceDB",
     # v4.0
     "ContextTraceHeadersSection",

@@ -926,8 +926,9 @@ class StrictAccuracy(AccuracyStrategy):
         # the total count doesn't suffer (and otherwise prefer earlier contexts).
         best_failed_cnt, best_total_cnt, best_failures = -1, 0, {}
         for a2b in diff.contexts():
-            self._diffcontext = a2b
-            self.failed_cnt, self.total_cnt = 0, 0
+            self._diffcontext: typing.Mapping[typing.Any, typing.Any] = a2b
+            self.failed_cnt: int = 0
+            self.total_cnt: int = 0
             self.failures: typing.Dict[
                 typing.Tuple[float, float, typing.Union[float, CmpError]],
                 typing.List[str],

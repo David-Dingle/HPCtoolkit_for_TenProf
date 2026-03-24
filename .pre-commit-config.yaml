@@ -233,6 +233,9 @@ repos:
           - --ignore-words-list=hsa,insid,copyin,valu
           # Wil Phan is one of our staff members. codespell mistakes it for "will/well".
           - --ignore-regex=\b(Wil\s+Phan)\b
+          # The hpcstruct DTD uses parentheses to highlight the attribute name for some
+          # words. codespell considers the second part a separate word.
+          - --ignore-regex=\s\(l\)ine\b
         exclude: |
           (?x)^(
             doc/dtd/mathml/.*\.ent |    # MathML follows LaTeX's habit of funny names for math symbols

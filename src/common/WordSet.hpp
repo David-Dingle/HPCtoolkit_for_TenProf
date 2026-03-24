@@ -40,7 +40,7 @@ public:
   bool Intersects(const WordSet& rhs) const;
   void Clear();
 
-  unsigned long GetEntryByIndex(unsigned int indx) const;
+  unsigned long GetEntryByIndex(unsigned int index) const;
 
   int operator==(const WordSet &rhs) const;  // equality
   WordSet& operator|=(const WordSet &rhs); // union

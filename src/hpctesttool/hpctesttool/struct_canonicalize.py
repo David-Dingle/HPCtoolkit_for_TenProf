@@ -78,8 +78,8 @@ def canonical_form(file: typing.BinaryIO) -> typing.List[str]:  # noqa: C901
     for elem in data.iter():
         children[elem] = sorted(
             elem,
-            key=lambda e: ranges[e],
-            reverse=True,  # noqa: F821
+            key=lambda e: ranges[e],  # noqa: F821
+            reverse=True,
         )
     del ranges
     for parent, new_children in children.items():
