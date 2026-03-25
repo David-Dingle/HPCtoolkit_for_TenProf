@@ -212,10 +212,10 @@ typedef struct instruction_metrics_t {
         "GPU exposed instruction issue stall cycles: other")              \
   macro("GCYCLES:STL:BE:SLP",  GPU_INST_STALL_SLEEP,                          \
         "GPU exposed instruction issue stall cycles: sleep")              \
-  macro("GCYCLES:STL:BE:PRES", GPU_INST_STALL_PIPE_RES,                            \
-        "GPU Pipeline Resources")                                           \
-  macro("GCYCLES:HSTL", GPU_INST_STALL_HIDDEN,                            \
-        "GPU Hidden Stalls")                                           \
+  macro("GCYCLES:HSTL:NSEL", GPU_INST_STALL_NSEL,                            \
+        "GPU Hidden Stalls: Not Selected")                                           \
+  macro("GCYCLES:HSTL:OTHR", GPU_INST_STALL_HIDDEN,                            \
+        "GPU Hidden Stalls: Other")                                           \
   macro("GCYCLES:STL:INV", GPU_INST_STALL_INVALID,                        \
         "GPU Exposed Stalls: invalid")
 
@@ -243,14 +243,15 @@ typedef struct instruction_metrics_t {
 #define     GCYCLES_ISU_SYNC (GCYCLES_ISU_CFLOW_BR + 3) /* barrier */
 #define     GCYCLES_ISU_OTHR (GCYCLES_ISU_SYNC + 1)
 #define   GCYCLES_HSTL (GCYCLES_ISU_OTHR + 1)
-#define   GCYCLES_STL (GCYCLES_HSTL + 1)
+#define     GCYCLES_HSTL_NSEL (GCYCLES_HSTL + 1)
+#define     GCYCLES_HSTL_OTHER (GCYCLES_HSTL + 2)
+#define   GCYCLES_STL (GCYCLES_HSTL + 3)
 #define     GCYCLES_STL_FE (GCYCLES_STL + 1)
 #define       GCYCLES_STL_FE_IFET (GCYCLES_STL_FE + 1)
 #define     GCYCLES_STL_BE (GCYCLES_STL_FE + 2)
 #define       GCYCLES_STL_BE_COMP (GCYCLES_STL_BE + 1)
-#define         GCYCLES_STL_BE_COMP_PIPE_BUSY (GCYCLES_STL_BE_COMP + 1)
-#define         GCYCLES_STL_BE_COMP_INST_DEP (GCYCLES_STL_BE_COMP + 2)
-#define       GCYCLES_STL_BE_MEM (GCYCLES_STL_BE_COMP + 3)
+#define         GCYCLES_STL_BE_COMP_INST_DEP (GCYCLES_STL_BE_COMP + 1)
+#define       GCYCLES_STL_BE_MEM (GCYCLES_STL_BE_COMP + 2)
 #define         GCYCLES_STL_BE_MEM_GEN  (GCYCLES_STL_BE_MEM + 1)
 #define         GCYCLES_STL_BE_MEM_GMEM (GCYCLES_STL_BE_MEM + 2)
 #define         GCYCLES_STL_BE_MEM_CMEM (GCYCLES_STL_BE_MEM + 3)
