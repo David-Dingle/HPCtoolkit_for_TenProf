@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: CC0-1.0
 
 [wrap-file]
-directory = pip-25.0.1
+directory = pip-26.0.1
 lead_directory_missing = true
-source_url = https://files.pythonhosted.org/packages/c9/bc/b7db44f5f39f9d0494071bddae6880eb645970366d0a200022a1a93d57f5/pip-25.0.1-py3-none-any.whl
-source_filename = pip-25.0.1-py3-none-any.whl.zip
-source_hash = c46efd13b6aa8279f33f2864459c8ce587ea6a1a59ee20de055868d8f7688f7f
+source_url = https://files.pythonhosted.org/packages/de/f0/c81e05b613866b76d2d1066490adf1a3dbc4ee9d9c839961c3fc8a6997af/pip-26.0.1-py3-none-any.whl
+source_filename = pip-26.0.1-py3-none-any.whl.zip
+source_hash = bdb1b08f4274833d62c1aa29e20907365a2ceb950410df15fc9521bad440122b
 patch_directory = pip

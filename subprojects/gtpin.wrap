@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: CC0-1.0
 
 [wrap-file]
-directory = gtpin-4.5.0
+directory = gtpin-4.7.1
 patch_directory = gtpin
-source_url = https://downloadmirror.intel.com/856505/external-release-gtpin-4.5.0-linux.tar.xz
-source_hash = FD70374819EB15876C908DD9816EE2AF9C5C9301614CD8E70D45C504A2BA6E98
-source_filename = external-release-gtpin-4.5.0-linux.tar.xz
+source_url = https://downloadmirror.intel.com/914392/external-release-gtpin-4.7.1-linux.tar.xz
+source_hash = B77BAFE75D8299A15F2EE62C824AAD9DB940F5D80C91231DDDC0FC16F3DEE7EB
+source_filename = external-release-gtpin-4.7.1-linux.tar.xz
 lead_directory_missing = true
 
 [provide]
