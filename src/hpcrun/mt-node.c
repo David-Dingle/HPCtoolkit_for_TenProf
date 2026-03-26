@@ -47,6 +47,7 @@ mt_node_link
 {
   if (parent == NULL) {
     child->parent = NULL;
+    child->first_child = NULL;
     child->next = NULL;
     child->prev = NULL;
     child->depth = 0;
