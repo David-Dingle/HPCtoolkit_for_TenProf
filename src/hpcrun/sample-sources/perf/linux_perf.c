@@ -216,8 +216,17 @@ perf_start_all(int nevents, event_thread_t *event_thread, bool need_reset)
     if (fd<0)
       continue;
 
-    if (need_reset)
-      ioctl(fd, PERF_EVENT_IOC_RESET, 0);
+    if (need_reset) {
+      // NOTE: removing the reset below. after a fork, reset seems to take
+      // place several samples later than we expect. that is hard
+      // to deal with because we end up with unexpected counter wraps when
+      // the reset finally takes effect.
+      //    ioctl(fd, PERF_EVENT_IOC_RESET, 0);
+
+      // setting old_value to zero below causes us to ignore the first
+      // sample received until we have a non-zero value for old_value
+      event_thread[i].old_value = 0;
+    }
 
     ret = ioctl(fd, PERF_EVENT_IOC_ENABLE, 0);
 
@@ -544,12 +553,16 @@ record_sample(
     // Think of the 48-bit range as a circle. The distance between two points on that circle remains constant
     // regardless of whether you cross the "start/end" point (0 or 2^{48}-1), as long as the total distance traveled
     // is less than 2^{48}.
-    u64 mask = (1ULL << pmc_width) - 1;
+    u64 mask = ~0ULL >> (64 - pmc_width);
     u64 value = (mmap_data->samples.values[i].value - current->old_value) & mask;
     double counter = scale_f * (double) value;
 
+    bool skip_one = (current->old_value == 0);
+
     // store the current value for the next sample usage
     current->old_value = mmap_data->samples.values[i].value;
+
+    if (skip_one) continue;
 
     // ----------------------------------------------------------------------------
     // set additional information for the metric description
