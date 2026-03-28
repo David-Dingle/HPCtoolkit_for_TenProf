@@ -1616,19 +1616,13 @@ mt_node_set_dependencies
     // node has children AND node is in use (has a formula): state relationship to children
     hpcrun_metric_set_dependency(node->info->metric_index, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT);
   }
-#if 0
   if (node->parent && node->info->metric_index != METRIC_ID_NONE) {
-    int index = gpu_topdown_children[node->parent->info->index]++;
+    int index = ++gpu_topdown_children[node->parent->info->index];
     hpcrun_metric_set_parent_ordered(node->info->metric_index, node->parent->info->metric_name, index);
     printf("%*s%s order_index=%d\n",node->depth*2, "", node->info->metric_name, index);
   } else {
     printf("%*s%s\n",node->depth*2, "", node->info->metric_name);
   }
-#else
-  if (node->parent && node->info->metric_index != METRIC_ID_NONE) {
-    hpcrun_metric_set_parent(node->info->metric_index, node->parent->info->metric_name);
-  }
-#endif
 }
 
 
