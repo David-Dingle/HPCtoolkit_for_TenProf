@@ -6,6 +6,7 @@
 directory = libiberty-binutils-2.42
 lead_directory_missing = true
 source_url = https://ftp.gnu.org/gnu/binutils/binutils-2.42.tar.xz
+source_fallback_url = https://sourceware.org/pub/binutils/releases/binutils-2.42.tar.xz
 source_filename = binutils-2.42.tar.xz
 source_hash = f6e4d41fd5fc778b06b7891457b3620da5ecea1006c6a4a41ae998109f85a800
 patch_directory = libiberty

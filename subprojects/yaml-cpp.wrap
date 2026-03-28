@@ -3,12 +3,11 @@
 # SPDX-License-Identifier: CC0-1.0
 
 [wrap-file]
-directory = yaml-cpp-0.8.0
-source_url = https://github.com/jbeder/yaml-cpp/archive/refs/tags/0.8.0.tar.gz
-source_filename = yaml-cpp-0.8.0.tar.gz
-source_hash = fbe74bbdcee21d656715688706da3c8becfd946d92cd44705cc6098bb23b3a16
+directory = yaml-cpp-yaml-cpp-0.9.0
+source_url = https://github.com/jbeder/yaml-cpp/archive/refs/tags/yaml-cpp-0.9.0.tar.gz
+source_filename = yaml-cpp-0.9.0.tar.gz
+source_hash = 25cb043240f828a8c51beb830569634bc7ac603978e0f69d6b63558dadefd49a
 method = cmake
-diff_files = yaml-cpp-gcc15-pr1310.patch
 
 [provide]
 yaml-cpp = yaml_cpp_dep

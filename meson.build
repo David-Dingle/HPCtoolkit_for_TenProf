@@ -107,14 +107,7 @@ lzma_dep = dependency(
 # dependency('libdw') call will invoke the Elfutils subproject and call meson.override_dependency()
 # for libelf, if we found libelf first this call causes a Meson setup failure.
 # In all major distros you can't install libdw without libelf, so this shouldn't cause problems.
-# NB: We don't use bzip2, but the Elfutils wrap might, so configure its warnings here.
-elfutils_default_options = [
-  'thread_safety=true',
-  'warning_level=0',
-  'werror=false',
-  'bzip2:warning_level=0',
-  'bzip2:werror=false',
-]
+elfutils_default_options = ['thread_safety=true', 'warning_level=0', 'werror=false']
 libdw_dep = dependency(
   'libdw',
   version: '>=0.186',

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-project('pip', version: '25.0.1', meson_version: '>=1.0.0')
+project('pip', version: '26.0.1', meson_version: '>=1.0.0')
 
 # Confirm the sources match the version reported in the wrap
 fs = import('fs')
