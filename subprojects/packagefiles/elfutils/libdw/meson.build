@@ -134,7 +134,9 @@ libdw_lib = library(
   'libdw_find_split_unit.c',
   'dwarf_cu_info.c',
   'dwarf_next_lines.c',
+  'dwarf_cu_dwp_section_info.c',
   libdwfl_headers,
+  libdwfl_stacktrace_headers,
   libdwelf_headers,
   _eu_headers,
   install: true,
@@ -145,6 +147,7 @@ libdw_lib = library(
     libcpu_lib,
     libdwelf_lib,
     libdwfl_lib,
+    libdwfl_stacktrace_lib,
     libeu_lib,
   ],
   link_with: [libelf_lib],
@@ -162,6 +165,6 @@ libdw_lib = library(
 libdw_dep = declare_dependency(
   link_with: libdw_lib,
   include_directories: include_directories('.', '../libdwfl', '../libdwelf'),
-  sources: [_eu_headers, libdwfl_headers, libdwelf_headers],
+  sources: [_eu_headers, libdwfl_headers, libdwfl_stacktrace_headers, libdwelf_headers],
 )
 meson.override_dependency('libdw', libdw_dep)

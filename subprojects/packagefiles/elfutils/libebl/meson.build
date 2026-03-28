@@ -46,6 +46,7 @@ libebl_lib = static_library(
   'eblabicfi.c',
   'eblstother.c',
   'eblinitreg.c',
+  'eblinitreg_sample.c',
   'ebldwarftoregno.c',
   'eblnormalizepc.c',
   'eblunwind.c',

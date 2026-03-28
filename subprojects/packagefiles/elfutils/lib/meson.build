@@ -11,6 +11,7 @@ libeu_lib = static_library(
   'next_prime.c',
   'crc32.c',
   'crc32_file.c',
+  'eu-search.c',
   'color.c',
   'error.c',
   'printversion.c',

@@ -52,6 +52,7 @@ _srcs = files(
   'dwfl_onesrcline.c',
   'dwfl_report_elf.c',
   'dwfl_segment_report_module.c',
+  'dwfl_set_sysroot.c',
   'dwfl_validate_address.c',
   'dwfl_version.c',
   'elf-from-memory.c',
@@ -93,6 +94,7 @@ libdwfl_lib = static_library(
     '../libdw',
     '../libdwelf',
     '../debuginfod',
+    '../libdwfl_stacktrace',
   ),
   dependencies: [bz2_dep, lzma_dep, zlib_dep, zstd_dep],
 )
