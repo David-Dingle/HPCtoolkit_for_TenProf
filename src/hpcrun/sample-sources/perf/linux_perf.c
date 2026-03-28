@@ -538,22 +538,27 @@ record_sample(
     if (scale_f < 1.0)
       scale_f = 1.0;
 
-    // since Linux perf_events store the aggregate value instead of the new one,
-    // we have to subtract it with the previous value:
-    //      metric value = (new_val - old_val) & mask
+    // Since Linux perf_events provides a running value for a performance
+    // counter, the value we want is the difference between the counter's
+    // previous value and its current value.
     //
-    // Explanation on wrapping by masking (credit to JMC)
+    // In hardware, counters are often less than 64 bits. as a result, we must
+    // carefully handle the case when the counter wraps.
     //
-    // The expression will compute the difference for a 48nd-bit counter across a single wrap.
-    // The logic is identical to the 32-bit case: you are performing modular arithmetic in a space defined by 2^{48}.
-    // When the counter wraps, new_val becomes smaller than old_val. The subtraction (new_val - old_val)
-    // results in a negative number, but the bitwise AND operation masks the result to the lower 48 bits,
-    // effectively calculating (new_val - old_val) mod 2^48.
+    // Computing the difference between the current and previous value and
+    // masking it to the counter width will yield the proper difference across
+    // a single wrap.
     //
-    // Think of the 48-bit range as a circle. The distance between two points on that circle remains constant
-    // regardless of whether you cross the "start/end" point (0 or 2^{48}-1), as long as the total distance traveled
-    // is less than 2^{48}.
-    u64 mask = ~0ULL >> (64 - pmc_width);
+    // Think of the k-bit range provided by a k-bit counter as a circle. The
+    // distance between two points on that circle remains constant regardless
+    // of whether you cross the "start/end" point (0 or 2^k-1), as long as the
+    // total distance traveled is less than 2^k.
+
+    // Compute a mask with pmc_width 1s or an empty mask for degenerate cases
+    // Note: The (uint64_t) cast is necessary if ULL has more than 64 bits.
+    u64 mask = (pmc_width > 0) ? (~(uint64_t)0ULL >> (64 - pmc_width)) : 0;
+
+    // Compute the difference between current and previous values masked to pmc_width bits
     u64 value = (mmap_data->samples.values[i].value - current->old_value) & mask;
     double counter = scale_f * (double) value;
 
