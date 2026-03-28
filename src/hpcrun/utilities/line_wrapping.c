@@ -45,30 +45,156 @@
   modified versions without clearly stating you have changed it.
 
   ulf.astrom@gmail.com / happyponyland.net, 2012-11-12
+  Significantly modified by contributors to the HPCToolkit Project
 */
+
+/*
+  By default, the returned arrays may have been over-allocated
+  to reduce reallocations. Define TRIM_ARRAYS to trim the returned
+  arrays to size if needed.
+*/
+// #define TRIM_ARRAYS
 
 
 #define _GNU_SOURCE
 
+#ifdef DBG_LINE_WRAPPING
 #include <stdio.h>
+#endif
+
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <stdbool.h>
 
+//*************************** User Include Files ****************************
+
+#include "line_wrapping.h"
+
+
+// Resizeable buffer for wrapped lines and their lengths.
+typedef struct {
+  char ** line;       // array of string pointers, each pointing to a line
+  int * len;          // array of ints, describing how wide the corresponding line is
+  size_t n_allocated; // number of lines allocated
+  size_t n_used;      // number of lines used
+} strwrap_buf_t;
+
+// Initialize a strwrap_buf_t with space for the given number of lines.
+// Returns true on success, false on failure.
+static bool strwrap_buf_init (strwrap_buf_t * buf, size_t numlines)
+{
+  char ** line;
+  int * len;
+
+  line = (char **) malloc(sizeof(char *) * numlines);
+  if (line == NULL)
+    return false;
+
+  len = (int *) malloc(sizeof(int) * numlines);
+  if (len == NULL)
+  {
+    free((void *)line);
+    return false;
+  }
+
+  buf->line = line;
+  buf->len = len;
+  buf->n_allocated = numlines;
+  buf->n_used = 0;
+#ifdef DBG_LINE_WRAPPING
+  printf ("strwrap_buf_init: n_allocated=%zu\n", buf->n_allocated);
+#endif
+  return true;
+}
+
+// Clear a strwrap_buf_t, freeing any allocated memory.
+static void strwrap_buf_clear (strwrap_buf_t * buf)
+{
+  if (buf->line) free((void *)buf->line);
+  if (buf->len) free((void *)buf->len);
+  buf->line = NULL;
+  buf->len = NULL;
+}
+
+// Resize a strwrap_buf_t to the given number of lines.
+// Returns true on success, false on failure.
+// On failure, the buffer memory is released iff free_on_fail is true.
+static bool strwrap_buf_resize (strwrap_buf_t * buf, size_t numlines, bool free_on_fail)
+{
+  void * tmp;
+
+  // Fail if attempting to make smaller than the number of lines in the buffer.
+  if(numlines < buf->n_used)
+    goto fail;
+
+  tmp = realloc((void *)buf->line, sizeof(char *) * numlines);
+  if (tmp == NULL)
+    goto fail;
+  buf->line = (char **) tmp;
+
+  tmp = realloc((void *)buf->len, sizeof(int) * numlines);
+  if (tmp == NULL)
+    goto fail;
+  buf->len = (int *) tmp;
+
+  // All reallocations succeeded. Update allocated size.
+  buf->n_allocated = numlines;
+#ifdef DBG_LINE_WRAPPING
+  printf ("strwrap_buf_resize: n_used=%zu, n_allocated=%zu\n", buf->n_used, buf->n_allocated);
+#endif
+  return true;
+
+fail:
+  // If the first realloc succeeds but the second fails, and free_on_fail is false,
+  // the arrays are left in an inconsistent state with different sizes. For us, this
+  // does not particularly matter: the len array returned to the user just won't be
+  // trimmed properly.
+  if (free_on_fail)
+    strwrap_buf_clear (buf);
+  return false;
+}
+
+// Append a new line and its length to the strwrap buffer.
+// Returns true on success, false on failure.
+// On failure, the buffer memory is released.
+// Buffer memory is automatically expanded if required.
+static bool strwrap_buf_add_line(strwrap_buf_t * buf, char * new_line, int new_len)
+{
+#if DBG_LINE_WRAPPING
+  printf ("Adding line %zu: %.*s (%d)\n", buf->n_used+1, new_len, new_line, new_len);
+#endif
+
+  //Check that enough memory is allocated for the line pointers; allocate more if
+  //needed.
+  if (buf->n_used >= buf->n_allocated)
+  {
+    if (!strwrap_buf_resize(buf, buf->n_allocated*2, true))
+      return false;
+  }
+  buf->line[buf->n_used] = new_line;
+  buf->len[buf->n_used] = new_len;
+  buf->n_used++;
+  return true;
+}
 
 /*
-  Splits s into multiple lines of width w. Returns the number of
-  lines. line_ret will be set to an array of string pointers, each
-  pointing to the start of a line. len_ret will be set to an array of
-  ints, describing how wide the corresponding line is. If an error
-  occurs 0 is returned; line_ret and len_ret are then left unmodified.
+  Splits s (of maximum length s_bufsize) into multiple lines of maximum width w.
+  If an error occurs:
+   - 0 is returned,
+   - line_ret and len_ret are not unmodified.
+  On success:
+   - the number of lines in the wrapped string is returned,
+   - line_ret will be set to an array of string pointers into s, each
+     pointing to the start of a line,
+   - len_ret will be set to an array of ints, each specifying how wide
+     the corresponding line is,
+   - the caller is responsible for releasing the line_ret and len_ret arrays.
 */
-int strwrap(char * s, int w, char *** line_ret, int ** len_ret)
+size_t strwrap(char * s, size_t s_bufsize, int w, char *** line_ret, int ** len_ret)
 {
-  int allocated; /* lines allocated */
-  int lines; /* lines used */
-  char **line = NULL;
-  int *len = NULL;
+  strwrap_buf_t buf;
   int tl; /* total length of the string */
   int l; /* length of current line */
   int p; /* offset (from s) of current line */
@@ -76,28 +202,31 @@ int strwrap(char * s, int w, char *** line_ret, int ** len_ret)
   int open_word;
   int i;
 
+#ifdef DBG_LINE_WRAPPING
+  printf ("strwrap: s=%p, s_bufsize=%zu, w=%d\n", s, s_bufsize, w);
+#endif
   if (s == NULL)
     return 0;
 
-  tl = strlen(s);
+  tl = (int)strnlen(s, s_bufsize);
 
   if (tl == 0 || w <= 0)
     return 0;
 
-  lines = 0;
-
   /*
-    Preemptively allocate memory. This should be enough for most uses;
-    if we need more we will realloc later.
+    Estimate an initial buffer size that should be large enough for most uses.
+    If more is needed, the buffer will expand as required.
   */
-  allocated = (tl / w) * 1.5 + 1;
 
-  line = (char **) malloc(sizeof(char *) * allocated);
-  len = (int *) malloc(sizeof(int) * allocated);
+#ifdef DBG_LINE_WRAPPING
+#define ALLOC_FACTOR 0.3
+#else
+#define ALLOC_FACTOR 1.5
+#endif
 
-  if (line == NULL || len == NULL) {
-    goto cleanup;
-  }
+  const size_t initial_lines = (size_t)(tl / (double)w * ALLOC_FACTOR) + 1;
+  if (!strwrap_buf_init (&buf, initial_lines))
+    return 0;
 
   /*
     p will be an offset from the start of the string and the start of
@@ -186,25 +315,11 @@ int strwrap(char * s, int w, char *** line_ret, int ** len_ret)
 
   make_new_line:
     /*
-      We have decided how long this line should be. Check that we have
-      enough memory reserved for the line pointers; allocate more if
-      needed.
+      We have determined the line beginning at offset p should be of length l.
+      Add it to the strwrap buffer.
     */
-
-    line[lines] = &s[p];
-    len[lines] = l;
-    lines++;
-
-    if (lines >= allocated)
-    {
-      allocated *= 2;
-
-      line = (char **) realloc(line, sizeof(char *) * allocated);
-      len = (int *) realloc(len, sizeof(int) * allocated);
-
-      if (line == NULL || len == NULL)
-        goto cleanup;
-    }
+    if (!strwrap_buf_add_line(&buf, &s[p], l))
+        return 0;
 
     /*
       Move on to the next line. This needs to be 1 less than the
@@ -217,21 +332,22 @@ int strwrap(char * s, int w, char *** line_ret, int ** len_ret)
     p += l + 1;
   }
 
-  /* Finally, relinquish memory we don't need */
-  line = (char **) realloc(line, sizeof(char *) * lines);
-  len = (int *) realloc(len, sizeof(int) * lines);
+#ifdef TRIM_ARRAYS
+  /* Finally, relinquish excess memory (if any) we don't need */
+  if (buf.n_allocated > buf.n_used)
+  {
+#ifdef DBG_LINE_WRAPPING
+    printf ("Relinquishing excess memory: n_used=%zu, n_allocated=%zu\n", buf.n_used, buf.n_allocated);
+#endif
+    strwrap_buf_resize(&buf, buf.n_used, false);
+  }
+#endif // TRIM_ARRAYS
 
-  *line_ret = line;
-  *len_ret = len;
+  *line_ret = buf.line;
+  *len_ret = buf.len;
 
-  return lines;
-
-cleanup:
-  if (line) free(line);
-  if (len) free(len);
-  return 0;
+  return buf.n_used;
 }
-
 
 #if DBG_LINE_WRAPPING
 
@@ -255,7 +371,7 @@ int main()
   w = 33;
 
   /* Call strwrap like this to wrap the string */
-  lines = strwrap(test, w, &line, &len);
+  lines = strwrap(test, sizeof(test), w, &line, &len);
 
   /*
     Print the result. We'll print the length of each line we received

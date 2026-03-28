@@ -12,7 +12,6 @@
 
 #include <stdlib.h>
 #include <limits.h>
-#include <ctype.h>
 
 #include <string.h>
 
@@ -26,6 +25,7 @@
 #include "perf_event_open.h"
 
 #include "../../libc-functions.h"
+#include "../../utilities/const-string-ops.h"
 
 // -----------------------------------------------------
 // precise ip / skid options
@@ -170,7 +170,7 @@ u64
 perf_skid_get_precise_ip(struct perf_event_attr *attr)
 {
   // check if user wants a specific ip-precision
-  int val = getEnvLong(HPCRUN_OPTION_PRECISE_IP, PERF_EVENT_AUTODETECT_SKID);
+  long val = getEnvLong(HPCRUN_OPTION_PRECISE_IP, PERF_EVENT_AUTODETECT_SKID);
   if (val >= PERF_EVENT_SKID_ARBITRARY && val <= PERF_EVENT_SKID_ZERO_REQUIRED)
   {
     attr->precise_ip = val;
@@ -205,8 +205,8 @@ perf_skid_get_precise_ip(struct perf_event_attr *attr)
 int
 perf_skid_parse_event(const char *event_string, char **event_string_without_skidmarks)
 {
-  int len_suf = strlen(PRECISE_IP_SUFFIX);
-  int len_evt = strlen(event_string);
+  size_t len_suf = CONST_STRLEN(PRECISE_IP_SUFFIX);
+  size_t len_evt = strlen(event_string);
   int precise = 0;
 
   if (len_evt <= len_suf) {
@@ -223,9 +223,27 @@ perf_skid_parse_event(const char *event_string, char **event_string_without_skid
 #ifdef _PERF_SKID_DEBUG_
     memset(buffer,1, sizeof(buffer));
 #endif
-    memcpy(buffer, event_string, ptr_att - event_string);
-    buffer[ptr_att - event_string] = 0;
-    strcat(buffer, ptr_att + strlen(PRECISE_IP_MAX_SUFFIX));
+    size_t n_left = sizeof(buffer) - 1; // Bytes left, excluding terminating nul.
+
+    // Copy prefix of event_string before PRECISE_IP_MAX_SUFFIX.
+    size_t n_prefix = ptr_att - event_string;
+    size_t n_copy;
+    if (n_prefix <= n_left) {
+      // Prefix fits entirely within buffer.
+      // We expect to always execute this path.
+      n_copy = n_prefix;
+      n_left -= n_prefix;
+    } else {
+      // Prefix only partially fits within buffer.
+      // We don't expect to ever execute this path.
+      n_copy = n_left;
+      n_left = 0;
+    }
+    memcpy(buffer, event_string, n_copy);
+    buffer[n_copy] = 0;
+
+    // Copy suffix of event_string after PRECISE_IP_MAX_SUFFIX without overflowing buffer.
+    strncat(buffer, ptr_att + CONST_STRLEN(PRECISE_IP_MAX_SUFFIX), n_left);
     *event_string_without_skidmarks = strdup(buffer);
     return PERF_EVENT_AUTODETECT_SKID;
   }
