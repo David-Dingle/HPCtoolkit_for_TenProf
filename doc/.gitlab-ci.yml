@@ -7,7 +7,7 @@
 .doc:
   extends: .needs verify
   stage: artifacts
-  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0
+  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0@sha256:c8504f90904d660f3284685be6e35c8b4a92f80675d767d630351fd877b8fb5f
   tags: [saas-linux-medium-amd64]
   cache:
     - key: meson-packagecache

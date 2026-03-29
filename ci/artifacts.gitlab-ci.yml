@@ -13,7 +13,7 @@ include:
   interruptible: false
   when: manual
   allow_failure: true
-  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0
+  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0@sha256:c8504f90904d660f3284685be6e35c8b4a92f80675d767d630351fd877b8fb5f
   cache:
     - key: meson-packagecache
       when: always
@@ -71,7 +71,7 @@ include:
   # FIXME: Work around https://gitlab.com/hpctoolkit/hpctoolkit/-/work_items/902 by
   # using CUDA 12.9 for this job. This version is not available in the progressive
   # primary container, so we use a RHEL 9 for this job only.
-  image: registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0
+  image: registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0@sha256:17ef9358339e2bda2ae6bff3b8d919c8a176e46f172eac64fa7f7ca3081062f7
   variables:
     REGEN_SUITES: nvidia sw-cuda
     CUDA_PATH: /usr/local/cuda-12.9/

@@ -56,7 +56,7 @@ rocm6.3 amd64:compile:
     BUILD_SLUG: rocm6.3-amd64
     ROCM_VER: "6.3"
   image: &image_rhel9_amd64
-    name: &image_rhel9_name registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0
+    name: &image_rhel9_name registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0@sha256:17ef9358339e2bda2ae6bff3b8d919c8a176e46f172eac64fa7f7ca3081062f7
     docker:
       platform: linux/amd64
 
@@ -103,7 +103,7 @@ rocm7.0 amd64:compile:
     BUILD_SLUG: rocm7.0-amd64
     ROCM_VER: "7.0"
   image: &image_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0alpha
+    name: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0alpha@sha256:730e8a836b8d7932316289ee5af45ef3d680b3de363a941091706641b1c709b6
     docker:
       platform: linux/amd64
 
