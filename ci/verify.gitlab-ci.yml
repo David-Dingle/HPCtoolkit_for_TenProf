@@ -31,45 +31,50 @@ clang-format:
 
 # Confirm that a number of different options don't break the build. This is meant to be a fast check before
 # moving on to full, actual builds.
-"meson setup: [ubuntu22.04]":
+"meson setup":
   stage: verify
   needs: []
   rules:
     - if: *on_gitlab
-  image: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-ubuntu22.04@sha256:86b36864e3b6ff0893c26df391928854bbc202ddd8f283d727276091dd182e60
+  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0
   cache:
     - key: meson-packagecache
       when: always
       paths:
         - subprojects/packagecache/
   script:
+    # Phase 0: Default settings as defined in meson.options
     - meson setup builddir/
-    - meson setup -Dvalgrind_annotations=true builddir/ --reconfigure
-    - meson setup -Dpapi=disabled builddir/ --reconfigure
-    - meson setup -Dpython=disabled builddir/ --reconfigure
-    - meson setup -Dopencl=disabled builddir/ --reconfigure
-    - meson setup -Dtests=disabled builddir/ --reconfigure
-    - meson setup -Dtests=enabled builddir/ --reconfigure
-    - meson setup -Dmanpages=disabled builddir/ --reconfigure
-    - meson setup -Dhpcprof_mpi=disabled builddir/ --reconfigure
-"meson setup: [cuda]":
-  extends: "meson setup: [ubuntu22.04]"
-  image: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-cuda12.5@sha256:2aa0499fff7f72a0b017f52de8bbc6e3bab8049e842e68fd0c82a48fa24b452f
-  script:
-    - meson setup -Dcuda=enabled builddir/
-    - meson setup -Dtests=disabled builddir/ --reconfigure
-    - meson setup -Dtests=enabled -Dcuda=disabled builddir/ --reconfigure
-"meson setup: [rocm+level0]":
-  extends: "meson setup: [ubuntu22.04]"
-  image: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-aio@sha256:aed3071b8690dbdf3e2b4fec2071b47680c0be171e1a5613e43f425b55b67c2c
-  script:
-    - meson setup -Drocm=enabled builddir/
-    - meson setup -Dtests=disabled builddir/ --reconfigure
-    - meson setup -Dtests=enabled -Drocm=disabled builddir/ --reconfigure
-    - meson setup -Dlevel0=enabled -Dgtpin=enabled builddir/
-    - meson setup -Dtests=disabled builddir/ --reconfigure
-    - meson setup -Dtests=enabled -Dgtpin=disabled builddir/ --reconfigure
-    - meson setup -Dlevel0=disabled builddir/ --reconfigure
+    # Phase 1: Enable all features that we use in CI/CD (and some we don't)
+    - >-
+      meson setup
+      -Dcuda=enabled
+      -Ddev_quality=enabled
+      -Dgtpin=enabled
+      -Dhpcprof_mpi=enabled
+      -Dlevel0=enabled
+      -Dmanpages=enabled
+      -Dmanual=enabled
+      -Dopencl=enabled
+      -Dpapi=enabled
+      -Dpython=enabled
+      -Drocm=enabled
+      -Dtests=enabled
+      -Dvalgrind_annotations=true
+      --reconfigure builddir/
+    # Phase 2: Disable features incrementally, in order starting from the "most optional"
+    - meson setup -Dcuda=disabled --reconfigure builddir/
+    - meson setup -Drocm=disabled --reconfigure builddir/
+    - meson setup -Dgtpin=disabled --reconfigure builddir/
+    - meson setup -Dlevel0=disabled --reconfigure builddir/
+    - meson setup -Dopencl=disabled --reconfigure builddir/
+    - meson setup -Dpapi=disabled --reconfigure builddir/
+    - meson setup -Dpython=disabled --reconfigure builddir/
+    - meson setup -Dhpcprof_mpi=disabled --reconfigure builddir/
+    - meson setup -Dmanual=disabled --reconfigure builddir/
+    - meson setup -Dmanpages=disabled --reconfigure builddir/
+    - meson setup -Ddev_quality=disabled --reconfigure builddir/
+    - meson setup -Dtests=disabled --reconfigure builddir/
 
 .needs verify:
   needs:
@@ -79,15 +84,6 @@ clang-format:
     - job: clang-format
       artifacts: false
       optional: true
-    - job: "meson setup: [ubuntu22.04]"
-      artifacts: false
-      optional: true
-    - job: "meson setup: [cuda]"
-      artifacts: false
-      optional: true
-    - job: "meson setup: [rocm]"
-      artifacts: false
-      optional: true
-    - job: "meson setup: [intel]"
+    - job: meson setup
       artifacts: false
       optional: true

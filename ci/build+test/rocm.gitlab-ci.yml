@@ -14,13 +14,9 @@
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false
       -Dhip_args="['--offload-arch=gfx908,gfx90a,gfx942']"
-      -Drocm=enabled -Dzydis=enabled
+      -Drocm=enabled -Dzydis=enabled --native-file=rocm-"$ROCM_VER".ini
     - cd tmp/builddir-${BUILD_SLUG}/
-    # FIXME: Tests that use Level Zero fail on systems that don't have a suitable GPU attached.
-    # This should be fixed, but for now don't try to run any of the affected tests.
-    # FIXME: The ROCm-enabled tests FAIL instead of SKIP if there is no AMD hardware available to run the test.
-    # For now, disable these tests to allow the CI job to pass
-    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite level0 --no-suite rocm
+    - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
 
 .rocm amd64:test amd gpu:
@@ -37,30 +33,30 @@
 .rocm amd64:test:hpsf:
   extends: .compile+test
   rules:
-    - if: &on_hpsf $CI_SERVER_FQDN == "gitlab.spack.io"
+    - if: &on_hpsf $CI_SERVER_FQDN == "gitlab.spack.io" || $CI_SERVER_FQDN == "gitlab.hpsf.io"
   tags: [hpsf-gpu, x86_64-amdgpu, amd-$AMD_GPU_ARCH]
   parallel:
     matrix:
       - AMD_GPU_ARCH: [mi210, mi300]
+  before_script:
+    # FIXME: Cap threading at 32 to avoid timeouts on weirdly configured systems
+    - if [ "$(nproc)" -gt 32 ]; then export MESON_TESTTHREADS=32; fi
   script:
     - mkdir tmp/
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Dbuildtype=debugoptimized
       -Drocm=enabled -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
-    # FIXME: Tests that use Level Zero fail on systems that don't have a suitable GPU attached.
-    # This should be fixed, but for now don't try to run any of the affected tests.
-    # FIXME: The ROCm-enabled tests FAIL instead of SKIP if there is no AMD hardware available to run the test.
-    # For now, disable these tests to allow the CI job to pass
-    - meson test --print-errorlogs 'hpctoolkit:*' --no-suite level0 --no-suite rocm
+    - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
 
 rocm6.3 amd64:compile:
   extends: .rocm amd64:compile
   variables:
     BUILD_SLUG: rocm6.3-amd64
-  image: &image_rocm6_3_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-aio@sha256:aed3071b8690dbdf3e2b4fec2071b47680c0be171e1a5613e43f425b55b67c2c
+    ROCM_VER: "6.3"
+  image: &image_rhel9_amd64
+    name: &image_rhel9_name registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0
     docker:
       platform: linux/amd64
 
@@ -68,11 +64,104 @@ rocm6.3 amd64:test amd gpu:
   extends: .rocm amd64:test amd gpu
   variables:
     BUILD_SLUG: rocm6.3-amd64
+    ROCM_VER: "6.3"
   needs: [rocm6.3 amd64:compile]
-  image: *image_rocm6_3_amd64
+  image: *image_rhel9_amd64
 
 rocm6.3 amd64:test:hpsf:
   extends: .rocm amd64:test:hpsf
   variables:
     BUILD_SLUG: rocm6.3-amd64-hpsf
-  image: *image_rocm6_3_amd64
+    ROCM_VER: "6.3"
+  image: *image_rhel9_amd64
+
+rocm6.4 amd64:compile:
+  extends: .rocm amd64:compile
+  variables:
+    BUILD_SLUG: rocm6.4-amd64
+    ROCM_VER: "6.4"
+  image: *image_rhel9_amd64
+
+rocm6.4 amd64:test amd gpu:
+  extends: .rocm amd64:test amd gpu
+  variables:
+    BUILD_SLUG: rocm6.4-amd64
+    ROCM_VER: "6.4"
+  needs: [rocm6.4 amd64:compile]
+  image: *image_rhel9_amd64
+
+rocm6.4 amd64:test:hpsf:
+  extends: .rocm amd64:test:hpsf
+  variables:
+    BUILD_SLUG: rocm6.4-amd64-hpsf
+    ROCM_VER: "6.4"
+  image: *image_rhel9_amd64
+
+rocm7.0 amd64:compile:
+  extends: .rocm amd64:compile
+  variables:
+    BUILD_SLUG: rocm7.0-amd64
+    ROCM_VER: "7.0"
+  image: &image_amd64
+    name: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0alpha
+    docker:
+      platform: linux/amd64
+
+rocm7.0 amd64:test amd gpu:
+  extends: .rocm amd64:test amd gpu
+  variables:
+    BUILD_SLUG: rocm7.0-amd64
+    ROCM_VER: "7.0"
+  needs: [rocm7.0 amd64:compile]
+  image: *image_amd64
+
+rocm7.0 amd64:test:hpsf:
+  extends: .rocm amd64:test:hpsf
+  variables:
+    BUILD_SLUG: rocm7.0-amd64-hpsf
+    ROCM_VER: "7.0"
+  image: *image_amd64
+
+rocm7.1 amd64:compile:
+  extends: .rocm amd64:compile
+  variables:
+    BUILD_SLUG: rocm7.1-amd64
+    ROCM_VER: "7.1"
+  image: *image_amd64
+
+rocm7.1 amd64:test amd gpu:
+  extends: .rocm amd64:test amd gpu
+  variables:
+    BUILD_SLUG: rocm7.1-amd64
+    ROCM_VER: "7.1"
+  needs: [rocm7.1 amd64:compile]
+  image: *image_amd64
+
+rocm7.1 amd64:test:hpsf:
+  extends: .rocm amd64:test:hpsf
+  variables:
+    BUILD_SLUG: rocm7.1-amd64-hpsf
+    ROCM_VER: "7.1"
+  image: *image_amd64
+
+rocm7.2 amd64:compile:
+  extends: .rocm amd64:compile
+  variables:
+    BUILD_SLUG: rocm7.2-amd64
+    ROCM_VER: "7.2"
+  image: *image_amd64
+
+rocm7.2 amd64:test amd gpu:
+  extends: .rocm amd64:test amd gpu
+  variables:
+    BUILD_SLUG: rocm7.2-amd64
+    ROCM_VER: "7.2"
+  needs: [rocm7.2 amd64:compile]
+  image: *image_amd64
+
+rocm7.2 amd64:test:hpsf:
+  extends: .rocm amd64:test:hpsf
+  variables:
+    BUILD_SLUG: rocm7.2-amd64-hpsf
+    ROCM_VER: "7.2"
+  image: *image_amd64

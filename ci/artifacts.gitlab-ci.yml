@@ -13,6 +13,7 @@ include:
   interruptible: false
   when: manual
   allow_failure: true
+  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0
   cache:
     - key: meson-packagecache
       when: always
@@ -25,6 +26,7 @@ include:
   variables:
     CCACHE_DIR: "$CI_PROJECT_DIR/.ccache"
     REGEN_SUITES: ""
+    SETUP_ARGS: ""
   script:
     - mkdir -p logs
     # If we don't have sufficient perf events support, try to enable it.
@@ -32,14 +34,15 @@ include:
     # We also want kernel symbols available (kallsyms), so enable that too.
     - if [ "$(cat /proc/sys/kernel/kptr_restrict)" -gt 0 ]; then echo 0 > /proc/sys/kernel/kptr_restrict; fi || true
     # Usual sequence from here: setup, build and test. In CI warnings are errors if they don't come
-    # from subprojects.
-    # FIXME: -arch=native is needed in CI to avoid PTX JIT-compilation, without this the
-    # CI falls over if the CUDA is too new compared to the driver.
+    # from subprojects. All of the features we need for regeneration are enabled here.
     - >-
       meson setup
-      --force-fallback-for=gtpin
+      -Dcuda=enabled
+      -Drocm=enabled
+      -Dlevel0=enabled
+      -Dgtpin=enabled
       -Dwerror=true
-      -Dcuda_args=-arch=native
+      $SETUP_ARGS
       builddir/
     - meson compile -C builddir/ $(printf 'regen-testdata-%s\n' $REGEN_SUITES)
     - git add --intent-to-add tests/data/
@@ -54,7 +57,6 @@ include:
 
 "regen testdata: [none, cpu]":
   extends: .regen testdata
-  image: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-ubuntu20.04@sha256:f427089fb14418968cafa7473c282e0287725ccee8ceca2cd10d506c138a5298
   rules:
     - if: $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
@@ -63,28 +65,34 @@ include:
 
 "regen testdata: [nvidia, sw-cuda]":
   extends: .regen testdata
-  image: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-cuda12.5@sha256:2aa0499fff7f72a0b017f52de8bbc6e3bab8049e842e68fd0c82a48fa24b452f
   rules:
     - if: $GITLAB_SAAS_LINUX_MAX_AMD64_GPU_STANDARD
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64_GPU_STANDARD]
-  before_script:
-    &cuda_before_script # These paths need to be set for compatibility with nvidia-docker v1
-    - export PATH="$PATH":/usr/local/nvidia/bin
-    - export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}"/usr/local/nvidia/lib:/usr/local/nvidia/lib64
+  # FIXME: Work around https://gitlab.com/hpctoolkit/hpctoolkit/-/work_items/902 by
+  # using CUDA 12.9 for this job. This version is not available in the progressive
+  # primary container, so we use a RHEL 9 for this job only.
+  image: registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0
   variables:
     REGEN_SUITES: nvidia sw-cuda
+    CUDA_PATH: /usr/local/cuda-12.9/
+    # FIXME: -arch=native is needed in CI to avoid PTX JIT-compilation, without this the
+    # job falls over if the CUDA is too new compared to the driver.
+    SETUP_ARGS: -Dcuda_args=-arch=native --native-file=cuda-12.9.ini
+  before_script:
+    # FIXME: These environment variables are needed to ensure we use the desired CUDA both at build
+    # time (PATH) and at runtime (LD_LIBRARY_PATH). This is a bit of a pain but it does
+    # work in the end.
+    # See also https://github.com/mesonbuild/meson/issues/11906
+    - export PATH="$CUDA_PATH/bin":"$PATH"
+    - for libdir in "$CUDA_PATH"/lib64 "$CUDA_PATH"/targets/*/lib; do export LD_LIBRARY_PATH="$libdir":"$LD_LIBRARY_PATH"; done
 
 "regen testdata: [amd]":
   extends: .regen testdata
-  image: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-aio@sha256:aed3071b8690dbdf3e2b4fec2071b47680c0be171e1a5613e43f425b55b67c2c
   rules:
     - if: $HPCTOOLKIT_LINUX_MAX_AMD64_GPU_AMD
   tags: [$HPCTOOLKIT_LINUX_MAX_AMD64_GPU_AMD]
   variables:
     REGEN_SUITES: amd
-    # FIXME: The Level Zero-enabled tests FAIL instead of SKIP if the Level Zero driver is unavailable on the
-    # system. For now, disable these tests to allow the CI job to pass.
-    TEST_ARGS: --no-suite level0
 
 # For easy access, the regenerated test data is made available as a single job artifact archive
 "regen testdata: [*]":

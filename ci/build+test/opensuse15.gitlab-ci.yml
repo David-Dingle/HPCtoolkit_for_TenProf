@@ -6,11 +6,9 @@
   extends: .compile
   script:
     - mkdir tmp/
-    # FIXME: This particular combination of PAPI et al. seems to cause hpcrun to hang, always.
-    # Disable PAPI in the build until a proper investigation can be carried out.
     - >-
       meson setup tmp/builddir-${BUILD_SLUG}/ -Dwerror=true -Doptimization=2 -Ddebug=false -Db_ndebug=false
-      -Dpapi=disabled -Dzydis=enabled
+      -Dzydis=enabled
     - cd tmp/builddir-${BUILD_SLUG}/
     - meson test --print-errorlogs 'hpctoolkit:*'
     - meson compile
@@ -29,7 +27,7 @@ opensuse15 amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:1.0.0-leap15@sha256:7788d9a5dd2d0dcf7275c2c6a46884f5fb44d27b98a32cf0b2a56a4756fd33da
+    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/opensuseleap15.6:2.0.0
     docker:
       platform: linux/amd64
 

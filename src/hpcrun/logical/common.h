@@ -60,7 +60,7 @@ typedef struct logical_region_t {
   /// of the logical region, i.e. we haven't "left" the logical region yet.
   /// This is allowed only if this is the topmost region on the logical region
   /// stack.
-  void* exit[4];
+  void* exit[8];
 
   /// Number of valid elements ("length") of #exit. See #exit for details.
   uint8_t exit_len;

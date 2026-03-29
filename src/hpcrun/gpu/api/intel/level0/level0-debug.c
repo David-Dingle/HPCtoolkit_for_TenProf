@@ -79,6 +79,9 @@ ze_result_to_string
     R2S(ZE_RESULT_EXT_ERROR_OPERANDS_INCOMPATIBLE)        // v1.13
     R2S(ZE_RESULT_ERROR_SURVIVABILITY_MODE_DETECTED)      // v1.13
 #endif
+#if ZE_MAJOR_VERSION(ZE_API_VERSION_CURRENT_M) >= 1 && ZE_MINOR_VERSION(ZE_API_VERSION_CURRENT_M) >= 14
+    R2S(ZE_RESULT_ERROR_ADDRESS_NOT_FOUND)                // v1.14
+#endif
     R2S(ZE_RESULT_ERROR_UNKNOWN)                          // v1.0
     R2S(ZE_RESULT_FORCE_UINT32)                           // v1.0
   }
