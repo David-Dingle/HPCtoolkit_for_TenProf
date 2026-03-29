@@ -36,7 +36,7 @@ clang-format:
   needs: []
   rules:
     - if: *on_gitlab
-  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0
+  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0@sha256:c8504f90904d660f3284685be6e35c8b4a92f80675d767d630351fd877b8fb5f
   cache:
     - key: meson-packagecache
       when: always

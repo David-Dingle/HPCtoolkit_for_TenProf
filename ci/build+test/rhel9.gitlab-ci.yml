@@ -37,7 +37,7 @@ rhel9 amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0
+    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0@sha256:17ef9358339e2bda2ae6bff3b8d919c8a176e46f172eac64fa7f7ca3081062f7
     docker:
       platform: linux/amd64
 
