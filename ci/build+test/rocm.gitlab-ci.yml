@@ -103,7 +103,7 @@ rocm7.0 amd64:compile:
     BUILD_SLUG: rocm7.0-amd64
     ROCM_VER: "7.0"
   image: &image_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0alpha@sha256:730e8a836b8d7932316289ee5af45ef3d680b3de363a941091706641b1c709b6
+    name: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0@sha256:c8504f90904d660f3284685be6e35c8b4a92f80675d767d630351fd877b8fb5f
     docker:
       platform: linux/amd64
 
