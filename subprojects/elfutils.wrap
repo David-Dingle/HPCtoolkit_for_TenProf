@@ -3,10 +3,10 @@
 # SPDX-License-Identifier: CC0-1.0
 
 [wrap-file]
-directory = elfutils-0.190
-source_url = https://sourceware.org/elfutils/ftp/0.190/elfutils-0.190.tar.bz2
-source_filename = elfutils-0.190.tar.bz2
-source_hash = 8e00a3a9b5f04bc1dc273ae86281d2d26ed412020b391ffcc23198f10231d692
+directory = elfutils-0.194
+source_url = https://sourceware.org/elfutils/ftp/0.194/elfutils-0.194.tar.bz2
+source_filename = elfutils-0.194.tar.bz2
+source_hash = 09e2ff033d39baa8b388a2d7fbc5390bfde99ae3b7c67c7daaf7433fbcf0f01e
 patch_directory = elfutils
 
 [provide]

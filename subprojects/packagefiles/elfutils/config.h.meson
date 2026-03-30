@@ -91,8 +91,17 @@
 /* Define to 1 if you have the <inttypes.h> header file. */
 #mesondefine HAVE_INTTYPES_H
 
+/* Define to 1 if you have the <malloc.h> header file. */
+#mesondefine HAVE_MALLOC_H
+
+/* Define to 1 if you have the 'malloc_trim' function. */
+#mesondefine HAVE_MALLOC_TRIM
+
 /* Define to 1 if you have the `mremap' function. */
 #mesondefine HAVE_MREMAP
+
+/* Define if openat2 is available */
+#mesondefine HAVE_OPENAT2_RESOLVE_IN_ROOT
 
 /* Define to 1 if you have the `process_vm_readv' function. */
 #mesondefine HAVE_PROCESS_VM_READV
@@ -141,6 +150,9 @@
 
 /* Define to 1 if you have the <unistd.h> header file. */
 #mesondefine HAVE_UNISTD_H
+
+/* Defined if struct user_pac_mask exists. */
+#mesondefine HAVE_USER_PACK_MASK
 
 /* Defined if __attribute__((visibility())) is supported */
 #mesondefine HAVE_VISIBILITY

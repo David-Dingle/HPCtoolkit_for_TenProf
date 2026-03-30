@@ -6,7 +6,7 @@ project(
   'elfutils',
   'c',
   'cpp',
-  version: '0.190',
+  version: '0.194',
   meson_version: '>=1.1.0',
   default_options: ['c_std=gnu11', 'cpp_std=gnu++11', 'b_staticpic=true'],
 )
@@ -35,9 +35,15 @@ cfg.set('HAVE_SYS_STAT_H', cc.has_header('sys/stat.h') ? 1 : false)
 cfg.set('HAVE_SYS_TYPES_H', cc.has_header('sys/types.h') ? 1 : false)
 cfg.set(
   'HAVE_SYS_USER_REGS',
-  cc.has_header_symbol('sys/user.h', 'struct user_regs_struct') ? 1 : false,
+  cc.has_header_symbol('sys/user.h', 'struct `uct') ? 1 : false,
+)
+cfg.set(
+  'HAVE_USER_PACK_MASK',
+  cc.has_header_symbol('asm/ptrace.h', 'struct user_pack_mask') ? 1 : false,
 )
 cfg.set('HAVE_UNISTD_H', cc.has_header('unistd.h') ? 1 : false)
+cfg.set('HAVE_MALLOC_H', cc.has_header('malloc.h') ? 1 : false)
+cfg.set('HAVE_MALLOC_TRIM', cc.has_header_symbol('malloc.h', 'malloc_trim') ? 1 : false)
 
 cfg.set('SIZEOF_LONG', cc.sizeof('long'))
 
@@ -52,6 +58,28 @@ cfg.set(
 struct test { int x; } __attribute__((gcc_struct));
 ''',
     name: 'attribute gcc_struct',
+  ) ? 1 : false,
+)
+
+cfg.set(
+  'HAVE_OPENAT2_RESOLVE_IN_ROOT',
+  cc.links(
+    '''
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/syscall.h>
+#include <linux/openat2.h>
+#include <stdio.h>
+
+int main() {
+  struct open_how how = { .flags = O_RDONLY|O_DIRECTORY, .resolve = RESOLVE_IN_ROOT };
+  int dfd = open (".", O_PATH);
+  return syscall (SYS_openat2, dfd, ".", &how, sizeof(how)) < 0;
+}
+''',
+    name: 'openat2 support for RESOLVE_IN_ROOT',
   ) ? 1 : false,
 )
 
@@ -129,7 +157,7 @@ cfg.set(
   cc.has_function('mremap', args: '-D_GNU_SOURCE', prefix: '#include <sys/mman.h>') ? 1 : false,
 )
 
-cfg.set('HAVE_ERROR_H', cc.has_header('error.h') ? 1 : false)
+cfg.set('HAVE_ERROR_H', cc.has_header_symbol('error.h', 'error') ? 1 : false)
 cfg.set('HAVE_ERR_H', cc.has_header('err.h') ? 1 : false)
 cfg.set('HAVE_EXECINFO_H', cc.has_header('execifno.h') ? 1 : false)
 cfg.set('HAVE_SCHED_H', cc.has_header('sched.h') ? 1 : false)
@@ -189,6 +217,7 @@ subdir('backends')
 subdir('libebl')
 subdir('libdwelf')
 subdir('libdwfl')
+subdir('libdwfl_stacktrace')
 subdir('libdw')
 # subdir('libasm')
 # subdir('debuginfod')
