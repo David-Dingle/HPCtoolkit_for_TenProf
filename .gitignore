@@ -13,3 +13,7 @@ tmp/
 !/.pre-commit-config.yaml
 !.pylintrc
 !.vermin
+
+# pixi environments
+.pixi/*
+!.pixi/config.toml

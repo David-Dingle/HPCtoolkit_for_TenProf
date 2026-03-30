@@ -17,6 +17,9 @@
       }
     }
   },
+  "features": {
+    "./features/pixi/": {}
+  },
   "image": "registry.gitlab.com/hpctoolkit/rtt-images:2.0.0",
   "mounts": [
     {
@@ -27,6 +30,10 @@
     {
       "source": "home-${devcontainerId}",
       "target": "/root",
+      "type": "volume"
+    },
+    {
+      "target": "${containerWorkspaceFolder}/.pixi",
       "type": "volume"
     },
     {
