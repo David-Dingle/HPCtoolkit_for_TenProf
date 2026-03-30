@@ -216,8 +216,17 @@ perf_start_all(int nevents, event_thread_t *event_thread, bool need_reset)
     if (fd<0)
       continue;
 
-    if (need_reset)
-      ioctl(fd, PERF_EVENT_IOC_RESET, 0);
+    if (need_reset) {
+      // NOTE: removing the reset below. after a fork, reset seems to take
+      // place several samples later than we expect. that is hard
+      // to deal with because we end up with unexpected counter wraps when
+      // the reset finally takes effect.
+      //    ioctl(fd, PERF_EVENT_IOC_RESET, 0);
+
+      // setting old_value to zero below causes us to ignore the first
+      // sample received until we have a non-zero value for old_value
+      event_thread[i].old_value = 0;
+    }
 
     ret = ioctl(fd, PERF_EVENT_IOC_ENABLE, 0);
 
@@ -529,27 +538,36 @@ record_sample(
     if (scale_f < 1.0)
       scale_f = 1.0;
 
-    // since Linux perf_events store the aggregate value instead of the new one,
-    // we have to subtract it with the previous value:
-    //      metric value = (new_val - old_val) & mask
+    // Since Linux perf_events provides a running value for a performance
+    // counter, the value we want is the difference between the counter's
+    // previous value and its current value.
     //
-    // Explanation on wrapping by masking (credit to JMC)
+    // In hardware, counters are often less than 64 bits. as a result, we must
+    // carefully handle the case when the counter wraps.
     //
-    // The expression will compute the difference for a 48nd-bit counter across a single wrap.
-    // The logic is identical to the 32-bit case: you are performing modular arithmetic in a space defined by 2^{48}.
-    // When the counter wraps, new_val becomes smaller than old_val. The subtraction (new_val - old_val)
-    // results in a negative number, but the bitwise AND operation masks the result to the lower 48 bits,
-    // effectively calculating (new_val - old_val) mod 2^48.
+    // Computing the difference between the current and previous value and
+    // masking it to the counter width will yield the proper difference across
+    // a single wrap.
     //
-    // Think of the 48-bit range as a circle. The distance between two points on that circle remains constant
-    // regardless of whether you cross the "start/end" point (0 or 2^{48}-1), as long as the total distance traveled
-    // is less than 2^{48}.
-    u64 mask = (1ULL << pmc_width) - 1;
+    // Think of the k-bit range provided by a k-bit counter as a circle. The
+    // distance between two points on that circle remains constant regardless
+    // of whether you cross the "start/end" point (0 or 2^k-1), as long as the
+    // total distance traveled is less than 2^k.
+
+    // Compute a mask with pmc_width 1s or an empty mask for degenerate cases
+    // Note: The (uint64_t) cast is necessary if ULL has more than 64 bits.
+    u64 mask = (pmc_width > 0) ? (~(uint64_t)0ULL >> (64 - pmc_width)) : 0;
+
+    // Compute the difference between current and previous values masked to pmc_width bits
     u64 value = (mmap_data->samples.values[i].value - current->old_value) & mask;
     double counter = scale_f * (double) value;
 
+    bool skip_one = (current->old_value == 0);
+
     // store the current value for the next sample usage
     current->old_value = mmap_data->samples.values[i].value;
+
+    if (skip_one) continue;
 
     // ----------------------------------------------------------------------------
     // set additional information for the metric description

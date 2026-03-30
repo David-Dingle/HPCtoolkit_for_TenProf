@@ -172,6 +172,10 @@ handle_struct_read_format(
 {
   if (read_format & PERF_FORMAT_GROUP) {
     perf_read_u64(data_head, data_tail, perf_mmap, &mmap_info->samples.nr);
+    // clamp to the allocated size of values[] to prevent out-of-bounds writes
+    if (mmap_info->samples.nr > MAX_EVENTS) {
+      mmap_info->samples.nr = MAX_EVENTS;
+    }
   } else {
     mmap_info->samples.nr = 1;
     perf_read_u64(data_head, data_tail, perf_mmap, &mmap_info->samples.values[0].value);
@@ -228,12 +232,18 @@ perf_sample_callchain(u64 data_head, u64 *data_tail,
       // simplest solution I can come up.
       mmap_data->nr = (num_records < MAX_CALLCHAIN_FRAMES ? num_records : MAX_CALLCHAIN_FRAMES);
 
-      // read the IPs for the frames
+      // read only the clamped number of frames into ips[] to prevent out-of-bounds writes;
+      // use mmap_data->nr (not num_records) so we never write past ips[MAX_CALLCHAIN_FRAMES-1].
       if (perf_read(data_head, data_tail,
-                    current_perf_mmap, mmap_data->ips, num_records * sizeof(u64)) != 0) {
+                    current_perf_mmap, mmap_data->ips, mmap_data->nr * sizeof(u64)) != 0) {
         // the data seems invalid
         mmap_data->nr = 0;
         TMSG(LINUX_PERF, "unable to read all %d frames", num_records);
+      } else if (num_records > mmap_data->nr) {
+        // advance the tail past the frames we had to drop, so the ring buffer
+        // stays consistent and subsequent reads are not misaligned.
+        u64 excess = (num_records - mmap_data->nr) * sizeof(u64);
+        *data_tail += excess;
       }
     }
   } else {
