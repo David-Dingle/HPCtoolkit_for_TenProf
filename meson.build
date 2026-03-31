@@ -6,7 +6,7 @@ project(
   'hpctoolkit',
   'c',
   'cpp',
-  version: '2026.0.0-alpha',
+  version: '2026.1.0-alpha',
   meson_version: '>=1.6.0',
   license: 'Apache-2.0',
   default_options: [
