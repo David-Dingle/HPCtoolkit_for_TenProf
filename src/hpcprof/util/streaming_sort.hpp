@@ -185,7 +185,7 @@ class bounded_streaming_sort_buffer : public streaming_sort_buffer<T, Cmp, Alloc
 
 public:
   /// Default construct an empty buffer with 0 bound.
-  bounded_streaming_sort_buffer() : Base(), m_bound(0){};
+  bounded_streaming_sort_buffer() : Base(), m_bound(0) {};
   /// Construct an empty buffer of the given bound
   explicit bounded_streaming_sort_buffer(size_t bound) : Base(), m_bound(bound) {
     Base::reserve(m_bound);

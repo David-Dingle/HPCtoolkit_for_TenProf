@@ -26,6 +26,7 @@ PROJECT_ID = int(os.environ["CI_PROJECT_ID"])
 
 class VersionTuple(typing.NamedTuple):
     "Decoded version, suitable for sorting"
+
     major: int
     minor: int
     patch: int

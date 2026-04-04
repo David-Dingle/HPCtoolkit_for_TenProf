@@ -21,7 +21,7 @@ from ..base import StructureBase, canonical_paths
 from ._util import check_fields
 from .base import AccuracyStrategy, DiffHunk, DiffStrategy
 
-__all__ = ["MonotonicHunk", "FixedAlteredHunk", "StrictDiff", "StrictAccuracy"]
+__all__ = ["FixedAlteredHunk", "MonotonicHunk", "StrictAccuracy", "StrictDiff"]
 
 
 def _pretty_path(
@@ -217,9 +217,9 @@ class StrictDiff(DiffStrategy):
     def _set(self, a: SValT, b: SValT):
         """Define without a shadow of a doubt that a == b."""
         for c in self._contexts:
-            assert (
-                b not in c.values()
-            ), f"Mapping already exists for {b!r}, from {{k for k, v in c.items() if v == b}}"
+            assert b not in c.values(), (
+                f"Mapping already exists for {b!r}, from {{k for k, v in c.items() if v == b}}"
+            )
             c[a] = b
             assert len(c) == len(set(c.values()))
 
@@ -926,8 +926,9 @@ class StrictAccuracy(AccuracyStrategy):
         # the total count doesn't suffer (and otherwise prefer earlier contexts).
         best_failed_cnt, best_total_cnt, best_failures = -1, 0, {}
         for a2b in diff.contexts():
-            self._diffcontext = a2b
-            self.failed_cnt, self.total_cnt = 0, 0
+            self._diffcontext: typing.Mapping[typing.Any, typing.Any] = a2b
+            self.failed_cnt: int = 0
+            self.total_cnt: int = 0
             self.failures: typing.Dict[
                 typing.Tuple[float, float, typing.Union[float, CmpError]],
                 typing.List[str],
@@ -964,7 +965,7 @@ class StrictAccuracy(AccuracyStrategy):
             return
 
         print(
-            f"{self.inaccuracy*100:.2f}% out of {self.total_cnt:d} values had significant differences",
+            f"{self.inaccuracy * 100:.2f}% out of {self.total_cnt:d} values had significant differences",
             file=out,
         )
         if self.failed_cnt > 0:
@@ -990,15 +991,13 @@ class StrictAccuracy(AccuracyStrategy):
                     exp = (
                         f"{exp_a:d}"
                         if exp_a == exp_b
-                        else f"({min(exp_a,exp_b):d}|{max(exp_a,exp_b):d})"
+                        else f"({min(exp_a, exp_b):d}|{max(exp_a, exp_b):d})"
                     )
-                    why = (
-                        f"difference of {diff:f} * 2^{exp} = {diff*self._norm2ulp} ULPs"
-                    )
+                    why = f"difference of {diff:f} * 2^{exp} = {diff * self._norm2ulp} ULPs"
                 else:
                     raise AssertionError(f"Invalid diff value: {diff!r}")
 
-                print(f"  - {a:f} -> {b:f}: {why} (abs diff {abs(a-b):f})", file=out)
+                print(f"  - {a:f} -> {b:f}: {why} (abs diff {abs(a - b):f})", file=out)
                 print(
                     "   At: "
                     + "\n".join(
@@ -1108,15 +1107,17 @@ class StrictAccuracy(AccuracyStrategy):
                 if b.Flags.is_summary in b.flags
                 else (lambda m: m.prop_metric_id)
             )
-            i = self.diff.a.profile.profile_infos.profiles.index(
-                a
-            ), self.diff.b.profile.profile_infos.profiles.index(b)
+            i = (
+                self.diff.a.profile.profile_infos.profiles.index(a),
+                self.diff.b.profile.profile_infos.profiles.index(b),
+            )
         else:
             assert isinstance(self.diff.a, v4.profiledb.ProfileDB)
             assert isinstance(self.diff.b, v4.profiledb.ProfileDB)
-            i = self.diff.a.profile_infos.profiles.index(
-                a
-            ), self.diff.b.profile_infos.profiles.index(b)
+            i = (
+                self.diff.a.profile_infos.profiles.index(a),
+                self.diff.b.profile_infos.profiles.index(b),
+            )
         for j, x, y in self._zip_by_id(a.values, b.values, ctx_map, lambda c: c.ctx_id):
             for k, v_a, v_b in self._zip_by_id(x, y, met_map, met_b2id):
                 self._base_compare(v_a, v_b, "profiles", i, j, k)
@@ -1138,9 +1139,10 @@ class StrictAccuracy(AccuracyStrategy):
         else:
             assert isinstance(self.diff.a, v4.cctdb.ContextDB)
             assert isinstance(self.diff.b, v4.cctdb.ContextDB)
-            i = self.diff.a.ctx_infos.contexts.index(
-                a
-            ), self.diff.b.ctx_infos.contexts.index(b)
+            i = (
+                self.diff.a.ctx_infos.contexts.index(a),
+                self.diff.b.ctx_infos.contexts.index(b),
+            )
         for j, x, y in self._zip_by_id(
             a.values, b.values, met_map, lambda m: m.prop_metric_id
         ):

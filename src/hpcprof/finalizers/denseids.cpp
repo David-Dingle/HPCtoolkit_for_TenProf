@@ -9,7 +9,7 @@
 using namespace hpctoolkit;
 using namespace finalizers;
 
-DenseIds::DenseIds() : mod_id(0), file_id(0), met_id(0), ctx_id(1), t_id(0){};
+DenseIds::DenseIds() : mod_id(0), file_id(0), met_id(0), ctx_id(1), t_id(0) {};
 
 std::optional<unsigned int> DenseIds::identify(const Module&) noexcept {
   return mod_id.fetch_add(1, std::memory_order_relaxed);

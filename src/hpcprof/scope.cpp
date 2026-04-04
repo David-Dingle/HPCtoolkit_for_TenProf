@@ -21,15 +21,15 @@
 
 using namespace hpctoolkit;
 
-Scope::Scope() : ty(Type::unknown), data(){};
-Scope::Scope(const Module& m, uint64_t o) : ty(Type::point), data(m, o){};
-Scope::Scope(const Function& f) : ty(Type::function), data(f){};
-Scope::Scope(loop_t, const File& s, uint64_t l) : ty(Type::lexical_loop), data(s, l){};
+Scope::Scope() : ty(Type::unknown), data() {};
+Scope::Scope(const Module& m, uint64_t o) : ty(Type::point), data(m, o) {};
+Scope::Scope(const Function& f) : ty(Type::function), data(f) {};
+Scope::Scope(loop_t, const File& s, uint64_t l) : ty(Type::lexical_loop), data(s, l) {};
 Scope::Scope(loop_t, const Module& m, uint64_t o, const File& s, uint64_t l)
-    : ty(Type::binary_loop), data(m, o, s, l){};
-Scope::Scope(const File& s, uint64_t l) : ty(Type::line), data(s, l){};
-Scope::Scope(placeholder_t, uint64_t v) : ty(Type::placeholder), data(v){};
-Scope::Scope(ProfilePipeline&) : ty(Type::global), data(){};
+    : ty(Type::binary_loop), data(m, o, s, l) {};
+Scope::Scope(const File& s, uint64_t l) : ty(Type::line), data(s, l) {};
+Scope::Scope(placeholder_t, uint64_t v) : ty(Type::placeholder), data(v) {};
+Scope::Scope(ProfilePipeline&) : ty(Type::global), data() {};
 
 NestedScope::NestedScope(Relation r, Scope s) : m_relation(r), m_flat(std::move(s)) {
   assert((m_relation != Relation::global || m_flat.type() == Scope::Type::global) &&

@@ -40,7 +40,7 @@ public:
   /// Finalizer that warns when a Structfile is present but missed due to path differences
   class StructPartialMatch final : public ProfileFinalizer {
   public:
-    StructPartialMatch(ProfArgs& a) : args(a){};
+    StructPartialMatch(ProfArgs& a) : args(a) {};
     ~StructPartialMatch() = default;
 
     ExtensionClass provides() const noexcept override {
@@ -66,7 +66,7 @@ public:
   /// Statistics adding Transformer
   class StatisticsExtender final : public ProfileFinalizer {
   public:
-    StatisticsExtender(ProfArgs& a) : args(a){};
+    StatisticsExtender(ProfArgs& a) : args(a) {};
     ~StatisticsExtender() = default;
 
     ExtensionClass provides() const noexcept override {
@@ -83,7 +83,7 @@ public:
   /// Path prefix expansion Finalizer
   class Prefixer final : public ProfileFinalizer {
   public:
-    Prefixer(ProfArgs& a) : args(a){};
+    Prefixer(ProfArgs& a) : args(a) {};
     ~Prefixer() = default;
 
     ExtensionClass provides() const noexcept override {
@@ -111,7 +111,8 @@ public:
     bool cfvar : 1;
 
     Stats()
-        : sum(true), mean(false), min(false), max(false), stddev(false), cfvar(false){};
+        : sum(true), mean(false), min(false), max(false), stddev(false),
+          cfvar(false) {};
   } stats;
 
   /// Path for the root database directory, or output file

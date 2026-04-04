@@ -112,9 +112,9 @@ void WordSet::Clear()
 }
 
 
-unsigned long WordSet::GetEntryByIndex(unsigned int indx) const
+unsigned long WordSet::GetEntryByIndex(unsigned int index) const
 {
-  return *((unsigned long *) HashTable::GetEntryByIndex(indx));
+  return *((unsigned long *) HashTable::GetEntryByIndex(index));
 }
 
 

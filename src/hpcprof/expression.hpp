@@ -101,13 +101,13 @@ public:
   static constexpr variable_t variable = {};
 
   /// Constructor for constants.
-  constexpr Expression(double v) noexcept : m_kind(Kind::constant), m_data(v){};
+  constexpr Expression(double v) noexcept : m_kind(Kind::constant), m_data(v) {};
   /// Constructor for sub-Expressions
   constexpr Expression(const Expression* e) noexcept
-      : m_kind(Kind::subexpression), m_data(e){};
+      : m_kind(Kind::subexpression), m_data(e) {};
   /// Constructor for variables. Defaults to the "single-variable" 0.
   constexpr Expression(variable_t, uservalue_t v = 0) noexcept
-      : m_kind(Kind::variable), m_data(v){};
+      : m_kind(Kind::variable), m_data(v) {};
   /// Constructor for operations.
   Expression(Kind, std::vector<Expression>);
 

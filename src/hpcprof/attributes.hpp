@@ -126,7 +126,7 @@ public:
   Thread(ud_t::struct_t& rs, ThreadAttributes attr);
   Thread(Thread&& o)
       : userdata(std::move(o.userdata), std::cref(*this)),
-        attributes(std::move(o.attributes)){};
+        attributes(std::move(o.attributes)) {};
 
   mutable ud_t userdata;
 

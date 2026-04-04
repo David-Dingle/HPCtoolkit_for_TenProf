@@ -59,17 +59,17 @@ const std::string& stringify(MetricScope);
 class MetricScopeSet final : private std::bitset<4> {
 private:
   using base = std::bitset<4>;
-  MetricScopeSet(const base& b) : base(b){};
+  MetricScopeSet(const base& b) : base(b) {};
 
 public:
   using int_type = uint8_t;
   constexpr MetricScopeSet() = default;
-  constexpr MetricScopeSet(MetricScope s) : base(1 << static_cast<size_t>(s)){};
+  constexpr MetricScopeSet(MetricScope s) : base(1 << static_cast<size_t>(s)) {};
   MetricScopeSet(std::initializer_list<MetricScope> l) : base(0) {
     for (const auto s : l)
       base::set(static_cast<size_t>(s));
   }
-  explicit constexpr MetricScopeSet(int_type val) : base(val){};
+  explicit constexpr MetricScopeSet(int_type val) : base(val) {};
 
   static inline constexpr struct all_t {
   } all = {};
@@ -115,7 +115,7 @@ public:
 
   class const_iterator final {
   public:
-    const_iterator(){};
+    const_iterator() {};
 
     const_iterator(const const_iterator&) = default;
     const_iterator& operator=(const const_iterator&) = default;
@@ -220,7 +220,7 @@ private:
   Thread& m_thread;
 
   friend class ProfilePipeline;
-  PerThreadTemporary(Thread& t) : m_thread(t){};
+  PerThreadTemporary(Thread& t) : m_thread(t) {};
 
   // Finalize the MetricAccumulators for a Thread.
   // MT: Internally Synchronized
@@ -337,7 +337,7 @@ public:
 
   private:
     friend class StatisticAccumulator;
-    PartialRef(Partial& p, const StatisticPartial& sp) : partial(p), statpart(sp){};
+    PartialRef(Partial& p, const StatisticPartial& sp) : partial(p), statpart(sp) {};
 
 #ifndef NDEBUG
     bool added = false;
@@ -365,7 +365,7 @@ public:
 
   private:
     friend class StatisticAccumulator;
-    PartialCRef(const Partial& p) : partial(p){};
+    PartialCRef(const Partial& p) : partial(p) {};
 
     const Partial& partial;
   };

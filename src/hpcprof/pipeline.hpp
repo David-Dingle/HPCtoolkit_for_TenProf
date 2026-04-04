@@ -63,10 +63,10 @@ protected:
   // All the Sinks, with notes on which callbacks they should be triggered for.
   struct SinkEntry {
     SinkEntry(DataClass d, DataClass w, ExtensionClass e, ProfileSink& s)
-        : dataLimit(d), waveLimit(w), extensionLimit(e), sink(s){};
+        : dataLimit(d), waveLimit(w), extensionLimit(e), sink(s) {};
     SinkEntry(SinkEntry&& o)
         : dataLimit(o.dataLimit), waveLimit(o.waveLimit),
-          extensionLimit(o.extensionLimit), sink(o.sink){};
+          extensionLimit(o.extensionLimit), sink(o.sink) {};
 
     DataClass dataLimit;
     DataClass waveLimit;
@@ -408,7 +408,7 @@ public:
     private:
       friend class ProfilePipeline::Source;
       std::reference_wrapper<decltype(PerThreadTemporary::c_data)::mapped_type> map;
-      explicit AccumulatorsRef(decltype(map)::type& m) : map(m){};
+      explicit AccumulatorsRef(decltype(map)::type& m) : map(m) {};
     };
 
     /// Attribute metric values to the given Thread and Context, by proxy
@@ -536,7 +536,7 @@ private:
   // Atomic counters for the early wavefronts.
   struct Waves {
     Waves() = delete;
-    Waves(std::size_t i) : attributes(i), references(i), contexts(i){};
+    Waves(std::size_t i) : attributes(i), references(i), contexts(i) {};
     std::atomic<std::size_t> attributes;
     std::atomic<std::size_t> references;
     std::atomic<std::size_t> contexts;

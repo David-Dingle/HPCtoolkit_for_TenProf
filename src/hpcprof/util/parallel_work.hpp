@@ -23,7 +23,7 @@ namespace hpctoolkit::util {
 
 /// Helper structure for the results of a workshare contribution.
 struct WorkshareResult final {
-  WorkshareResult(bool a, bool b) : contributed(a), completed(b){};
+  WorkshareResult(bool a, bool b) : contributed(a), completed(b) {};
   ~WorkshareResult() = default;
 
   WorkshareResult(const WorkshareResult&) = default;

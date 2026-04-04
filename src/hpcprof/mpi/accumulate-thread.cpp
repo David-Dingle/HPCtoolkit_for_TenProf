@@ -14,7 +14,7 @@ using namespace detail;
 
 namespace hpctoolkit::mpi::detail {
 struct Win {
-  Win(Tag tag) : tag(tag){};
+  Win(Tag tag) : tag(tag) {};
   const Tag tag;
   std::thread t;
   std::mutex m;

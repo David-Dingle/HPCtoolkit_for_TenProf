@@ -108,7 +108,8 @@ if target_machine.system() == 'linux'
     'coredump/_UCD_get_mapinfo_linux.c',
     'coredump/_UCD_get_threadinfo_prstatus.c',
   )
-elif (target_machine.system() == 'hpux'  # NB: Not supported by Meson
+elif (
+  target_machine.system() == 'hpux'  # NB: Not supported by Meson
 )
   _libunwind_srcs_os = files('os-hpux.c')
 elif target_machine.system() == 'freebsd'
@@ -133,7 +134,8 @@ elif target_machine.system() == 'solaris'
   _libunwind_srcs_os = files('os-solaris.c')
   _libunwind_srcs_x86_64_os = files('x86_64/Gos-solaris.c')
   _libunwind_srcs_x86_64_os_local = files('x86_64/Los-solaris.c')
-elif (target_machine.system() == 'qnx'  # NB: Not supported by Meson
+elif (
+  target_machine.system() == 'qnx'  # NB: Not supported by Meson
 )
   _libunwind_srcs_os = files('os-qnx.c')
   _libunwind_srcs_aarch64_os = files('aarch64/Gos-qnx.c')
@@ -304,7 +306,8 @@ elif target_machine.cpu_family() == 'arm'
     ),
   ]
   _libunwind_setjmp_srcs += files('arm/siglongjmp.S')
-elif (target_machine.cpu_family() == 'hppa'  # NB: Not supported by meson
+elif (
+  target_machine.cpu_family() == 'hppa'  # NB: Not supported by meson
 )
   _libunwind_srcs_hppa_common = [_libunwind_srcs_common, files('hppa/regname.c')]
   _libunwind_srcs = [
@@ -845,7 +848,8 @@ arch_inc = include_directories(
 
 
 libunwind_dwarf_local_lib = []
-if (target_machine.cpu_family() != 'ia64'  # USE_DWARF
+if (
+  target_machine.cpu_family() != 'ia64'  # USE_DWARF
 )
   libunwind_dwarf_common_lib = static_library(
     'unwind-dwarf-common',
@@ -899,7 +903,8 @@ if target_machine.cpu_family() in ['arm', 'hppa', 'ppc', 'x86', 'sh4']
     include_directories: [internal_inc, arch_inc],
     dependencies: [lzma_dep, zlib_dep],
   )
-elif (target_machine.cpu_family() in ['aarch64', 'ia64', 'ppc64', 'x86_64', 's390x']
+elif (
+  target_machine.cpu_family() in ['aarch64', 'ia64', 'ppc64', 'x86_64', 's390x']
 )
   libunwind_elf_lib = static_library(
     'unwind-elf64',
@@ -909,13 +914,14 @@ elif (target_machine.cpu_family() in ['aarch64', 'ia64', 'ppc64', 'x86_64', 's39
     include_directories: [internal_inc, arch_inc],
     dependencies: [lzma_dep, zlib_dep],
   )
-elif (target_machine.cpu_family() in [
-  'mips',
-  'mips64',
-  'riscv32',
-  'riscv64',
-  'loongarch64',
-]
+elif (
+  target_machine.cpu_family() in [
+    'mips',
+    'mips64',
+    'riscv32',
+    'riscv64',
+    'loongarch64',
+  ]
 )
   libunwind_elf_lib = static_library(
     'unwind-elfxx',

@@ -17,7 +17,7 @@
 
 using namespace hpctoolkit::util;
 
-Once::Once() : callerId(), promise(), future(promise.get_future()){};
+Once::Once() : callerId(), promise(), future(promise.get_future()) {};
 
 Once::Caller::~Caller() {
   ANNOTATE_HAPPENS_BEFORE(&once);
@@ -50,7 +50,7 @@ void hpctoolkit::util::call_once_detail(std::once_flag& flag,
   ANNOTATE_HAPPENS_AFTER(&flag);
 }
 
-OnceFlag::OnceFlag() : status(Status::initial){};
+OnceFlag::OnceFlag() : status(Status::initial) {};
 
 void OnceFlag::call_detail(bool block, const std::function<void(void)>& f) {
   Status s = status.load(std::memory_order_acquire);

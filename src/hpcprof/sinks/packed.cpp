@@ -85,7 +85,7 @@ static std::uint8_t* pack(std::uint8_t* out,
   return pack(out, v[4]);
 }
 
-Packed::Packed() : metrics(), moduleIDs(){};
+Packed::Packed() : metrics(), moduleIDs() {};
 
 void Packed::packAttributes(std::vector<std::uint8_t>& out) noexcept {
   // Format: [job or magic] [name] [path] [env cnt] ([env key] [env val]...)

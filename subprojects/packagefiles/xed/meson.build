@@ -150,9 +150,19 @@ if get_option('avx')
   _cdata.set('XED_AVX', true)
   add_project_arguments('-DXED_AVX', language: 'c')
 endif
-if get_option('knl') or get_option('knm') or get_option('skx') or get_option('clx') \
-  or get_option('cpx') or get_option('cnl') or get_option('icl') or get_option('tgl') \
-  or get_option('spr') or get_option('gnr')
+if get_option('knl') or get_option('knm') or get_option('skx') or get_option('clx') or get_option(
+  'cpx',
+) or get_option(
+  'cnl',
+) or get_option(
+  'icl',
+) or get_option(
+  'tgl',
+) or get_option(
+  'spr',
+) or get_option(
+  'gnr',
+)
   _cdata.set('XED_SUPPORTS_AVX512', true)
   add_project_arguments('-DXED_SUPPORTS_AVX512', language: 'c')
 endif

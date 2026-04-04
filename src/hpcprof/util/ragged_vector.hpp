@@ -33,7 +33,7 @@ namespace detail {
 /// validity.
 template <class... InitArgs> class ragged_struct {
 public:
-  ragged_struct() : complete(false), m_size(0), m_entries(){};
+  ragged_struct() : complete(false), m_size(0), m_entries() {};
   ~ragged_struct() = default;
 
   using initializer_t = std::function<void(void*, InitArgs&&...)>;
@@ -42,7 +42,7 @@ public:
 private:
   struct entry {
     entry(initializer_t&& i, destructor_t&& d, std::size_t s, std::size_t o)
-        : initializer(std::move(i)), destructor(std::move(d)), size(s), offset(o){};
+        : initializer(std::move(i)), destructor(std::move(d)), size(s), offset(o) {};
     initializer_t initializer;
     destructor_t destructor;
     std::size_t size;
@@ -54,7 +54,7 @@ private:
   // needed.
   struct generic_member {
     generic_member(ragged_struct& b, std::size_t i, const entry& e)
-        : m_base(b), m_index(i), m_entry(e){};
+        : m_base(b), m_index(i), m_entry(e) {};
 
     ragged_struct& m_base;
     std::size_t m_index;
@@ -63,7 +63,7 @@ private:
 
   template <class T> class generic_typed_member : public generic_member {
   public:
-    generic_typed_member(generic_member&& m) : generic_member(std::move(m)){};
+    generic_typed_member(generic_member&& m) : generic_member(std::move(m)) {};
     ~generic_typed_member() = default;
   };
 
@@ -72,14 +72,14 @@ public:
   /// applicable ragged_vectors. Otherwise they're mostly opaque.
   class member {
   public:
-    member() : m_base(nullptr){};
+    member() : m_base(nullptr) {};
     ~member() = default;
     member(const member&) = default;
     member(member&&) = default;
 
     member(generic_member&& g)
         : m_base(&g.m_base), m_index(g.m_index), m_offset(g.m_entry.offset),
-          m_size(g.m_entry.size){};
+          m_size(g.m_entry.size) {};
 
     member& operator=(const member&) = default;
     member& operator=(member&&) = default;
@@ -115,10 +115,10 @@ public:
   /// Typed version of member, to allow for (more) compile-type type safety.
   template <class T> class typed_member : public member {
   public:
-    typed_member() : member(){};
-    typed_member(const member& m) : member(m){};
-    typed_member(member&& m) : member(std::move(m)){};
-    typed_member(generic_typed_member<T>&& g) : member(std::move(g)){};
+    typed_member() : member() {};
+    typed_member(const member& m) : member(m) {};
+    typed_member(member&& m) : member(std::move(m)) {};
+    typed_member(generic_typed_member<T>&& g) : member(std::move(g)) {};
     typed_member& operator=(generic_typed_member<T>&& g) {
       member::operator=(std::move(g));
       return *this;
@@ -261,7 +261,7 @@ public:
   ragged_vector(const ragged_vector& o) = delete;
   ragged_vector(ragged_vector&& o)
       : m_base(o.m_base), flags(std::move(o.flags)), init(std::move(o.init)),
-        data(std::move(o.data)){};
+        data(std::move(o.data)) {};
 
   template <class... Args>
   ragged_vector(ragged_vector&& o, Args&&... args)

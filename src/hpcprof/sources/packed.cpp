@@ -71,8 +71,8 @@ unpack<StatisticAccumulator::raw_t>(std::vector<uint8_t>::const_iterator& it) no
   };
 }
 
-Packed::Packed(){};
-Packed::Packed(const IdTracker& tracker) : tracker(tracker){};
+Packed::Packed() {};
+Packed::Packed(const IdTracker& tracker) : tracker(tracker) {};
 
 std::vector<uint8_t>::const_iterator Packed::unpackAttributes(iter_t it) noexcept {
   // Format: [job or magic] [name] [path] [env cnt] ([env key] [env val]...)

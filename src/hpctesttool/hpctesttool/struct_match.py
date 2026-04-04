@@ -83,9 +83,7 @@ class InboundsPlaceholder(ValueLike):
                 return cls(parent=True)
             raise AssertionError
 
-        val = (
-            pp.Literal("inbounds") | "inparbounds"
-        )  # pylint: disable=unsupported-binary-operation
+        val = pp.Literal("inbounds") | "inparbounds"  # pylint: disable=unsupported-binary-operation
         val.set_parse_action(lift)
         return val
 
@@ -100,7 +98,7 @@ class AnyValue(Value):
     @classmethod
     def parser(cls, **_kwargs) -> pp.ParserElement:
         # pylint: disable=unnecessary-lambda
-        return pp.Literal("*").set_parse_action(lambda: cls())
+        return pp.Literal("*").set_parse_action(lambda: cls())  # noqa: PLW0108
 
 
 class LiteralValue(Value):
@@ -562,7 +560,7 @@ def parse_sources(  # noqa: C901
                         in_def[1]  # pylint: disable=unsubscriptable-object
                         if in_def is not None
                         else lines
-                    )[-1] = (" " * mat.start(2) + expr)
+                    )[-1] = " " * mat.start(2) + expr
                 else:
                     raise AssertionError
 

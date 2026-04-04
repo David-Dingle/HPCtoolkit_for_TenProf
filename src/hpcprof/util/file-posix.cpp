@@ -19,13 +19,13 @@
 namespace hpctoolkit::util::detail {
 struct FileImpl {
   FileImpl(stdshim::filesystem::path path, bool create)
-      : path(std::move(path)), create(create){};
+      : path(std::move(path)), create(create) {};
   stdshim::filesystem::path path;
   bool create;
   int fd = -1;
 };
 struct FileInstanceImpl {
-  FileInstanceImpl(int fd) : fd(fd){};
+  FileInstanceImpl(int fd) : fd(fd) {};
   int fd;
 };
 } // namespace hpctoolkit::util::detail
