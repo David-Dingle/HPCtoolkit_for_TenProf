@@ -18,6 +18,7 @@
 //******************************************************************************
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/param.h>
 
@@ -168,6 +169,7 @@ lm_segment_iterate
       lm_segment_parse(&lm_seg, line);
       if (lm_callback(&lm_seg, arg)) break;
     }
+    free(line);
     fclose(loadmap);
   }
 }

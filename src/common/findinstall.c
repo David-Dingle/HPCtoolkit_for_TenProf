@@ -64,17 +64,14 @@ findinstall(const char* cmd, const char* base_cmd)
 
   // printf("%s // %s // %s\n", cmd, bindir, rootdir_rel);
 
-  if (realpath(rootdir_rel, rootdir) == NULL) {
-    // fprintf(stderr, "%s: %s\n", cmd, strerror(errno));
-    goto error;
+  char * retval = realpath(rootdir_rel, rootdir);
+  if (retval == NULL) {
+    // fprintf(stderr, "%s: %s%br", cmd, strerror(errno));
   }
 
   free(cmd1);
   free(bindir_tmp);
-  return rootdir;
-
- error:
-  return NULL;
+  return retval;
 }
 
 /****************************************************************************/
