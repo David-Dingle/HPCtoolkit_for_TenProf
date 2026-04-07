@@ -628,24 +628,6 @@ times, all from the same source location. And you only have to find
 that location once. So, this option can be a useful tool if the
 overhead of recording all mallocs is prohibitive.
 
-Rarely, for some programs with complicated memory usage patterns, the
-`MEMLEAK` source can interfere with the application's memory
-allocation causing the program to segfault. If this happens, use the
-`hpcrun` debug (`dd`) variable `MEMLEAK_NO_HEADER` as a
-workaround.
-
-```
-hpcrun -e MEMLEAK -dd MEMLEAK_NO_HEADER app arg ...
-```
-
-The `MEMLEAK` source works by attaching a header or a footer to
-the application's `malloc`'d regions. Headers are faster but
-have a greater potential for interfering with an application. Footers
-have higher overhead (require an external lookup) but have almost no
-chance of interfering with an application. The
-`MEMLEAK_NO_HEADER` variable disables headers and uses only
-footers.
-
 ## Experimental Python Support
 
 This section provides a brief overview of how to use HPCToolkit to analyze the performance of Python-based applications.

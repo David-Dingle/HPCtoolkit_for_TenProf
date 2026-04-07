@@ -99,6 +99,9 @@ leakinfo_t leakinfo_NULL = { .magic = 0, .context = NULL, .bytes = 0 };
 #define HPCRUN_MEMLEAK_PROB  "HPCRUN_MEMLEAK_PROB"
 #define DEFAULT_PROB  0.1
 
+// can't capture this in memleak_initialize() because that is too early
+#define memleak_allow_header (ENABLED(MEMLEAK_HEADER_RISKY))
+
 
 /******************************************************************************
  * private data
@@ -308,8 +311,8 @@ memleak_get_malloc_loc(void *sys_ptr, size_t bytes, size_t align,
                        void **appl_ptr, leakinfo_t **info_ptr)
 {
 #if MEMLEAK_USE_HYBRID_LAYOUT
-  if ( (! ENABLED(MEMLEAK_NO_HEADER)) && align == 0
-       && memleak_same_page(sys_ptr, sys_ptr + leakinfo_size) )
+  if (memleak_allow_header && align == 0
+      && memleak_same_page(sys_ptr, sys_ptr + leakinfo_size))
   {
     *appl_ptr = sys_ptr + leakinfo_size;
     *info_ptr = sys_ptr;
@@ -336,12 +339,14 @@ memleak_get_free_loc(void *appl_ptr, void **sys_ptr, leakinfo_t **info_ptr)
 
 #if MEMLEAK_USE_HYBRID_LAYOUT
   // try header first
-  *info_ptr = (leakinfo_t *) (appl_ptr - leakinfo_size);
-  if (memleak_same_page(*info_ptr, appl_ptr)
-      && (*info_ptr)->magic == MEMLEAK_MAGIC
-      && (*info_ptr)->memblock == appl_ptr) {
-    *sys_ptr = *info_ptr;
-    return MEMLEAK_LOC_HEAD;
+  if (memleak_allow_header) {
+    *info_ptr = (leakinfo_t *) (appl_ptr - leakinfo_size);
+    if (memleak_same_page(*info_ptr, appl_ptr)
+        && (*info_ptr)->magic == MEMLEAK_MAGIC
+        && (*info_ptr)->memblock == appl_ptr) {
+      *sys_ptr = *info_ptr;
+      return MEMLEAK_LOC_HEAD;
+    }
   }
 #endif
 
