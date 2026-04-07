@@ -65,6 +65,7 @@
  E(IO), \
  E(MEMLEAK), \
  E(MEMLEAK_NO_HEADER), \
+ E(MEMLEAK_HEADER_RISKY), \
  E(MEMORY), \
  E(MPI_RISKY), \
  E(MPI), \
