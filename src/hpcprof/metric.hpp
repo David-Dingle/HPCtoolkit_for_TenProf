@@ -7,6 +7,7 @@
 #ifndef HPCTOOLKIT_PROFILE_METRIC_H
 #define HPCTOOLKIT_PROFILE_METRIC_H
 
+#include "../common/lean/metric_context.h"
 #include "accumulators.hpp"
 #include "attributes.hpp"
 #include "expression.hpp"
@@ -212,7 +213,23 @@ public:
 
     // Metrics may have an ordering id assigned to them by the Sources. This
     // number has no semantic meaning but may be of use for human presentation.
+    // It must be a globally unique identifier within the metric collection so
+    // that parent-child resolution via parentMetricOrderId works correctly.
     std::optional<unsigned int> orderId;
+
+    // Sibling ordering hint: when present, indicates the desired display
+    // position of this metric among its siblings (children of the same parent).
+    // This is distinct from orderId – it is a local, per-parent index (0, 1, …)
+    // and is NOT guaranteed to be globally unique.  It must never be used as a
+    // key for parent-child lookup; only orderId serves that role.
+    std::optional<unsigned int> siblingOrder;
+
+    // Parent-child hierarchy context.
+    // parentMetricOrderId: the orderId of this metric's parent, if it has one.
+    // dependencyType:      how this metric's values relate to those of its parent.
+    std::optional<unsigned int> parentMetricOrderId =
+        std::nullopt; // no parent by default
+    metric_context_dependency_t dependencyType = METRIC_CONTEXT_DEPENDENCY_NONE;
 
     bool operator==(const Settings& o) const noexcept { return name == o.name; }
   };
@@ -237,6 +254,24 @@ public:
   MetricScopeSet scopes() const noexcept { return u_settings().scopes; }
   Settings::visibility_t visibility() const noexcept { return u_settings().visibility; }
   std::optional<unsigned int> orderId() const noexcept { return u_settings().orderId; }
+
+  /// The desired display position of this metric among its siblings, if set.
+  // MT: Safe (const)
+  std::optional<unsigned int> siblingOrder() const noexcept {
+    return u_settings().siblingOrder;
+  }
+
+  /// The orderId of this metric's parent in the metric hierarchy, if any.
+  // MT: Safe (const)
+  std::optional<unsigned int> parentMetricOrderId() const noexcept {
+    return u_settings().parentMetricOrderId;
+  }
+
+  /// How this metric's values relate to its parent's values.
+  // MT: Safe (const)
+  metric_context_dependency_t dependencyType() const noexcept {
+    return u_settings().dependencyType;
+  }
 
   mutable ud_t userdata;
 
@@ -371,6 +406,24 @@ public:
   const Expression& formula() const noexcept { return u_settings().formula; }
   const std::string& format() const noexcept { return u_settings().format; }
   std::optional<unsigned int> orderId() const noexcept { return u_settings().orderId; }
+
+  /// The desired display position of this extra-statistic among its siblings, if set.
+  // MT: Safe (const)
+  std::optional<unsigned int> siblingOrder() const noexcept {
+    return u_settings().siblingOrder;
+  }
+
+  /// The orderId of this extra-statistic's parent metric in the hierarchy, if any.
+  // MT: Safe (const)
+  std::optional<unsigned int> parentMetricOrderId() const noexcept {
+    return u_settings().parentMetricOrderId;
+  }
+
+  /// How this extra-statistic's values relate to its parent metric's values.
+  // MT: Safe (const)
+  metric_context_dependency_t dependencyType() const noexcept {
+    return u_settings().dependencyType;
+  }
 
   /// Get whether this Statistic should be presented by default.
   // MT: Safe (const)

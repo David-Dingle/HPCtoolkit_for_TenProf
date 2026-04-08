@@ -27,6 +27,8 @@ common_lean_srcs = files(
   'hpcrun-fmt.c',
   'id-tuple.c',
   'mcs-lock.c',
+  'metric_context.c',
+  'metric_name_map.c',
   'pfq-rwlock.c',
   'placeholders.c',
   'procmaps.c',
@@ -58,6 +60,20 @@ test(
     dependencies: [threads_dep, gmock_dep, common_lean_deps],
   ),
   args: [files('elf-hash-example')],
+  protocol: 'gtest',
+)
+
+# ---------------------------------------------------------------------------
+# hpcrun-fmt metric-descriptor fread/fwrite compatibility tests
+# ---------------------------------------------------------------------------
+test(
+  'hpcrun-fmt-metricdesc',
+  executable(
+    'hpcrun-fmt-metricdesc-test',
+    files('hpcrun_fmt_metricdesc_test.cpp', 'metric_context_test.cpp'),
+    common_lean_srcs,
+    dependencies: [threads_dep, gmock_dep, gtest_main_dep, common_lean_deps],
+  ),
   protocol: 'gtest',
 )
 

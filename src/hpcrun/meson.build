@@ -3,7 +3,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 test_srcs = files(
+  '../common/lean/metric_context.c',
+  '../common/lean/metric_context_test.cpp',
+  '../common/lean/metric_name_map.c',
+  '../common/lean/metric_name_map_test.cpp',
   '../common/lean/usec_time.c',
+  'metrics_test.cpp',
   'sample-sources/exclude-test.cpp',
   'sample-sources/exclude.c',
   'sample-sources/perf/event_name_parser.c',

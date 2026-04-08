@@ -28,6 +28,7 @@
 #include "../common/lean/hpcio.h"
 #include "../common/lean/hpcfmt.h"
 #include "../common/lean/hpcrun-fmt.h"
+#include "../common/lean/metric_context.h"
 
 typedef hpcrun_metricVal_t cct_metric_data_t;
 
@@ -118,6 +119,41 @@ int hpcrun_set_new_metric_info_and_period(kind_info_t *kind, const char* name,
 int hpcrun_set_new_metric_info(kind_info_t *kind, const char* name);
 
 void hpcrun_set_metric_name(int metric_id, char* name);
+
+// support for metric hierarchy
+
+/// @brief set a parent metric for a given metric ID. The parent metric may no be created yet,
+/// and will be assigned once `hpcrun_metrics_data_finalize` is called.
+/// @param metric_id The ID of the metric to set the parent for.
+/// @param parent_name The name of the parent metric.
+void hpcrun_metric_set_parent(int metric_id, const char *parent_name);
+
+/// @brief set a parent metric for a given metric ID. The parent metric may no be created yet,
+/// and will be assigned once `hpcrun_metrics_data_finalize` is called.
+/// @param metric_id The ID of the metric to set the parent for.
+/// @param parent_name The name of the parent metric.
+/// @param order_id the order of the child.
+void hpcrun_metric_set_parent_ordered(int metric_id, const char *parent_name, int order_id);
+
+/// @brief get the parent metric for a given metric ID.
+/// @param metric_id The ID of the metric to get the parent for.
+/// @return The parent metric ID, or METRIC_CONTEXT_NO_PARENT if the metric has no parent,
+/// or METRIC_CONTEXT_ERROR if the metrics are not finalized.
+int hpcrun_metric_get_parent(int metric_id);
+
+
+int hpcrun_metric_get_order_id(int metric_id);
+
+/// @brief specify the metric's relationship type with the children, whether:
+///        - same unit: the value equals the sum of the children's value
+///        - same universe: the ratio equals the sum of the children's ratio
+///        - alternate: only one child can be displayed
+///        - place holder: the metric is just a place holder, no direct dependency
+void hpcrun_metric_set_dependency(int metric_id, metric_context_dependency_t val_dep);
+
+/// @brief Get the metric's relationship type with the children
+/// @return metric_context_dependency_t
+metric_context_dependency_t hpcrun_metric_get_dependency(int metric_id);
 
 // metric set operations
 

@@ -28,6 +28,8 @@
 #include "../common/lean/hpcfmt.h"
 #include "../common/lean/hpcrun-fmt.h"
 #include "../common/lean/spinlock.h"
+#include "../common/lean/metric_context.h"
+
 
 //*************************** Concrete Data Types ***************************
 
@@ -105,6 +107,7 @@ static struct dmap
   metric_upd_proc_t *proc;
 } * metric_data;
 
+
 kind_info_t *
 hpcrun_metrics_new_kind(void)
 {
@@ -125,6 +128,49 @@ typedef struct metric_data_list_t
 //***************************************************************************
 //  Local functions
 //***************************************************************************
+
+static int
+get_metric_id_from_desc(metric_desc_t *desc, int n_metrics)
+{
+  for (int i = 0; i< n_metrics; i++)
+  {
+    if (metric_data[i].desc == desc)
+      return i;
+  }
+  return -1;
+}
+
+/// @brief Finalizing metrics hierarchy by iterating all metrics and setting parent
+static void
+finalize_metrics_hierarchy(int n_metrics)
+{
+  if (atomic_load(&kind_state) != KIND_INITIALIZED)
+    return; // error message perhaps is more appropriate here
+
+  // assume metrics have been finalized, so it's safe to use metric_data
+  for (int i = 0; i < n_metrics; i++)
+  {
+    metric_desc_t *metric_desc = metric_data[i].desc;
+    if (!metric_desc) continue;
+
+    const char* parent_name = metric_context_get_parent_name(metric_desc);
+    if (parent_name)
+    {
+      metric_desc_t *parent_desc = metric_context_get_desc(parent_name);
+      // avoid circular references
+      if (!parent_desc || parent_desc == metric_desc )
+      {
+        fprintf(stderr, "Error: invalid parent metric '%s' for metric '%s'\n", parent_name, metric_desc->name);
+        exit(EXIT_FAILURE);
+      }
+      int parent_id = get_metric_id_from_desc(parent_desc, n_metrics);
+      if (parent_id >= 0)
+      {
+        metric_context_set_parent_by_id(metric_desc, parent_id);
+      }
+    }
+  }
+}
 
 //***************************************************************************
 //  Interface functions
@@ -178,10 +224,10 @@ void hpcrun_metrics_data_finalize()
     if (atomic_compare_exchange_strong(&kind_state, &old_state, KIND_INITIALIZING))
     {
       metric_data = hpcrun_malloc(num_kind_metrics * sizeof(struct dmap));
-
+      int n_metrics = 0;
       for (kind_info_t *kind = first_kind; kind != NULL; kind = kind->link)
       {
-        hpcrun_get_num_metrics(kind);
+        n_metrics += hpcrun_get_num_metrics(kind);
         for (metric_desc_list_t *l = kind->metric_data; l; l = l->next)
         {
           metric_data[l->g_id].desc = &l->val;
@@ -191,6 +237,9 @@ void hpcrun_metrics_data_finalize()
         }
       }
       atomic_store(&kind_state, KIND_INITIALIZED);
+
+      // once the metrics are finalized, we need to finalize the hierarchy
+      finalize_metrics_hierarchy(n_metrics);
     }
     else
     {
@@ -387,6 +436,9 @@ int hpcrun_set_new_metric_desc(kind_info_t *kind, const char *name,
   mdesc->formula = NULL;
   mdesc->format = NULL;
   mdesc->properties = prop;
+
+  metric_context_register_hierarchy(mdesc);
+
   return metric_id;
 }
 
@@ -665,4 +717,60 @@ cct_metric_data_t *fetch_metric(metric_data_list_t *metrics, int metric_id)
 {
   metric_data_list_t *rv = hpcrun_reify_metric_data_list_kind(metrics, metric_id);
   return &(rv->metrics->v1) + metric_data[metric_id].id;
+}
+
+static metric_desc_t*
+get_metric_desc_from_id(int metric_id)
+{
+  metric_desc_t *desc = NULL;
+  if (atomic_load(&kind_state) != KIND_INITIALIZED)
+    desc = hpcrun_id2metric_linked(metric_id);
+  else
+    desc = hpcrun_id2metric(metric_id);
+
+  return desc;
+}
+
+void
+hpcrun_metric_set_parent(int metric_id, const char *parent_name)
+{
+    hpcrun_metric_set_parent_ordered(metric_id, parent_name, 0);
+}
+
+void
+hpcrun_metric_set_parent_ordered(int metric_id, const char *parent_name, int order_id)
+{
+  metric_desc_t *desc = get_metric_desc_from_id(metric_id);
+  metric_context_set_parent_by_name_ordered(desc, parent_name, order_id);
+}
+
+int
+hpcrun_metric_get_parent(int metric_id)
+{
+  metric_desc_t *desc = get_metric_desc_from_id(metric_id);
+  return metric_context_get_parent_id(desc);
+}
+
+int
+hpcrun_metric_get_order_id(int metric_id)
+{
+    metric_desc_t *desc = get_metric_desc_from_id(metric_id);
+    return metric_context_get_orderId(desc);
+}
+
+/// @brief a short-cut interface to metric_contet's hpcrun_metric_set_dependency_type
+void
+hpcrun_metric_set_dependency(int metric_id, metric_context_dependency_t val_dep)
+{
+    metric_desc_t *desc = get_metric_desc_from_id(metric_id);
+    metric_context_set_dependency_type(desc, val_dep);
+}
+
+
+/// @brief a short-cut interface to metric_context's hpcrun_metric_get_dependency_type
+metric_context_dependency_t
+hpcrun_metric_get_dependency(int metric_id)
+{
+  metric_desc_t *desc = get_metric_desc_from_id(metric_id);
+  return metric_context_get_dependency_type(desc);
 }

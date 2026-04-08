@@ -8,7 +8,6 @@
 #define HPCTOOLKIT_PROFILE_SINKS_MetricsYAML_H
 
 #include "../sink.hpp"
-#include "../stdshim/filesystem.hpp"
 
 #include <iosfwd>
 
@@ -34,10 +33,13 @@ public:
   DataClass wavefronts() const noexcept override { return accepts(); }
   ExtensionClass requirements() const noexcept override { return {}; }
 
+  /// Emit the standard metric hierarchy YAML to the given stream.
+  /// Exposed as public to allow direct invocation from unit tests without
+  /// going through the filesystem-writing notifyWavefront() path.
+  void standard(std::ostream&);
+
 private:
   stdshim::filesystem::path dir;
-
-  void standard(std::ostream&);
 };
 
 } // namespace hpctoolkit::sinks

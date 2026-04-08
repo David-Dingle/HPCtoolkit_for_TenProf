@@ -7,6 +7,7 @@
 #include "hpcrun4.hpp"
 
 #include "../../common/lean/hpcrun-fmt.h"
+#include "../../common/lean/metric_context.h"
 #include "../../common/lean/placeholders.h"
 #include "../util/log.hpp"
 
@@ -257,9 +258,29 @@ bool Hpcrun4::realread(const DataClass& needed) try {
     std::vector<std::pair<std::string, ExtraStatistic::Settings>> estats;
     while ((id = hpcrun_sparse_next_metric(file, &m, 4.0)) > 0) {
       Metric::Settings settings{m.name, m.description};
-      settings.orderId = id;
+
+      int hpcrun_metric_orderId = metric_context_get_orderId(&m);
+
+      // hpcrun_sparse_next_metric() returns a 1-based counter (cur_metric_id starts
+      // at 0 and is pre-incremented before each return).  The on-disk parent.id field
+      // always uses 0-based metric indices (the file position of the parent metric),
+      // so settings.orderId MUST equal id - 1 for every metric so that a child's
+      // parentMetricOrderId (raw file index 0, 1, …) correctly resolves against the
+      // parent's orderId in metricByOrderId.
+      //
+      // The on-disk orderId field written by hpcrun is a *sibling ordering index*
+      // (0, 1, 2, … among children of the same parent).  It is NOT a globally unique
+      // metric identifier – multiple metrics can share the same value.  Using it as
+      // orderId would cause collisions in metricByOrderId and break parent lookup for
+      // any child whose parent's sibling-index differs from the parent's file position.
+      // It is therefore stored separately as siblingOrder for presentation ordering.
+      settings.orderId = id - 1;
+      if (hpcrun_metric_orderId > 0)
+        settings.siblingOrder = static_cast<unsigned int>(hpcrun_metric_orderId);
+
       settings.scopes = {MetricScope::execution, MetricScope::lex_aware,
                          MetricScope::function, MetricScope::point};
+
       switch (m.flags.fields.show) {
       case HPCRUN_FMT_METRIC_SHOW:
         break; // Default
@@ -285,6 +306,18 @@ bool Hpcrun4::realread(const DataClass& needed) try {
                             << (unsigned int)m.flags.fields.show << ", " << m.name
                             << " may be presented incorrectly.";
         break;
+      }
+
+      // Extract parent-child hierarchy info from m.context if available.
+      // The file format stores METRIC_CONTEXT_NO_PARENT (-1) as uint16_t 0xFFFF = 65535
+      // when written; hpcrun_fmt_metricDesc_fread reads it back as an unsigned value,
+      // so we must treat values outside [1, 65534] as "no parent".
+      if (m.context != nullptr) {
+        int raw_parent_id = m.context->parent.id;
+        if (raw_parent_id >= 0 && raw_parent_id < 65535) {
+          settings.parentMetricOrderId = static_cast<unsigned int>(raw_parent_id);
+        }
+        settings.dependencyType = m.context->dependency_type;
       }
 
       if (m.formula != nullptr && m.formula[0] != '\0') {
