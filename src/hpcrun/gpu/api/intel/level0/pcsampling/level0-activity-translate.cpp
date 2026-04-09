@@ -74,13 +74,13 @@ static const struct {
     // Stalled due to memory dependency or internal pipeline dependency for send.
     // The normalized sum of all cycles on all cores when the XVE was stalled with at least one
     // thread waiting for a Send unit to become available. Multiple stall reasons can qualify during the same cycle.
-    {&EuStalls::send_,      GPU_INST_STALL_GMEM},
+    {&EuStalls::send_,      GPU_INST_STALL_MEM_REQ}, // memory request congestion
 
     // The normalized sum of all cycles on all cores when the XVE was stalled with at least one
     // thread waiting for a Distance or Architecture Register File (ARF) dependency to resolve.
     // Multiple stall reasons can qualify during the same cycle.
     {&EuStalls::dist_,      GPU_INST_STALL_IDEPEND},
-    {&EuStalls::sbid_,      GPU_INST_STALL_IDEPEND},
+    {&EuStalls::sbid_,      GPU_INST_STALL_MEM_LAT},
     {&EuStalls::sync_,      GPU_INST_STALL_SYNC},
     {&EuStalls::insfetch_,  GPU_INST_STALL_IFETCH},
     {&EuStalls::other_,     GPU_INST_STALL_OTHER}

@@ -186,11 +186,13 @@ typedef struct instruction_metrics_t {
   macro("GCYCLES:STL:BE:MEM:GEN", GPU_INST_STALL_MEM,                            \
         "GPU exposed instruction issue stall cycles: await completion of a kind of memory "   \
         "access")                                                         \
+  macro("GCYCLES:STL:BE:MEM:LAT", GPU_INST_STALL_MEM_LAT,                            \
+        "GPU exposed instruction issue stall cycles: await completion of a load ")   \
+  macro("GCYCLES:STL:BE:MEM:BW", GPU_INST_STALL_MEM_REQ,                            \
+        "GPU exposed instruction issue stall cycles: memory request congestion")   \
   macro("GCYCLES:STL:BE:MEM:GBL", GPU_INST_STALL_GMEM,                          \
         "GPU exposed instruction issue stall cycles: await completion of a global memory "      \
         "access")                                                         \
-  macro("GCYCLES:STL:BE:MEM:THR", GPU_INST_STALL_MEM_THROTTLE,                  \
-        "GPU exposed instruction issue stall cycles: global memory request queue full")       \
   macro("GCYCLES:STL:BE:MEM:TEX", GPU_INST_STALL_TMEM,                          \
         "GPU exposed instruction issue stall cycles: texture memory request queue full")      \
   macro("GCYCLES:STL:BE:MEM:CNST", GPU_INST_STALL_CMEM,                          \
@@ -252,11 +254,11 @@ typedef struct instruction_metrics_t {
 #define       GCYCLES_STL_BE_COMP (GCYCLES_STL_BE + 1)
 #define         GCYCLES_STL_BE_COMP_INST_DEP (GCYCLES_STL_BE_COMP + 1)
 #define       GCYCLES_STL_BE_MEM (GCYCLES_STL_BE_COMP + 2)
-#define         GCYCLES_STL_BE_MEM_GEN  (GCYCLES_STL_BE_MEM + 1)
-#define         GCYCLES_STL_BE_MEM_GMEM (GCYCLES_STL_BE_MEM + 2)
-#define         GCYCLES_STL_BE_MEM_CMEM (GCYCLES_STL_BE_MEM + 3)
-#define         GCYCLES_STL_BE_MEM_TMEM (GCYCLES_STL_BE_MEM + 4)
-#define         GCYCLES_STL_BE_MEM_MTHR (GCYCLES_STL_BE_MEM + 5)
+#define         GCYCLES_STL_BE_MEM_LAT  (GCYCLES_STL_BE_MEM + 1)
+#define         GCYCLES_STL_BE_MEM_REQ  (GCYCLES_STL_BE_MEM + 2)
+#define         GCYCLES_STL_BE_MEM_GMEM (GCYCLES_STL_BE_MEM + 3)
+#define         GCYCLES_STL_BE_MEM_CMEM (GCYCLES_STL_BE_MEM + 4)
+#define         GCYCLES_STL_BE_MEM_TMEM (GCYCLES_STL_BE_MEM + 5)
 #define       GCYCLES_STL_BE_SYNC (GCYCLES_STL_BE_MEM + 6)
 #define       GCYCLES_STL_BE_SLP (GCYCLES_STL_BE_SYNC + 1)
 #define       GCYCLES_STL_BE_OTHR (GCYCLES_STL_BE_SLP + 1)
