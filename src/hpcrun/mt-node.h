@@ -55,11 +55,11 @@ typedef enum {
 
 void
 mt_node_dfs
-( 
+(
   mt_node_t *node,
   mt_node_fn_t fn,
   mt_traversal_t order,
-  void *arg 
+  void *arg
 );
 
 

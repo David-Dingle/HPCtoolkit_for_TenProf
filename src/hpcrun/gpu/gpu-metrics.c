@@ -311,7 +311,7 @@ static const unsigned int MAX_CHAR_FORMULA = 32;
 
 gpu_pipeline_status_t only_available = {1, 0};
 
-mt_node_info_t gpu_topdown_info[] = { 
+mt_node_info_t gpu_topdown_info[] = {
   { GCYCLES, "GPU Cycles", MT_NODE_NOPARENT, METRIC_ID_NONE, NULL },
   { GCYCLES_ISU, "Issues", GCYCLES, METRIC_ID_NONE, NULL },
   { GCYCLES_ISU_COMP, "Compute", GCYCLES_ISU, METRIC_ID_NONE, NULL },
@@ -356,7 +356,7 @@ mt_node_info_t gpu_topdown_info[] = {
   { GCYCLES_STL_BE_PIPE_RES, "Pipeline Resource Stall", GCYCLES_STL_BE, METRIC_ID_NONE, NULL },
 };
 
-int gpu_topdown_children[sizeof(gpu_topdown_info)/sizeof(mt_node_info_t)]; 
+int gpu_topdown_children[sizeof(gpu_topdown_info)/sizeof(mt_node_info_t)];
 
 typedef struct {
   int hier_index;
@@ -1594,11 +1594,11 @@ gpu_metrics_GBR_enable
 void
 mt_node_metric_create
 (
-  mt_node_t *node, 
+  mt_node_t *node,
   void *arg
 )
 {
-  int metric_id = 
+  int metric_id =
     hpcrun_set_new_metric_desc_and_period(topdown_kind, node->info->metric_name, node->info->metric_name,
       MetricFlags_ValFmt_Int, 1, metric_property_none);
   node->info->metric_index = metric_id;
@@ -1648,7 +1648,7 @@ gpu_metrics_GPU_INST_STALL_enable
   FORALL_GPU_INST_STALL(HIDE_INDEXED_METRIC);
 
   FINALIZE_METRIC_KIND();
- 
+
   FORALL_STL(POPULATE_TOPDOWN, gpu_kind);
 }
 
@@ -1660,7 +1660,7 @@ gpu_metrics_GPU_TopDown_create
 )
 {
   gpu_topdown_open_kind();
-  mt_node_t *root = 
+  mt_node_t *root =
     mt_hierarchy_create(gpu_topdown_info, sizeof(gpu_topdown_info)/sizeof(mt_node_info_t),
       mt_node_metric_create);
   mt_node_dfs(root, mt_node_set_dependencies, MT_TREE_PRE_ORDER, 0);

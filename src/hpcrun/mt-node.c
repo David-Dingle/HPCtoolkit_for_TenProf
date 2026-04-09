@@ -57,11 +57,11 @@ mt_node_link
     mt_node_t *next = parent->first_child;
     mt_node_t *prev = parent->first_child->prev;
 
-    // link before successor 
+    // link before successor
     child->next = next;
     next->prev = child;
 
-    // link after predecessor 
+    // link after predecessor
     child->prev = prev;
     prev->next = child;
   } else {
@@ -114,9 +114,9 @@ mt_node_map_children
 
 static void
 dfs_traverse
-( 
+(
   mt_node_t *node,
-  void *arg 
+  void *arg
 )
 {
   mt_node_apply_t *apply = (mt_node_apply_t *) arg;
@@ -167,12 +167,12 @@ mt_info_to_tree
 void
 mt_node_dump
 (
-  mt_node_t *node, 
+  mt_node_t *node,
   void *arg
 )
 {
   printf("%*s%s id = %d formula = %s\n",
-    node->depth * 2, "", 
+    node->depth * 2, "",
     node->info->metric_name,
     node->info->metric_index,
     node->info->formula
@@ -184,7 +184,7 @@ mt_node_dump
 static void
 node_formula_add_self
 (
-  mt_node_t *node, 
+  mt_node_t *node,
   void *arg
 )
 {
@@ -212,7 +212,7 @@ node_formula_add_self
 static void
 node_formula_create
 (
-  mt_node_t *node, 
+  mt_node_t *node,
   void *arg
 )
 {
@@ -247,11 +247,11 @@ node_formula_create
 
 void
 mt_node_dfs
-( 
+(
   mt_node_t *node,
   mt_node_fn_t fn,
   mt_traversal_t order,
-  void *arg 
+  void *arg
 )
 {
   mt_node_apply_t apply = { fn, arg, order };
@@ -303,7 +303,7 @@ mt_node_info_t nodes[] = {
 void
 mt_node_metric_create
 (
-  mt_node_t *node, 
+  mt_node_t *node,
   void *arg
 )
 {
@@ -315,7 +315,7 @@ mt_node_metric_create
 int
 main(int argc, char **argv)
 {
-  mt_node_t *root = 
+  mt_node_t *root =
     mt_hierarchy_create(nodes, sizeof(nodes)/sizeof(mt_node_info_t),
       mt_node_metric_create);
   mt_hierarchy_dump(root);
