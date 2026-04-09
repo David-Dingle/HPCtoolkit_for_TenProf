@@ -29,6 +29,13 @@
 // macros
 //*****************************************************************************
 
+#define DEBUG_TOPDOWN 0
+#if DEBUG_TOPDOWN
+#define PRINT_TD printf
+#else
+#define PRINT_TD(...)
+#endif
+
 #define TRACK_NVLINK 0
 
 #define DEBUG_PIPE_TYPES 0
@@ -129,7 +136,7 @@
   [index] =                                                                                               \
       hpcrun_set_new_metric_desc_and_period(APPLY(METRIC_KIND, CURRENT_METRIC)[index], metric_name, metric_desc, \
                                             MetricFlags_ValFmt_Int, 1, metric_property_none);             \
-      printf("creating metric %s (%d) %s\n", metric_name, APPLY(METRIC_ID, CURRENT_METRIC)[index], metric_desc); \
+      PRINT_TD("creating metric %s (%d) %s\n", metric_name, APPLY(METRIC_ID, CURRENT_METRIC)[index], metric_desc); \
   hpcrun_close_kind(APPLY(METRIC_KIND, CURRENT_METRIC)[index]);
 
 #define INITIALIZE_SINGLETON_METRIC_REAL(metric_name, index, metric_desc)                                 \
@@ -1619,9 +1626,9 @@ mt_node_set_dependencies
   if (node->parent && node->info->metric_index != METRIC_ID_NONE) {
     int index = ++gpu_topdown_children[node->parent->info->index];
     hpcrun_metric_set_parent_ordered(node->info->metric_index, node->parent->info->metric_name, index);
-    printf("%*s%s order_index=%d\n",node->depth*2, "", node->info->metric_name, index);
+    PRINT_TD("%*s%s order_index=%d\n",node->depth*2, "", node->info->metric_name, index);
   } else {
-    printf("%*s%s\n",node->depth*2, "", node->info->metric_name);
+    PRINT_TD("%*s%s\n",node->depth*2, "", node->info->metric_name);
   }
 }
 
@@ -1661,7 +1668,9 @@ gpu_metrics_GPU_TopDown_create
     mt_hierarchy_create(gpu_topdown_info, sizeof(gpu_topdown_info)/sizeof(mt_node_info_t),
       mt_node_metric_create);
   mt_node_dfs(root, mt_node_set_dependencies, MT_TREE_PRE_ORDER, 0);
+#if DEBUG_TOPDOWN
   mt_hierarchy_dump(root);
+#endif
   gpu_topdown_close_kind();
 }
 
