@@ -236,8 +236,9 @@ METHOD_FN(process_event_list)
         if (gpu_monitoring_instruction_sampling_is_enabled(GPU_INSTRUCTION_SAMPLING_HW)) {
           // only enable stall metrics if using HW support for PC sampling.
           // they are unavailable with host_trap SW support.
-          gpu_metrics_GPU_INST_TYPE_enable(); // instruction type metrics
-          gpu_metrics_GPU_INST_STALL_enable(); // stall metrics
+          gpu_metrics_GPU_INST_TYPE_enable(AMD_GPU); // instruction type metrics
+          gpu_metrics_GPU_INST_STALL_enable(AMD_GPU); // stall metrics
+          gpu_metrics_GPU_TopDown_create();
           gpu_metrics_GPU_PIPE_enable(); // pipeline utilization metrics
           gpu_metrics_GPU_UTIL_METRICS_enable(); // wave and SIMD utilization
         }

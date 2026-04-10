@@ -370,19 +370,21 @@ hpcrun_files_set_directory()
     int pathlen;
 
     if (jid == NULL) {
-      pathlen = snprintf(default_path, PATH_MAX,
+      pathlen = snprintf(default_path, PATH_MAX + 1,
                          "./hpctoolkit-%s-measurements", executable_name);
     } else {
-      pathlen = snprintf(default_path, PATH_MAX,
+      pathlen = snprintf(default_path, PATH_MAX + 1,
                          "./hpctoolkit-%s-measurements-%s", executable_name, jid);
     }
 
     if (pathlen == 0) {
       hpcrun_abort("hpcrun: could not create output directory - empty path name");
     }
+    if (pathlen >= PATH_MAX + 1) {
+      hpcrun_abort("hpcrun: could not create output directory - path name too long");
+    }
 
     path = default_path;
-    // N.B.: safe to skip checking for errors as realpath will notice them
   }
 
   int ret = mkdir(path, 0755);
@@ -391,10 +393,16 @@ hpcrun_files_set_directory()
                  path, strerror(errno));
   }
 
-  char* rpath = realpath(path, output_directory);
+  // Use realpath with a NULL buffer so libc allocates a buffer large enough
+  // for the fully-resolved path, avoiding overflow of the fixed-size
+  // output_directory array if the canonical path exceeds PATH_MAX.
+  char *rpath = realpath(path, NULL);
   if (!rpath) {
     hpcrun_abort("hpcrun: could not access directory `%s': %s", path, strerror(errno));
   }
+  strncpy(output_directory, rpath, PATH_MAX);
+  output_directory[PATH_MAX] = '\0';
+  free(rpath);
 }
 
 

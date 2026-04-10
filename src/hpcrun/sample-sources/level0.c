@@ -194,8 +194,9 @@ METHOD_FN(process_event_list)
 
     gpu_metrics_GPU_CYCLES_TYPE_enable();
     gpu_metrics_GPU_INST_enable(); // instruction counts
-    gpu_metrics_GPU_INST_TYPE_enable();
-    gpu_metrics_GPU_INST_STALL_enable();
+    gpu_metrics_GPU_INST_TYPE_enable(INTEL_GPU);
+    gpu_metrics_GPU_INST_STALL_enable(INTEL_GPU);
+    gpu_metrics_GPU_TopDown_create();
   }
 
   // Store PC sampling state for later use in level0_init

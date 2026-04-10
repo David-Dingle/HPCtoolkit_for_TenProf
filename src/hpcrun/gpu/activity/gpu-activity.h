@@ -120,12 +120,14 @@ typedef enum {
   GPU_INST_STALL_TMEM = 5,
   GPU_INST_STALL_SYNC = 6,
   GPU_INST_STALL_CMEM = 7,
-  GPU_INST_STALL_PIPE_BUSY = 8,
-  GPU_INST_STALL_MEM_THROTTLE = 9,
-  GPU_INST_STALL_OTHER = 10,
-  GPU_INST_STALL_SLEEP = 11,
-  GPU_INST_STALL_HIDDEN = 12,
-  GPU_INST_STALL_INVALID = 13
+  GPU_INST_STALL_MEM_LAT = 8,
+  GPU_INST_STALL_MEM_REQ = 9,
+  GPU_INST_STALL_PIPE_BUSY = 10,
+  GPU_INST_STALL_OTHER = 11,
+  GPU_INST_STALL_SLEEP = 12,
+  GPU_INST_STALL_NSEL = 13,
+  GPU_INST_STALL_HIDDEN = 14,
+  GPU_INST_STALL_INVALID = 15
 } gpu_inst_stall_t;
 
 typedef enum {
@@ -141,9 +143,9 @@ typedef enum {
   GPU_INST_TYPE_EXPORT, // graphics only: to transmit final pixel or vectex data
   GPU_INST_TYPE_MSG, // graphics pipeline control or interrupt CPU
   GPU_INST_TYPE_BARRIER, // wait for all threads in workgroup
+  GPU_INST_TYPE_JUMP,
   GPU_INST_TYPE_BRANCH_TAKEN,
   GPU_INST_TYPE_BRANCH_NOT_TAKEN,
-  GPU_INST_TYPE_JUMP,
   GPU_INST_TYPE_OTHER,
   GPU_INST_TYPE_UNKNOWN
 } gpu_inst_type_t;

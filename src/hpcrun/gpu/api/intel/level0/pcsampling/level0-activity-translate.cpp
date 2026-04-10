@@ -39,7 +39,7 @@
 //
 // Complete Intel EU stall reasons list:
 // - EuStalls::active_    → (not a stall, indicates active cycles)
-// - EuStalls::control_   → GPU_INST_STALL_NONE (control flow: branches, jumps, predication)
+// - EuStalls::control_   → (control flow: branches, jumps, predication)
 // - EuStalls::pipe_      → GPU_INST_STALL_PIPE_BUSY (pipeline/ALU execution units busy)
 // - EuStalls::send_      → GPU_INST_STALL_NONE (send messages: memory, sampler, URB, etc.)
 // - EuStalls::dist_      → GPU_INST_STALL_NONE (thread distribution/dispatch stalls)
@@ -74,13 +74,13 @@ static const struct {
     // Stalled due to memory dependency or internal pipeline dependency for send.
     // The normalized sum of all cycles on all cores when the XVE was stalled with at least one
     // thread waiting for a Send unit to become available. Multiple stall reasons can qualify during the same cycle.
-    {&EuStalls::send_,      GPU_INST_STALL_GMEM},
+    {&EuStalls::send_,      GPU_INST_STALL_MEM_REQ}, // memory request congestion
 
     // The normalized sum of all cycles on all cores when the XVE was stalled with at least one
     // thread waiting for a Distance or Architecture Register File (ARF) dependency to resolve.
     // Multiple stall reasons can qualify during the same cycle.
-    {&EuStalls::dist_,      GPU_INST_STALL_OTHER},
-    {&EuStalls::sbid_,      GPU_INST_STALL_MEM},
+    {&EuStalls::dist_,      GPU_INST_STALL_IDEPEND},
+    {&EuStalls::sbid_,      GPU_INST_STALL_MEM_LAT},
     {&EuStalls::sync_,      GPU_INST_STALL_SYNC},
     {&EuStalls::insfetch_,  GPU_INST_STALL_IFETCH},
     {&EuStalls::other_,     GPU_INST_STALL_OTHER}

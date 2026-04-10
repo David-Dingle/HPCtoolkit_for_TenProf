@@ -19,6 +19,7 @@
 #include "../metrics.h"
 #include "../safe-sampling.h"
 #include "../thread_data.h"
+#include "../mt-node.h"
 
 #include "activity/gpu-activity.h"
 #include "gpu-metrics.h"
@@ -27,6 +28,13 @@
 //*****************************************************************************
 // macros
 //*****************************************************************************
+
+#define DEBUG_TOPDOWN 0
+#if DEBUG_TOPDOWN
+#define PRINT_TD printf
+#else
+#define PRINT_TD(...)
+#endif
 
 #define TRACK_NVLINK 0
 
@@ -128,6 +136,7 @@
   [index] =                                                                                               \
       hpcrun_set_new_metric_desc_and_period(APPLY(METRIC_KIND, CURRENT_METRIC)[index], metric_name, metric_desc, \
                                             MetricFlags_ValFmt_Int, 1, metric_property_none);             \
+      PRINT_TD("creating metric %s (%d) %s\n", metric_name, APPLY(METRIC_ID, CURRENT_METRIC)[index], metric_desc); \
   hpcrun_close_kind(APPLY(METRIC_KIND, CURRENT_METRIC)[index]);
 
 #define INITIALIZE_SINGLETON_METRIC_REAL(metric_name, index, metric_desc)                                 \
@@ -243,6 +252,44 @@
   thrds_to_cover_latency_metric->formula = thrds_to_cover_latency_formula;                                                                            \
   thrds_to_cover_latency_metric->format = FORMAT_DISPLAY_INT
 
+#define FORALL_ISU(MACRO, GPU_KIND) \
+  MACRO(GCYCLES_ISU, GPU_INST_TYPE_ANY, GPU_KIND, NVIDIA_GPU | INTEL_GPU) \
+  MACRO(GCYCLES_ISU_COMP_VECT_MAT, GPU_INST_TYPE_MATRIX, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_COMP_VECT_VEC2, GPU_INST_TYPE_VECTOR_DUAL, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_COMP_VECT_VEC, GPU_INST_TYPE_VECTOR, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_COMP_SCLR, GPU_INST_TYPE_SCALAR, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_MEM_FLAT, GPU_INST_TYPE_FLAT, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_MEM_LDS, GPU_INST_TYPE_LDS, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_MEM_LDSD, GPU_INST_TYPE_LDS_DIRECT, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_MEM_TEX, GPU_INST_TYPE_TEXTURE, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_COMM_MSG, GPU_INST_TYPE_MSG, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_COMM_XPRT, GPU_INST_TYPE_EXPORT, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_CFLOW_JMP, GPU_INST_TYPE_JUMP, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_CFLOW_BR_TKN, GPU_INST_TYPE_BRANCH_TAKEN, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_CFLOW_BR_NTKN, GPU_INST_TYPE_BRANCH_NOT_TAKEN, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_SYNC, GPU_INST_TYPE_BARRIER, GPU_KIND, AMD_GPU) \
+  MACRO(GCYCLES_ISU_OTHR, GPU_INST_TYPE_OTHER, GPU_KIND, AMD_GPU)
+
+#define FORALL_STL(MACRO, GPU_KIND) \
+  MACRO(GCYCLES_HSTL_OTHER, GPU_INST_STALL_HIDDEN, GPU_KIND, NVIDIA_GPU | AMD_GPU) \
+  MACRO(GCYCLES_HSTL, GPU_INST_STALL_NSEL, GPU_KIND, NVIDIA_GPU | AMD_GPU) \
+  MACRO(GCYCLES_STL_FE_IFET, GPU_INST_STALL_IFETCH, GPU_KIND, NVIDIA_GPU | INTEL_GPU | AMD_GPU) \
+  MACRO(GCYCLES_STL_BE_COMP_INST_DEP,  GPU_INST_STALL_IDEPEND, GPU_KIND, NVIDIA_GPU | INTEL_GPU | AMD_GPU) \
+  MACRO(GCYCLES_STL_BE_MEM_LAT, GPU_INST_STALL_MEM_LAT, GPU_KIND, INTEL_GPU | AMD_GPU) \
+  MACRO(GCYCLES_STL_BE_MEM_REQ, GPU_INST_STALL_MEM_REQ, GPU_KIND, NVIDIA_GPU | INTEL_GPU) \
+  MACRO(GCYCLES_STL_BE_MEM_GMEM, GPU_INST_STALL_GMEM, GPU_KIND, NVIDIA_GPU) \
+  MACRO(GCYCLES_STL_BE_MEM_CMEM, GPU_INST_STALL_CMEM, GPU_KIND, NVIDIA_GPU) \
+  MACRO(GCYCLES_STL_BE_MEM_TMEM, GPU_INST_STALL_TMEM, GPU_KIND, NVIDIA_GPU) \
+  MACRO(GCYCLES_STL_BE_SYNC, GPU_INST_STALL_SYNC, GPU_KIND, NVIDIA_GPU | INTEL_GPU | AMD_GPU) \
+  MACRO(GCYCLES_STL_BE_SLP, GPU_INST_STALL_SLEEP, GPU_KIND, NVIDIA_GPU | AMD_GPU) \
+  MACRO(GCYCLES_STL_BE_OTHR, GPU_INST_STALL_OTHER, GPU_KIND, INTEL_GPU | AMD_GPU) \
+  MACRO(GCYCLES_STL_BE_PIPE_RES, GPU_INST_STALL_PIPE_BUSY, GPU_KIND, NVIDIA_GPU | INTEL_GPU | AMD_GPU)
+
+ #define POPULATE_TOPDOWN(td_metric_id, raw_metric_id, gpu_kind, supported_gpus) \
+  if ((gpu_kind) & (supported_gpus)) {                                               \
+    gpu_topdown_info[td_metric_id].metric_index =                                \
+      APPLY(METRIC_ID, CURRENT_METRIC)[raw_metric_id];                           \
+  }
 
 
 //*****************************************************************************
@@ -264,6 +311,70 @@ static const unsigned int MAX_CHAR_FORMULA = 32;
 
 gpu_pipeline_status_t only_available = {1, 0};
 
+mt_node_info_t gpu_topdown_info[] = {
+  { GCYCLES, "GPU Cycles", MT_NODE_NOPARENT, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU, "Issues", GCYCLES, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_COMP, "Compute", GCYCLES_ISU, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_COMP_VECT, "Vector", GCYCLES_ISU_COMP, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_COMP_VECT_MAT,  "Matrix", GCYCLES_ISU_COMP_VECT, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_COMP_VECT_VEC2, "Dual", GCYCLES_ISU_COMP_VECT, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_COMP_VECT_VEC,  "Single", GCYCLES_ISU_COMP_VECT, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_COMP_SCLR, "Scalar", GCYCLES_ISU_COMP, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_MEM, "Memory", GCYCLES_ISU, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_MEM_FLAT, "Flat", GCYCLES_ISU_MEM, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_MEM_LDS,  "LDS", GCYCLES_ISU_MEM, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_MEM_LDSD, "LDS Direct", GCYCLES_ISU_MEM, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_MEM_TEX, "Texture", GCYCLES_ISU_MEM, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_COMM, "Communication", GCYCLES_ISU, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_COMM_MSG,  "Message", GCYCLES_ISU_COMM, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_COMM_XPRT, "Export", GCYCLES_ISU_COMM, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_CFLOW, "Control Flow", GCYCLES_ISU, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_CFLOW_JMP, "Jump", GCYCLES_ISU_CFLOW, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_CFLOW_BR,  "Branch", GCYCLES_ISU_CFLOW, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_CFLOW_BR_TKN,  "Taken", GCYCLES_ISU_CFLOW_BR, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_CFLOW_BR_NTKN, "Not Taken", GCYCLES_ISU_CFLOW_BR, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_SYNC, "Synch Issues", GCYCLES_ISU, METRIC_ID_NONE, NULL },
+  { GCYCLES_ISU_OTHR, "Other Issues", GCYCLES_ISU, METRIC_ID_NONE, NULL },
+  { GCYCLES_HSTL, "Hidden Stall", GCYCLES, METRIC_ID_NONE, NULL },
+  { GCYCLES_HSTL_NSEL, "Not Selected", GCYCLES_HSTL, METRIC_ID_NONE, NULL },
+  { GCYCLES_HSTL_OTHER, "Other Hidden", GCYCLES_HSTL, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL, "Exposed Stall", GCYCLES, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_FE, "Front End Stall", GCYCLES_STL, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_FE_IFET, "Inst Fetch Stall", GCYCLES_STL_FE, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE, "Back End Stall", GCYCLES_STL, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_COMP, "Compute Stall", GCYCLES_STL_BE, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_COMP_INST_DEP, "Inst Depend Stall", GCYCLES_STL_BE_COMP, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_MEM, "Memory Stall", GCYCLES_STL_BE, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_MEM_LAT,  "Latency Stall", GCYCLES_STL_BE_MEM, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_MEM_REQ,  "Request Issue Stall", GCYCLES_STL_BE_MEM, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_MEM_GMEM, "Global Stall",   GCYCLES_STL_BE_MEM, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_MEM_CMEM, "Constant Stall", GCYCLES_STL_BE_MEM, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_MEM_TMEM, "Texture Stall",  GCYCLES_STL_BE_MEM, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_SYNC, "Synchronization Stall", GCYCLES_STL_BE, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_SLP,  "Sleep Stall", GCYCLES_STL_BE, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_OTHR, "Other Stall", GCYCLES_STL_BE, METRIC_ID_NONE, NULL },
+  { GCYCLES_STL_BE_PIPE_RES, "Pipeline Resource Stall", GCYCLES_STL_BE, METRIC_ID_NONE, NULL },
+};
+
+int gpu_topdown_children[sizeof(gpu_topdown_info)/sizeof(mt_node_info_t)];
+
+typedef struct {
+  int hier_index;
+  int meas_index;
+} metric_mapping_t;
+
+kind_info_t *topdown_kind = NULL;
+
+void
+gpu_topdown_open_kind()
+{
+  topdown_kind = hpcrun_metrics_new_kind();
+}
+
+void gpu_topdown_close_kind()
+{
+  hpcrun_close_kind(topdown_kind);
+}
 
 
 //*****************************************************************************
@@ -313,7 +424,6 @@ gpu_metrics_attribute_inst_type
   unsigned int sample_count
 )
 {
-#define METRIC_ID_NONE -1
 #define CASE(type) case type: metric_id = APPLY(METRIC_ID, GPU_INST_TYPE)[type]; break;
 
   int metric_id = METRIC_ID_NONE;
@@ -352,7 +462,6 @@ gpu_metrics_attribute_inst_metric
   unsigned int count
 )
 {
-#define METRIC_ID_NONE -1
 #define CASE(type) case type: metric_id = APPLY(METRIC_ID, GPU_UTIL_METRICS)[type]; break;
 
   int metric_id = METRIC_ID_NONE;
@@ -1355,12 +1464,14 @@ gpu_metrics_GPU_CYCLES_TYPE_enable
 #undef CURRENT_METRIC
 #define CURRENT_METRIC GPU_CYCLES_TYPE
   FORALL_GPU_CYCLES_TYPE(INITIALIZE_SINGLETON_METRIC_INT);
+
+  FORALL_GPU_CYCLES_TYPE(HIDE_INDEXED_METRIC);
 }
 
 void
 gpu_metrics_GPU_INST_TYPE_enable
 (
-  void
+  int gpu_kind
 )
 {
 #undef CURRENT_METRIC
@@ -1369,8 +1480,7 @@ gpu_metrics_GPU_INST_TYPE_enable
 
   FORALL_GPU_INST_TYPE(HIDE_INDEXED_METRIC);
 
-  SET_DISPLAY_INDEXED_METRIC(GPU_INST_TYPE, GPU_INST_TYPE_ANY,
-                             HPCRUN_FMT_METRIC_SHOW);
+  FORALL_ISU(POPULATE_TOPDOWN, gpu_kind);
 }
 
 
@@ -1411,6 +1521,16 @@ set_ratio_percent_metric(
   APPLY(METRIC_ID, GPU_UTIL_METRICS)[GPU_UTIL_METRICS_THR_UTL],
   APPLY(METRIC_ID, GPU_UTIL_METRICS)[GPU_UTIL_METRICS_THR_ACT],
   APPLY(METRIC_ID, GPU_UTIL_METRICS)[GPU_UTIL_METRICS_THR_AVL]);
+
+  SET_DISPLAY_INDEXED_METRIC(GPU_UTIL, GPU_UTIL_METRICS_WAVE_ACT,
+                             HPCRUN_FMT_METRIC_HIDE);
+  SET_DISPLAY_INDEXED_METRIC(GPU_UTIL, GPU_UTIL_METRICS_WAVE_AVL,
+                             HPCRUN_FMT_METRIC_HIDE);
+
+  SET_DISPLAY_INDEXED_METRIC(GPU_UTIL, GPU_UTIL_METRICS_THR_ACT,
+                             HPCRUN_FMT_METRIC_HIDE);
+  SET_DISPLAY_INDEXED_METRIC(GPU_UTIL, GPU_UTIL_METRICS_THR_AVL,
+                             HPCRUN_FMT_METRIC_HIDE);
 }
 
 
@@ -1424,9 +1544,13 @@ gpu_metrics_GPU_PIPE_enable
 #define CURRENT_METRIC GPU_PIPE_TYPE_ISU
   FORALL_GPU_PIPE_TYPE_ISU(INITIALIZE_SINGLETON_METRIC_INT);
 
+  FORALL_GPU_PIPE_TYPE_ISU(HIDE_INDEXED_METRIC);
+
 #undef CURRENT_METRIC
 #define CURRENT_METRIC GPU_PIPE_TYPE_STL
   FORALL_GPU_PIPE_TYPE_STL(INITIALIZE_SINGLETON_METRIC_INT);
+
+  FORALL_GPU_PIPE_TYPE_STL(HIDE_INDEXED_METRIC);
 }
 
 void
@@ -1482,9 +1606,50 @@ gpu_metrics_GBR_enable
 
 
 void
+mt_node_metric_create
+(
+  mt_node_t *node,
+  void *arg
+)
+{
+  int metric_id =
+    hpcrun_set_new_metric_desc_and_period(topdown_kind, node->info->metric_name, node->info->metric_name,
+      MetricFlags_ValFmt_Int, 1, metric_property_none);
+  node->info->metric_index = metric_id;
+
+  if (node->parent) hpcrun_set_display(metric_id, HPCRUN_FMT_METRIC_HIDE);
+
+  hpcrun_set_percent(metric_id, 1);
+
+  metric_desc_t *reg_metric = hpcrun_id2metric_linked(metric_id);
+  reg_metric->formula = node->info->formula;
+}
+
+void
+mt_node_set_dependencies
+(
+  mt_node_t *node,
+  void *arg
+)
+{
+  if (node->first_child && node->info->formula) {
+    // node has children AND node is in use (has a formula): state relationship to children
+    hpcrun_metric_set_dependency(node->info->metric_index, METRIC_CONTEXT_DEPENDENCY_PERCENT_PARENT);
+  }
+  if (node->parent && node->info->metric_index != METRIC_ID_NONE) {
+    int index = ++gpu_topdown_children[node->parent->info->index];
+    hpcrun_metric_set_parent_ordered(node->info->metric_index, node->parent->info->metric_name, index);
+    PRINT_TD("%*s%s order_index=%d\n",node->depth*2, "", node->info->metric_name, index);
+  } else {
+    PRINT_TD("%*s%s\n",node->depth*2, "", node->info->metric_name);
+  }
+}
+
+
+void
 gpu_metrics_GPU_INST_STALL_enable
 (
-  void
+  int gpu_kind
 )
 {
 #undef CURRENT_METRIC
@@ -1496,10 +1661,27 @@ gpu_metrics_GPU_INST_STALL_enable
 
   FORALL_GPU_INST_STALL(HIDE_INDEXED_METRIC);
 
-  SET_DISPLAY_INDEXED_METRIC(GPU_INST_STALL_ANY, GPU_INST_STALL_ANY,
-                             HPCRUN_FMT_METRIC_SHOW);
-
   FINALIZE_METRIC_KIND();
+
+  FORALL_STL(POPULATE_TOPDOWN, gpu_kind);
+}
+
+
+void
+gpu_metrics_GPU_TopDown_create
+(
+  void
+)
+{
+  gpu_topdown_open_kind();
+  mt_node_t *root =
+    mt_hierarchy_create(gpu_topdown_info, sizeof(gpu_topdown_info)/sizeof(mt_node_info_t),
+      mt_node_metric_create);
+  mt_node_dfs(root, mt_node_set_dependencies, MT_TREE_PRE_ORDER, 0);
+#if DEBUG_TOPDOWN
+  mt_hierarchy_dump(root);
+#endif
+  gpu_topdown_close_kind();
 }
 
 

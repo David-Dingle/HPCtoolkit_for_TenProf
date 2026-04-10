@@ -172,6 +172,7 @@ srcs = files(
   'metrics.c',
   'module-ignore-map.c',
   'monitor-exts/openmp.c',
+  'mt-node.c',
   'name.c',
   'ompt/ompt-callstack.c',
   'ompt/ompt-defer-write.c',
