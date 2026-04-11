@@ -73,7 +73,7 @@ ci performance report:
   stage: .post
   when: always
   image:
-    name: docker.io/python:3.14.2-alpine@sha256:31da4cb527055e4e3d7e9e006dffe9329f84ebea79eaca0a1f1c27ce61e40ca5
+    name: docker.io/python:3.14.4-alpine@sha256:01f125438100bb6b5770c0b1349e5200b23ca0ae20a976b5bd8628457af607ae
     entrypoint: [""]
   dependencies: []
   script:
