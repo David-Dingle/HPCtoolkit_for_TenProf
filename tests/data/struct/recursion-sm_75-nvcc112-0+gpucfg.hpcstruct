@@ -128,7 +128,7 @@ SPDX-License-Identifier: CC-BY-4.0
 <C i="45" l="51" v="{[0x15530-0x15540)}" t="0x14a80" d="NVIDIA sm_75"/>
 </P>
 </F>
-<F i="46" n="/usr/local/cuda-12.5/targets/x86_64-linux/include/cuda_device_runtime_api.h">
+<F i="46" n="/usr/local/cuda-13.2/targets/x86_64-linux/include/cuda_device_runtime_api.h">
 <P i="47" n="cudaMalloc" l="75" v="{[0x12480-0x12481)}">
 <S i="48" l="75" v="{[0x12480-0x126e0)}"/>
 <S i="49" l="77" v="{[0x126e0-0x12780)}"/>

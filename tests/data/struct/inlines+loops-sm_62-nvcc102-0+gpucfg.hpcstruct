@@ -186,7 +186,7 @@ SPDX-License-Identifier: CC-BY-4.0
 </L>
 </P>
 </F>
-<F i="84" n="/usr/local/cuda-12.5/targets/x86_64-linux/include/cuda_device_runtime_api.h">
+<F i="84" n="/usr/local/cuda-13.2/targets/x86_64-linux/include/cuda_device_runtime_api.h">
 <P i="85" n="cudaGetDevice" l="90" v="{[0x13460-0x13461)}">
 <S i="86" l="90" v="{[0x13460-0x134b8)}"/>
 <S i="87" l="92" v="{[0x134b8-0x13520)}"/>

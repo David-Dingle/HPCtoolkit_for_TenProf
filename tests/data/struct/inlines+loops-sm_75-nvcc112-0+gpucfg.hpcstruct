@@ -184,7 +184,7 @@ SPDX-License-Identifier: CC-BY-4.0
 </L>
 </P>
 </F>
-<F i="83" n="/usr/local/cuda-12.5/targets/x86_64-linux/include/cuda_device_runtime_api.h">
+<F i="83" n="/usr/local/cuda-13.2/targets/x86_64-linux/include/cuda_device_runtime_api.h">
 <P i="84" n="cudaMalloc" l="75" v="{[0x11e00-0x11e01)}">
 <S i="85" l="75" v="{[0x11e00-0x12060)}"/>
 <S i="86" l="77" v="{[0x12060-0x12100)}"/>

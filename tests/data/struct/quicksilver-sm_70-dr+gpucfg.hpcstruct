@@ -239,9 +239,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="131" l="93" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="132" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long*, unsigned long)" v="{}">
 <A i="133" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="134" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
+<A i="134" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
 <S i="135" l="226" v="{[0x44b90-0x44bb0) [0x44bc0-0x44bd0) [0x44c00-0x44c10) [0x44c30-0x44c50) [0x44cc0-0x44d20)}"/>
-<L i="136" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x44c50-0x44c51)}">
+<L i="136" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x44c50-0x44c51)}">
 <S i="137" l="226" v="{[0x44c50-0x44cc0)}"/>
 </L>
 </A>
@@ -275,9 +275,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="152" l="93" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="153" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long*, unsigned long)" v="{}">
 <A i="154" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="155" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
+<A i="155" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
 <S i="156" l="226" v="{[0x44ec0-0x44ee0) [0x44f00-0x44f20) [0x44f90-0x44fe0)}"/>
-<L i="157" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x44f20-0x44f21)}">
+<L i="157" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x44f20-0x44f21)}">
 <S i="158" l="226" v="{[0x44f20-0x44f90)}"/>
 </L>
 </A>
@@ -296,9 +296,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="164" l="93" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="165" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long*, unsigned long)" v="{}">
 <A i="166" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="167" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
+<A i="167" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
 <S i="168" l="226" v="{[0x454c0-0x454e0) [0x45500-0x45510) [0x45580-0x455e0)}"/>
-<L i="169" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x45510-0x45511)}">
+<L i="169" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x45510-0x45511)}">
 <S i="170" l="226" v="{[0x45510-0x45580)}"/>
 </L>
 </A>
@@ -317,9 +317,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="176" l="93" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="177" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long*, unsigned long)" v="{}">
 <A i="178" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="179" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
+<A i="179" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
 <S i="180" l="226" v="{[0x45170-0x451b0) [0x451d0-0x451f0) [0x45260-0x452c0)}"/>
-<L i="181" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x451f0-0x451f1)}">
+<L i="181" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x451f0-0x451f1)}">
 <S i="182" l="226" v="{[0x451f0-0x45260)}"/>
 </L>
 </A>
@@ -338,9 +338,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="188" l="87" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="189" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long*, unsigned long)" v="{}">
 <A i="190" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="191" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
+<A i="191" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_be3409d9_17_CollisionEvent_cc_a854d781::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
 <S i="192" l="226" v="{[0x45330-0x45350) [0x45370-0x45390) [0x45400-0x45450)}"/>
-<L i="193" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x45390-0x45391)}">
+<L i="193" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x45390-0x45391)}">
 <S i="194" l="226" v="{[0x45390-0x45400)}"/>
 </L>
 </A>
@@ -488,9 +488,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="309" l="93" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="310" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(unsigned long*, unsigned long)" v="{}">
 <A i="311" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="312" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
+<A i="312" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
 <S i="313" l="226" v="{[0x499a0-0x499c0) [0x499f0-0x49a00) [0x49a20-0x49a30) [0x49a50-0x49a70) [0x49ae0-0x49b40)}"/>
-<L i="314" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x49a70-0x49a71)}">
+<L i="314" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x49a70-0x49a71)}">
 <S i="315" l="226" v="{[0x49a70-0x49ae0)}"/>
 </L>
 </A>
@@ -509,9 +509,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="321" l="93" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="322" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(unsigned long*, unsigned long)" v="{}">
 <A i="323" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="324" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
+<A i="324" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
 <S i="325" l="226" v="{[0x4a500-0x4a520) [0x4a550-0x4a590) [0x4a5b0-0x4a5d0) [0x4a640-0x4a6a0)}"/>
-<L i="326" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x4a5d0-0x4a5d1)}">
+<L i="326" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x4a5d0-0x4a5d1)}">
 <S i="327" l="226" v="{[0x4a5d0-0x4a640)}"/>
 </L>
 </A>
@@ -564,7 +564,7 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="361" l="183" f="/tmp/quicksilver/src/QS_Vector.hh" n="" v="{}">
 <A i="362" l="99" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::QS::atomicCaptureAdd&lt;int&gt;(int&amp;, int, int&amp;)" v="{}">
 <A i="363" l="99" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="364" l="107" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(int*, int)" v="{}">
+<A i="364" l="107" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(int*, int)" v="{}">
 <S i="365" l="107" v="{[0x49db0-0x49dc0) [0x49e20-0x49e30)}"/>
 </A>
 </A>
@@ -597,9 +597,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="380" l="93" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="381" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(unsigned long*, unsigned long)" v="{}">
 <A i="382" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="383" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
+<A i="383" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_657d33cf_16_CycleTracking_cc_f7c06f68::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
 <S i="384" l="226" v="{[0x4a100-0x4a140) [0x4a160-0x4a180) [0x4a1f0-0x4a250)}"/>
-<L i="385" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x4a180-0x4a181)}">
+<L i="385" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x4a180-0x4a181)}">
 <S i="386" l="226" v="{[0x4a180-0x4a1f0)}"/>
 </L>
 </A>
@@ -1267,9 +1267,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="887" l="353" f="/tmp/quicksilver/src/Tallies.hh" n="" v="{}">
 <A i="888" l="87" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_59a9ba99_21_MC_Segment_Outcome_cc_4ac44025::QS::atomicAdd&lt;double&gt;(double&amp;, double)" v="{}">
 <A i="889" l="87" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="890" l="294" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/sm_60_atomic_functions.hpp" n="_INTERNAL_59a9ba99_21_MC_Segment_Outcome_cc_4ac44025::atomicAdd(double*, double)" v="{}">
+<A i="890" l="294" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/sm_60_atomic_functions.hpp" n="_INTERNAL_59a9ba99_21_MC_Segment_Outcome_cc_4ac44025::atomicAdd(double*, double)" v="{}">
 <S i="891" l="294" v="{[0x549d0-0x549f0) [0x54a10-0x54a20) [0x54a80-0x54b00)}"/>
-<L i="892" l="294" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/sm_60_atomic_functions.hpp" v="{[0x54a20-0x54a21)}">
+<L i="892" l="294" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/sm_60_atomic_functions.hpp" v="{[0x54a20-0x54a21)}">
 <S i="893" l="294" v="{[0x54a20-0x54a80)}"/>
 </L>
 </A>
@@ -1420,7 +1420,7 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="989" l="81" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="990" l="61" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_ec9a3cf6_26_MacroscopicCrossSection_cc_fa7d45aa::atomicExch(double*, double)" v="{}">
 <A i="991" l="61" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="992" l="231" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_ec9a3cf6_26_MacroscopicCrossSection_cc_fa7d45aa::atomicExch(unsigned long long*, unsigned long long)" v="{}">
+<A i="992" l="231" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_ec9a3cf6_26_MacroscopicCrossSection_cc_fa7d45aa::atomicExch(unsigned long long*, unsigned long long)" v="{}">
 <S i="993" l="231" v="{[0x55f40-0x55f60)}"/>
 </A>
 </A>
@@ -1772,9 +1772,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="1226" l="99" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
 <A i="1227" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_8938cc24_25_ParticleVaultContainer_cc_cbb02129::atomicAdd(unsigned long*, unsigned long)" v="{}">
 <A i="1228" l="49" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="1229" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_8938cc24_25_ParticleVaultContainer_cc_cbb02129::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
+<A i="1229" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_8938cc24_25_ParticleVaultContainer_cc_cbb02129::atomicAdd(unsigned long long*, unsigned long long)" v="{}">
 <S i="1230" l="226" v="{[0x59c00-0x59c50) [0x59c60-0x59c80) [0x59c90-0x59ca0) [0x59cc0-0x59d00) [0x59d70-0x59e00)}"/>
-<L i="1231" l="226" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x59d00-0x59d01)}">
+<L i="1231" l="226" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" v="{[0x59d00-0x59d01)}">
 <S i="1232" l="226" v="{[0x59d00-0x59d70)}"/>
 </L>
 </A>
@@ -1834,7 +1834,7 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="1271" l="183" f="/tmp/quicksilver/src/QS_Vector.hh" n="" v="{}">
 <A i="1272" l="99" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_8938cc24_25_ParticleVaultContainer_cc_cbb02129::QS::atomicCaptureAdd&lt;int&gt;(int&amp;, int, int&amp;)" v="{}">
 <A i="1273" l="99" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="1274" l="107" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_8938cc24_25_ParticleVaultContainer_cc_cbb02129::atomicAdd(int*, int)" v="{}">
+<A i="1274" l="107" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_8938cc24_25_ParticleVaultContainer_cc_cbb02129::atomicAdd(int*, int)" v="{}">
 <S i="1275" l="107" v="{[0x5a300-0x5a310) [0x5a340-0x5a350)}"/>
 </A>
 </A>
@@ -1879,7 +1879,7 @@ SPDX-License-Identifier: CC-BY-4.0
 <A i="1299" l="183" f="/tmp/quicksilver/src/QS_Vector.hh" n="" v="{}">
 <A i="1300" l="99" f="/tmp/quicksilver/src/QS_atomics.hh" n="_INTERNAL_8f02d54d_12_SendQueue_cc_4fcd1737::QS::atomicCaptureAdd&lt;int&gt;(int&amp;, int, int&amp;)" v="{}">
 <A i="1301" l="99" f="/tmp/quicksilver/src/QS_atomics.hh" n="" v="{}">
-<A i="1302" l="107" f="/usr/local/cuda-12.5/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_8f02d54d_12_SendQueue_cc_4fcd1737::atomicAdd(int*, int)" v="{}">
+<A i="1302" l="107" f="/usr/local/cuda-13.2/targets/x86_64-linux/include/device_atomic_functions.hpp" n="_INTERNAL_8f02d54d_12_SendQueue_cc_4fcd1737::atomicAdd(int*, int)" v="{}">
 <S i="1303" l="107" v="{[0x5a790-0x5a7d0)}"/>
 </A>
 </A>

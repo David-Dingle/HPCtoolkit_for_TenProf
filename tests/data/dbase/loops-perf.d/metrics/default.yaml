@@ -174,18 +174,18 @@ roots:
         render: [number]
         formula:
           inclusive:
-            standard: {sqrt: [{-: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}, 2]}]}]}
+            standard: {sqrt: [{"-": [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}, 2]}]}]}
           exclusive:
-            custom: {sqrt: [{-: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}, 2]}]}]}
-            standard: {sqrt: [{-: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-function, *perfx3a_x3a_cpu-clock-sum-1-function]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_cpu-clock-sum-1-function]}, 2]}]}]}
+            custom: {sqrt: [{"-": [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}, 2]}]}]}
+            standard: {sqrt: [{"-": [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-function, *perfx3a_x3a_cpu-clock-sum-1-function]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_cpu-clock-sum-1-function]}, 2]}]}]}
       CfVar:
         render: [number]
         formula:
           inclusive:
-            standard: {/: [{sqrt: [{-: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}, 2]}]}]}, {/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}]}
+            standard: {/: [{sqrt: [{"-": [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}, 2]}]}]}, {/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_cpu-clock-sum-1-execution]}]}
           exclusive:
-            custom: {/: [{sqrt: [{-: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}, 2]}]}]}, {/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}]}
-            standard: {/: [{sqrt: [{-: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-function, *perfx3a_x3a_cpu-clock-sum-1-function]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_cpu-clock-sum-1-function]}, 2]}]}]}, {/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_cpu-clock-sum-1-function]}]}
+            custom: {/: [{sqrt: [{"-": [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}, 2]}]}]}, {/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_cpu-clock-sum-1-lex_aware]}]}
+            standard: {/: [{sqrt: [{"-": [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-function, *perfx3a_x3a_cpu-clock-sum-1-function]}, {^: [{/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_cpu-clock-sum-1-function]}, 2]}]}]}, {/: [*perfx3a_x3a_cpu-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_cpu-clock-sum-1-function]}]}
       Min:
         render: [number]
         formula:
@@ -225,18 +225,18 @@ roots:
         render: [number]
         formula:
           inclusive:
-            standard: {sqrt: [{-: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-execution, *perfx3a_x3a_task-clock-sum-1-execution]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_task-clock-sum-1-execution]}, 2]}]}]}
+            standard: {sqrt: [{"-": [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-execution, *perfx3a_x3a_task-clock-sum-1-execution]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_task-clock-sum-1-execution]}, 2]}]}]}
           exclusive:
-            custom: {sqrt: [{-: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}, 2]}]}]}
-            standard: {sqrt: [{-: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-function, *perfx3a_x3a_task-clock-sum-1-function]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_task-clock-sum-1-function]}, 2]}]}]}
+            custom: {sqrt: [{"-": [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}, 2]}]}]}
+            standard: {sqrt: [{"-": [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-function, *perfx3a_x3a_task-clock-sum-1-function]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_task-clock-sum-1-function]}, 2]}]}]}
       CfVar:
         render: [number]
         formula:
           inclusive:
-            standard: {/: [{sqrt: [{-: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-execution, *perfx3a_x3a_task-clock-sum-1-execution]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_task-clock-sum-1-execution]}, 2]}]}]}, {/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_task-clock-sum-1-execution]}]}
+            standard: {/: [{sqrt: [{"-": [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-execution, *perfx3a_x3a_task-clock-sum-1-execution]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_task-clock-sum-1-execution]}, 2]}]}]}, {/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-execution, *perfx3a_x3a_task-clock-sum-1-execution]}]}
           exclusive:
-            custom: {/: [{sqrt: [{-: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}, 2]}]}]}, {/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}]}
-            standard: {/: [{sqrt: [{-: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-function, *perfx3a_x3a_task-clock-sum-1-function]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_task-clock-sum-1-function]}, 2]}]}]}, {/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_task-clock-sum-1-function]}]}
+            custom: {/: [{sqrt: [{"-": [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}, 2]}]}]}, {/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-lex_aware, *perfx3a_x3a_task-clock-sum-1-lex_aware]}]}
+            standard: {/: [{sqrt: [{"-": [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_x20_x5e_x20_2-function, *perfx3a_x3a_task-clock-sum-1-function]}, {^: [{/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_task-clock-sum-1-function]}, 2]}]}]}, {/: [*perfx3a_x3a_task-clock-sum-x5b_0x0x5d_-function, *perfx3a_x3a_task-clock-sum-1-function]}]}
       Min:
         render: [number]
         formula:
