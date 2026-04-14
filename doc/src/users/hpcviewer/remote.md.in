@@ -22,45 +22,35 @@ This prevents access to the socket by other users.
 
 To enable remote access to data on a host, one needs to build and install `hpcserver` on the host, as described in the next section.
 
-### Building and Installing `hpcserver`
+## Installing `hpcserver`
 
 `hpcserver` supports secure and efficient communication between a server containing an HPCToolkit database and an instance of `hpcviewer` running elsewhere. `hpcserver` is written entirely in Java and is designed for cross-platform compatibility. Below are the requirements and instructions for building and installing `hpcserver`.
 
 **Requirements**:
 
 - Java 17 or newer; download at [Adoptium](https://adoptium.net) or [Oracle JDK](https://www.oracle.com/java/technologies/downloads)
-- [Apache Maven](https://maven.apache.org/download.cgi) 3.9.x or newer
 
-## Compilation:
+## Instructions:
 
-```
-mvn clean package
-```
-To skip the unit tests, add `-DskipTests` option:
-```
-mvn clean package -DskipTests
-```
-
-
-## Installation
-- Go to server's `target` directory:
-  ```
-  cd server/target
-  ```
-- Copy a tarred hpcserver bundle (`org.hpctoolkit.db.server-*-bin.tar.gz`), and go to the installation directory:
-  ```
-  cp `org.hpctoolkit.db.server-*-bin.tar.gz` <install_directory>
-  ```
-  This `<install_directory>` will be used by hpcviewer to specify the location of hpcserver.
-- Unpack hpcserver bundle
-  ```
-  tar xf org.hpctoolkit.db.server-<version>-bin.tar.gz
-  ```
-- Optionally, bind hpcserver to a current Java path or a specific Java installation directory
-  ```
-  ./share/hpcserver/bind-java.sh -j  <java_path>
-  ```
-
+1. Go to database release page:  https://gitlab.com/hpctoolkit/database/-/releases
+2. Download the latest release binary package `server-<version>-bin.tar.gz`
+3. Go to the root installation directory. For instance:
+   ```
+   cd /opt/hpctoolkit/
+   ```
+3. Unpack the downloaded binary file 
+   ```
+   tar xf /path/download/server-<version>-bin.tar.gz
+   ```
+4. Optionally create a soft link to the server's directory
+   ```
+   ln -s server-<version>-bin  server
+   ```
+   Users will then enter `/opt/hpctoolkit/server` into hpcviewer as the path to the server.
+5. It is highly recommended to bind hpcserver to a Java installation directory
+   ```
+   server/share/hpcserver/bind-java.sh -j  <java_path>
+   ```
 
 ```{tip}
 - Always use the `share/hpcserver/bin-java.sh -j /path/to/java-jdk/root` when installing `hpcserver`.
