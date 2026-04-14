@@ -28,32 +28,42 @@ To enable remote access to data on a host, one needs to build and install `hpcse
 
 **Requirements**:
 
-- Java 17 or newer
-- Maven 3.8.4 or newer
+- Java 17 or newer; download at [Adoptium](https://adoptium.net) or [Oracle JDK](https://www.oracle.com/java/technologies/downloads)
+- [Apache Maven](https://maven.apache.org/download.cgi) 3.9.x or newer
 
-**Build and install**:
+## Compilation:
 
-1. Checkout the `main` branch of `hpcserver`:
+```
+mvn clean package
+```
+To skip the unit tests, add `-DskipTests` option:
+```
+mvn clean package -DskipTests
+```
 
-   ```
-   git clone https://gitlab.com/hpctoolkit/database
-   git checkout main
-   ```
 
-2. Build using Maven
+## Installation
+- Go to server's `target` directory:
+  ```
+  cd server/target
+  ```
+- Copy a tarred hpcserver bundle (`org.hpctoolkit.db.server-*-bin.tar.gz`), and go to the installation directory:
+  ```
+  cp `org.hpctoolkit.db.server-*-bin.tar.gz` <install_directory>
+  ```
+  This `<install_directory>` will be used by hpcviewer to specify the location of hpcserver.
+- Unpack hpcserver bundle
+  ```
+  tar xf org.hpctoolkit.db.server-<version>-bin.tar.gz
+  ```
+- Optionally, bind hpcserver to a current Java path or a specific Java installation directory
+  ```
+  ./share/hpcserver/bind-java.sh -j  <java_path>
+  ```
 
-   ```
-   mvn clean package
-   ```
-
-3. Install to a directory with the `install.sh` script
-   ```
-   ./scripts/install.sh -j /path/to/java-jdk/root /path/where/to/install/hpcserver
-   ```
-`install.sh` supports an optional `-f` argument, which forces an installation by skipping Java sanity checks.
 
 ```{tip}
-- Always use the `-j /path/to/java-jdk/root` arguments when installing `hpcserver`.
+- Always use the `share/hpcserver/bin-java.sh -j /path/to/java-jdk/root` when installing `hpcserver`.
 Just because `java` is on your path doesn't guarantee that it will be on the path of anyone trying to launch an instance of `hpcserver`.
 - When installing `hpcserver`, make sure that the `/path/to/java-jdk/root` is accessible to anyone who will be connecting to the platform with `hpcviewer` to launch an instance of `hpcserver`
 - For the convenience of users, `/path/where/to/install/hpcserver` should be short because remote users will need to type the path into a remote instance of `hpcviewer`. If convenient, `/path/where/to/install/hpcserver` can be `/path/to/hpctoolkit-installation`
