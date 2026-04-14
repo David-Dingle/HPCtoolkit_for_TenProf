@@ -76,6 +76,15 @@ include:
     when: always
     reports:
       junit: tmp/builddir*/meson-logs/testlog.junit.xml
+  # Skip if this fails due to undetected network issues. This tends to happen more often
+  # than desired on GitLab's CI runner fleet.
+  hooks:
+    pre_get_sources_script:
+      - >-
+        GIT_TERMINAL_PROMPT=0 git ls-remote --quiet "$CI_REPOSITORY_URL" NONEXISTENT_REF
+        || exit 86
+  allow_failure:
+    exit_codes: 86
 
 # Base job for jobs that compile and test in the same job
 .compile+test:
