@@ -142,7 +142,7 @@ compile_commands.json:
       optional: true
     - job: ubuntu24.04 arm64:compile
       optional: true
-  image: docker.io/alpine:3.23@sha256:25109184c71bdad752c8312a8623239686a9a2071e8825f20acb8f2198c3f659
+  image: docker.io/alpine:3.23@sha256:c69a6ff7c24d1ffa913798501d0e7104e0e9764e28eb44a930939f91ef829e64
   before_script:
     - apk add --no-cache jq
   script:
