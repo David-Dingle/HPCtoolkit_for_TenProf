@@ -1667,6 +1667,8 @@ int
 hpctrace_fmt_datum_pair_fprint(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_t flags,
                                 FILE* fs)
 {
+  static unsigned long long previous_time = 0;
+  unsigned long long current_time = (unsigned long long)x->start_time;
   fprintf(fs, "( start: %llu end: %llu duration: %llu ctxId: %u",
           (unsigned long long)x->start_time,
           (unsigned long long)x->end_time,
@@ -1675,7 +1677,14 @@ hpctrace_fmt_datum_pair_fprint(hpctrace_fmt_datum_pair_t* x, hpctrace_hdr_flags_
   if (HPCTRACE_HDR_FLAGS_GET_BIT(flags, HPCTRACE_HDR_FLAGS_DATA_CENTRIC_BIT_POS)) {
     fprintf(fs, " metricId: %u",  x->metricId);
   }
-  fputs(" )\n", fs);
+
+  if (previous_time != 0) {
+    fprintf(fs, " ) deltaTime: %lld\n", current_time - previous_time);
+  } else {
+    fputs(" ) \n", fs);
+  }
+
+  previous_time = x->end_time;
 
   return HPCFMT_OK;
 }
