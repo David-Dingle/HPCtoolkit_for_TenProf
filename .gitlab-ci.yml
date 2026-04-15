@@ -63,12 +63,6 @@ default:
       - runner_unsupported
       - unmet_prerequisites
       - data_integrity_failure
-    exit_codes: 68
-  hooks:
-    pre_get_sources_script:
-      - >-
-        GIT_TERMINAL_PROMPT=0 git ls-remote --quiet "$CI_REPOSITORY_URL" NONEXTISTENT_REF
-        || exit 68
 
 include:
   - local: ci/verify.gitlab-ci.yml
