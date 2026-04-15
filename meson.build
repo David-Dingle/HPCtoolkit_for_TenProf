@@ -165,53 +165,6 @@ papi_dep = dependency(
   version: '>=5.6.0',
   include_type: 'system',
 )
-
-if papi_dep.found()
-  # FIXME: In some versions and scenarios, PAPI starts up a shell child process during hpcrun
-  # initialization. Since the shell is also monitored, hpcrun becomes a fork-bomb that can
-  # ultimately take down a user session.
-  # Ref: https://gitlab.com/hpctoolkit/hpctoolkit/-/work_items/940
-  if find_program('mx_counters', required: false).found()
-    # In all known versions of PAPI, if `mx_counters` is present on the PATH, PAPI will spawn this
-    # child shell. If we found it now during build, it is likely to also be present at runtime, in
-    # which case hpcrun will be an unusable fork-bomb.
-    if get_option('papi').enabled()
-      error(
-        '''
-MX counters support found (mx_counters command). In this case enabling PAPI support in hpcrun will
-cause hpcrun to act as a fork-bomb and DOS your system.
-
-To fix this error, either:
-  1. Disable PAPI support with `-Dpapi=disabled`, or
-  2. Disable MX counters support.''',
-      )
-    else
-      warning(
-        'Disabling PAPI support to prevent hpcrun from becoming a fork-bomb: mx_counters found',
-      )
-      papi_dep = dependency('', required: false)
-    endif
-  elif papi_dep.version().version_compare('<7.0.0')
-    # In PAPI <=6.0.0, this child shell is spawned unconditionally, meaning every hpcrun command
-    # is a fork-bomb. Since hpcrun would be unusable, we prevent the entire build from completing.
-    if get_option('papi').enabled()
-      error(
-        '''
-PAPI is too old, in this scenario hpcrun will act as a fork-bomb and DOS your system.
-
-To fix this error, either:
-  1. Use a newer version of PAPI (7.0.0 or later), or
-  2. Disable PAPI support with `-Dpapi=disabled`.''',
-      )
-    else
-      warning(
-        'Disabling PAPI support to prevent hpcrun from becoming a fork-bomb: PAPI version is <7.0.0',
-      )
-      papi_dep = dependency('', required: false)
-    endif
-  endif
-endif
-
 papi_has_components = false
 if papi_dep.found()
   add_project_arguments('-DHPCRUN_SS_PAPI', language: ['c', 'cpp'])

@@ -213,6 +213,11 @@ METHOD_FN(init)
       }
     }
   }
+
+  // The Myrinet Express (mx) component calls popen() and triggers a
+  // fork bomb, so we turn it off.
+  PAPI_disable_component_by_name("mx");
+
   int ret = PAPI_library_init(PAPI_VER_CURRENT);
   monitor_enable_new_threads();
 
