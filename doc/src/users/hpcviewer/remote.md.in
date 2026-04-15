@@ -38,7 +38,7 @@ To enable remote access to data on a host, one needs to build and install `hpcse
    ```
    cd /opt/hpctoolkit/
    ```
-3. Unpack the downloaded binary file 
+3. Unpack the downloaded binary file
    ```
    tar xf /path/download/server-<version>-bin.tar.gz
    ```
