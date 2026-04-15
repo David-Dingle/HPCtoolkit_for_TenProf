@@ -198,11 +198,12 @@ level0_attribute_event
   level0_data_node_t* data = level0_event_map_lookup(event);
   if (data == NULL) return;
 
-  // Get ready to query time stamps
-  ze_device_properties_t props;
-  props.stype = ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES;
-  props.pNext = NULL;
-  f_zeDeviceGetProperties(hDevice, &props);
+  // Use the device handle stored in the data node so that the correct
+  // per-tile synchronized (host, device) timestamp pair and timer resolution
+  // are used when converting GPU ticks to host wall-clock times.
+  // Fall back to the global hDevice only if the data node has no handle
+  // (e.g. for events created before per-tile tracking was in place).
+  ze_device_handle_t event_hDevice = (data->hDevice != NULL) ? data->hDevice : hDevice;
 
   ze_result_t status = f_zeEventQueryStatus(event);
   level0_check_result(status, __LINE__);
@@ -215,10 +216,10 @@ level0_attribute_event
     timestamp.global.kernelStart, timestamp.global.kernelEnd);
 
   uint64_t start_host_time =
-    level0_convert_device_time_to_host_time(hDevice,
+    level0_convert_device_time_to_host_time(event_hDevice,
       timestamp.global.kernelStart);
   uint64_t end_host_time =
-    level0_convert_device_time_to_host_time(hDevice,
+    level0_convert_device_time_to_host_time(event_hDevice,
       timestamp.global.kernelEnd);
 
   // Attribute this event
@@ -314,9 +315,11 @@ level0_command_list_append_launch_kernel_entry
   // Lookup the command list and append the kernel launch to the command list
   level0_data_node_t ** command_list_data_head = level0_commandlist_map_lookup(command_list);
   int32_t device_id = hpcrun_level0_cmdlist_device_lookup(command_list);
+  ze_device_handle_t cmd_hDevice = hpcrun_level0_cmdlist_hdevice_lookup(command_list);
   if (command_list_data_head != NULL) {
     level0_data_node_t * data_for_kernel = level0_commandlist_append_kernel(command_list_data_head, kernel, event, event_pool);
     data_for_kernel->device_id = device_id;
+    data_for_kernel->hDevice = cmd_hDevice;
     // Associate the data entry with the event
     level0_event_map_insert(event, data_for_kernel);
   } else {
@@ -324,6 +327,7 @@ level0_command_list_append_launch_kernel_entry
     // This means we are dealing with an immediate command list
     level0_data_node_t * data_for_kernel = level0_commandlist_alloc_kernel(kernel, event, event_pool);
     data_for_kernel->device_id = device_id;
+    data_for_kernel->hDevice = cmd_hDevice;
     // Associate the data entry with the event
     level0_event_map_insert(event, data_for_kernel);
 #if LATE_BEGIN == 0
@@ -364,9 +368,11 @@ level0_command_list_append_launch_memcpy_entry
   // Lookup the command list and append the mempcy to the command list
   level0_data_node_t ** command_list_data_head = level0_commandlist_map_lookup(command_list);
   int32_t device_id = hpcrun_level0_cmdlist_device_lookup(command_list);
+  ze_device_handle_t cmd_hDevice = hpcrun_level0_cmdlist_hdevice_lookup(command_list);
   if (command_list_data_head != NULL) {
     level0_data_node_t * data_for_memcpy = level0_commandlist_append_memcpy(command_list_data_head, src_type, dst_type, mem_copy_size, event, event_pool);
     data_for_memcpy->device_id = device_id;
+    data_for_memcpy->hDevice = cmd_hDevice;
     // Associate the data entry with the event
     level0_event_map_insert(event, data_for_memcpy);
   } else {
@@ -374,6 +380,7 @@ level0_command_list_append_launch_memcpy_entry
     // This means we are dealing with an immediate command list
     level0_data_node_t * data_for_memcpy = level0_commandlist_alloc_memcpy(src_type, dst_type, mem_copy_size, event, event_pool);
     data_for_memcpy->device_id = device_id;
+    data_for_memcpy->hDevice = cmd_hDevice;
     // Associate the data entry with the event
     level0_event_map_insert(event, data_for_memcpy);
 #if LATE_BEGIN == 0

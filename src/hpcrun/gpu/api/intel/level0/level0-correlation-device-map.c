@@ -249,3 +249,17 @@ hpcrun_level0_cmdlist_device_lookup
 
   return device_id;
 }
+
+ze_device_handle_t
+hpcrun_level0_cmdlist_hdevice_lookup
+(
+  ze_command_list_handle_t command_list
+)
+{
+  pthread_mutex_lock(&cmdlist_mutex);
+  cmdlist_entry_t* entry = find_cmdlist_entry(command_list);
+  ze_device_handle_t device = (entry != NULL) ? entry->device : NULL;
+  pthread_mutex_unlock(&cmdlist_mutex);
+
+  return device;
+}
