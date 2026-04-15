@@ -72,6 +72,12 @@ hpcrun_level0_cmdlist_device_lookup
   ze_command_list_handle_t command_list
 );
 
+ze_device_handle_t
+hpcrun_level0_cmdlist_hdevice_lookup
+(
+  ze_command_list_handle_t command_list
+);
+
 #ifdef __cplusplus
 } // extern "C"
 #endif
