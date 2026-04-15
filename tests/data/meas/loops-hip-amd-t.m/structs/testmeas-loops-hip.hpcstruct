@@ -79,83 +79,83 @@ SPDX-License-Identifier: CC-BY-4.0
 <HPCToolkitStructure i="0" version="4.9" n="">
 <LM i="2" n="/builds/hpctoolkit/hpctoolkit/builddir/tests/data/meas/testmeas-loops-hip" has-calls="0" v="{}">
 <F i="3" n="[testmeas-loops-hip]">
-<P i="4" n="_start" l="0" v="{[0x2056b0-0x2056b1)}">
-<S i="5" l="0" v="{[0x2056b0-0x2056d6)}"/>
+<P i="4" n="_start" l="0" v="{[0x206530-0x206531)}">
+<S i="5" l="0" v="{[0x206530-0x206556)}"/>
 </P>
-<P i="6" n="_dl_relocate_static_pie" l="0" v="{[0x2056e0-0x2056e1)}">
-<S i="7" l="0" v="{[0x2056e0-0x2056e5)}"/>
+<P i="6" n="_dl_relocate_static_pie" l="0" v="{[0x206560-0x206561)}">
+<S i="7" l="0" v="{[0x206560-0x206565)}"/>
 </P>
-<P i="8" n="__do_init" l="0" v="{[0x2056f0-0x2056f1)}">
-<S i="9" l="0" v="{[0x2056f0-0x205737)}"/>
+<P i="8" n="__do_init" l="0" v="{[0x206570-0x206571)}">
+<S i="9" l="0" v="{[0x206570-0x2065a8)}"/>
 </P>
-<P i="10" n="__do_fini" l="0" v="{[0x205740-0x205741)}">
-<S i="11" l="0" v="{[0x205740-0x2057a1)}"/>
+<P i="10" n="__do_fini" l="0" v="{[0x2065b0-0x2065b1)}">
+<S i="11" l="0" v="{[0x2065b0-0x2065fa)}"/>
 </P>
-<P i="12" n="main" l="0" v="{[0x2057b0-0x2057b1)}">
-<S i="13" l="0" v="{[0x2057b0-0x205810) [0x205884-0x2058dc)}"/>
-<L i="14" l="0" f="[testmeas-loops-hip]" v="{[0x205810-0x205811)}">
-<S i="15" l="0" v="{[0x205810-0x205884)}"/>
+<P i="12" n="main" l="0" v="{[0x206600-0x206601)}">
+<S i="13" l="0" v="{[0x206600-0x206660) [0x2066d4-0x20672c)}"/>
+<L i="14" l="0" f="[testmeas-loops-hip]" v="{[0x206660-0x206661)}">
+<S i="15" l="0" v="{[0x206660-0x2066d4)}"/>
 </L>
 </P>
-<P i="16" n="__device_stub__kernmain()" ln="_ZL23__device_stub__kernmainv" l="0" v="{[0x2058e0-0x2058e1)}">
-<S i="17" l="0" v="{[0x2058e0-0x205929)}"/>
+<P i="16" n="__device_stub__kernmain()" ln="_ZL23__device_stub__kernmainv" l="0" v="{[0x206730-0x206731)}">
+<S i="17" l="0" v="{[0x206730-0x206779)}"/>
 </P>
-<P i="18" n="__hip_module_ctor" l="0" v="{[0x205930-0x205931)}">
-<S i="19" l="0" v="{[0x205930-0x20598b)}"/>
+<P i="18" n="__hip_module_ctor" l="0" v="{[0x206780-0x206781)}">
+<S i="19" l="0" v="{[0x206780-0x2067db)}"/>
 </P>
-<P i="20" n="__hip_module_dtor" l="0" v="{[0x205990-0x205991)}">
-<S i="21" l="0" v="{[0x205990-0x2059b2)}"/>
+<P i="20" n="__hip_module_dtor" l="0" v="{[0x2067e0-0x2067e1)}">
+<S i="21" l="0" v="{[0x2067e0-0x206802)}"/>
 </P>
-<P i="22" n="atexit" l="0" v="{[0x2059c0-0x2059c1)}">
-<S i="23" l="0" v="{[0x2059c0-0x2059d2)}"/>
+<P i="22" n="atexit" l="0" v="{[0x206810-0x206811)}">
+<S i="23" l="0" v="{[0x206810-0x206822)}"/>
 </P>
-<P i="24" n="_init" l="0" v="{[0x2059d4-0x2059d5)}">
-<S i="25" l="0" v="{[0x2059d4-0x2059ef)}"/>
+<P i="24" n="_init" l="0" v="{[0x206824-0x206825)}">
+<S i="25" l="0" v="{[0x206824-0x20683f)}"/>
 </P>
-<P i="26" n="_fini" l="0" v="{[0x2059f0-0x2059f1)}">
-<S i="27" l="0" v="{[0x2059f0-0x2059fd)}"/>
+<P i="26" n="_fini" l="0" v="{[0x206840-0x206841)}">
+<S i="27" l="0" v="{[0x206840-0x20684d)}"/>
 </P>
-<P i="28" n="__register_frame_info@plt" l="0" v="{[0x205a10-0x205a11)}">
-<S i="29" l="0" v="{[0x205a10-0x205a20)}"/>
+<P i="28" n="__register_frame_info@plt" l="0" v="{[0x206860-0x206861)}">
+<S i="29" l="0" v="{[0x206860-0x206870)}"/>
 </P>
-<P i="30" n="__cxa_finalize@plt" l="0" v="{[0x205a20-0x205a21)}">
-<S i="31" l="0" v="{[0x205a20-0x205a30)}"/>
+<P i="30" n="__cxa_finalize@plt" l="0" v="{[0x206870-0x206871)}">
+<S i="31" l="0" v="{[0x206870-0x206880)}"/>
 </P>
-<P i="32" n="__deregister_frame_info@plt" l="0" v="{[0x205a30-0x205a31)}">
-<S i="33" l="0" v="{[0x205a30-0x205a40)}"/>
+<P i="32" n="__deregister_frame_info@plt" l="0" v="{[0x206880-0x206881)}">
+<S i="33" l="0" v="{[0x206880-0x206890)}"/>
 </P>
-<P i="34" n="hipGetDeviceCount@plt" l="0" v="{[0x205a40-0x205a41)}">
-<S i="35" l="0" v="{[0x205a40-0x205a50)}"/>
+<P i="34" n="hipGetDeviceCount@plt" l="0" v="{[0x206890-0x206891)}">
+<S i="35" l="0" v="{[0x206890-0x2068a0)}"/>
 </P>
-<P i="36" n="__hipPushCallConfiguration@plt" l="0" v="{[0x205a50-0x205a51)}">
-<S i="37" l="0" v="{[0x205a50-0x205a60)}"/>
+<P i="36" n="__hipPushCallConfiguration@plt" l="0" v="{[0x2068a0-0x2068a1)}">
+<S i="37" l="0" v="{[0x2068a0-0x2068b0)}"/>
 </P>
-<P i="38" n="__hipPopCallConfiguration@plt" l="0" v="{[0x205a60-0x205a61)}">
-<S i="39" l="0" v="{[0x205a60-0x205a70)}"/>
+<P i="38" n="__hipPopCallConfiguration@plt" l="0" v="{[0x2068b0-0x2068b1)}">
+<S i="39" l="0" v="{[0x2068b0-0x2068c0)}"/>
 </P>
-<P i="40" n="hipLaunchKernel@plt" l="0" v="{[0x205a70-0x205a71)}">
-<S i="41" l="0" v="{[0x205a70-0x205a80)}"/>
+<P i="40" n="hipLaunchKernel@plt" l="0" v="{[0x2068c0-0x2068c1)}">
+<S i="41" l="0" v="{[0x2068c0-0x2068d0)}"/>
 </P>
-<P i="42" n="hipGetLastError@plt" l="0" v="{[0x205a80-0x205a81)}">
-<S i="43" l="0" v="{[0x205a80-0x205a90)}"/>
+<P i="42" n="hipGetLastError@plt" l="0" v="{[0x2068d0-0x2068d1)}">
+<S i="43" l="0" v="{[0x2068d0-0x2068e0)}"/>
 </P>
-<P i="44" n="hipDeviceSynchronize@plt" l="0" v="{[0x205a90-0x205a91)}">
-<S i="45" l="0" v="{[0x205a90-0x205aa0)}"/>
+<P i="44" n="hipDeviceSynchronize@plt" l="0" v="{[0x2068e0-0x2068e1)}">
+<S i="45" l="0" v="{[0x2068e0-0x2068f0)}"/>
 </P>
-<P i="46" n="std::__ostream_insert&lt;char, std::char_traits&lt;char&gt; &gt;(std::basic_ostream&lt;char, std::char_traits&lt;char&gt; &gt;&amp;, char const*, long)@plt" ln="_ZSt16__ostream_insertIcSt11char_traitsIcEERSt13basic_ostreamIT_T0_ES6_PKS3_l@plt" l="0" v="{[0x205aa0-0x205aa1)}">
-<S i="47" l="0" v="{[0x205aa0-0x205ab0)}"/>
+<P i="46" n="std::__ostream_insert&lt;char, std::char_traits&lt;char&gt; &gt;(std::basic_ostream&lt;char, std::char_traits&lt;char&gt; &gt;&amp;, char const*, long)@plt" ln="_ZSt16__ostream_insertIcSt11char_traitsIcEERSt13basic_ostreamIT_T0_ES6_PKS3_l@plt" l="0" v="{[0x2068f0-0x2068f1)}">
+<S i="47" l="0" v="{[0x2068f0-0x206900)}"/>
 </P>
-<P i="48" n="__hipRegisterFatBinary@plt" l="0" v="{[0x205ab0-0x205ab1)}">
-<S i="49" l="0" v="{[0x205ab0-0x205ac0)}"/>
+<P i="48" n="__hipRegisterFatBinary@plt" l="0" v="{[0x206900-0x206901)}">
+<S i="49" l="0" v="{[0x206900-0x206910)}"/>
 </P>
-<P i="50" n="__hipRegisterFunction@plt" l="0" v="{[0x205ac0-0x205ac1)}">
-<S i="51" l="0" v="{[0x205ac0-0x205ad0)}"/>
+<P i="50" n="__hipRegisterFunction@plt" l="0" v="{[0x206910-0x206911)}">
+<S i="51" l="0" v="{[0x206910-0x206920)}"/>
 </P>
-<P i="52" n="__hipUnregisterFatBinary@plt" l="0" v="{[0x205ad0-0x205ad1)}">
-<S i="53" l="0" v="{[0x205ad0-0x205ae0)}"/>
+<P i="52" n="__hipUnregisterFatBinary@plt" l="0" v="{[0x206920-0x206921)}">
+<S i="53" l="0" v="{[0x206920-0x206930)}"/>
 </P>
-<P i="54" n="__cxa_atexit@plt" l="0" v="{[0x205ae0-0x205ae1)}">
-<S i="55" l="0" v="{[0x205ae0-0x205af0)}"/>
+<P i="54" n="__cxa_atexit@plt" l="0" v="{[0x206930-0x206931)}">
+<S i="55" l="0" v="{[0x206930-0x206940)}"/>
 </P>
 </F>
 </LM>
