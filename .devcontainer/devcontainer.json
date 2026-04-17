@@ -20,7 +20,7 @@
   "features": {
     "./features/pixi/": {}
   },
-  "image": "registry.gitlab.com/hpctoolkit/rtt-images:2.0.0",
+  "image": "registry.gitlab.com/hpctoolkit/rtt-images:2.0.1",
   "mounts": [
     {
       "source": "hpctoolkit-builddir-${devcontainerId}",

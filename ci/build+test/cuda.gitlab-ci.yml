@@ -244,7 +244,7 @@ cuda13.0 amd64:compile:
     BUILD_SLUG: cuda13.0-amd64
     CUDA_VER: "13.0"
   image: &image_amd64
-    name: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0@sha256:c8504f90904d660f3284685be6e35c8b4a92f80675d767d630351fd877b8fb5f
+    name: registry.gitlab.com/hpctoolkit/rtt-images:2.0.1@sha256:aa6809fe7499232f23ae21898de785659a78300862039550b4be6ec96c5057c3
     docker:
       platform: linux/amd64
 
