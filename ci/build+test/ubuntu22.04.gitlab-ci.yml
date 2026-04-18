@@ -34,7 +34,7 @@ ubuntu22.04 amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/ubuntu22.04:2.0.0@sha256:a3ca608bca1d8027cc47cdc219986d52737338527765bbc40b16366fe13fbf60
+    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/ubuntu22.04:2.0.1@sha256:3eae103a1525104a5da97867348a777fe4aad98e7d81ceb09bb58d085d32aee6
     docker:
       platform: linux/amd64
 
