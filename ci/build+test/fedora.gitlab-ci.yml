@@ -34,7 +34,7 @@ fedora amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/fedora:2.0.0@sha256:630f3bfb669bf60bc8f3dcaf7dbd7f0a676f27be24d35d740fdc43ced151847c
+    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/fedora:2.0.1@sha256:25bc3ef6134aa171d4317a8a8766b45e772c884d914413d532c8fd8f9bab84ee
     docker:
       platform: linux/amd64
 
