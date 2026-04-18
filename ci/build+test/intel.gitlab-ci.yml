@@ -26,7 +26,7 @@ intel amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images:2.0.0@sha256:c8504f90904d660f3284685be6e35c8b4a92f80675d767d630351fd877b8fb5f
+    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images:2.0.1@sha256:aa6809fe7499232f23ae21898de785659a78300862039550b4be6ec96c5057c3
     docker:
       platform: linux/amd64
 

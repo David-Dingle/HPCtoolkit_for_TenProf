@@ -15,7 +15,7 @@ clang-format:
   needs: []
   rules:
     - if: *on_gitlab
-  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0@sha256:c8504f90904d660f3284685be6e35c8b4a92f80675d767d630351fd877b8fb5f
+  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.1@sha256:aa6809fe7499232f23ae21898de785659a78300862039550b4be6ec96c5057c3
   script:
     - meson setup --backend=ninja builddir
     - if ninja -C builddir/ clang-format-check; then exit 0; fi
@@ -36,7 +36,7 @@ clang-format:
   needs: []
   rules:
     - if: *on_gitlab
-  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.0@sha256:c8504f90904d660f3284685be6e35c8b4a92f80675d767d630351fd877b8fb5f
+  image: registry.gitlab.com/hpctoolkit/rtt-images:2.0.1@sha256:aa6809fe7499232f23ae21898de785659a78300862039550b4be6ec96c5057c3
   cache:
     - key: meson-packagecache
       when: always
