@@ -27,7 +27,7 @@ opensuse15 amd64:compile:
     - if: &on_gitlab $CI_SERVER_FQDN == "gitlab.com"
   tags: [$GITLAB_SAAS_LINUX_MAX_AMD64]
   image: &image_amd64
-    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/opensuseleap15.6:2.0.0@sha256:196760371f31cd64effe895799a183951aa001570447ad56435383ba0cac430a
+    name: &image_name registry.gitlab.com/hpctoolkit/rtt-images/opensuseleap15.6:2.0.1@sha256:cdce9c76c74a92e7fbe0a1c2f7df24ff137941ff57051f679b0358e37e8e7bb7
     docker:
       platform: linux/amd64
 
