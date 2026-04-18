@@ -65,7 +65,7 @@ cuda12.0 amd64:compile:
     BUILD_SLUG: cuda12.0-amd64
     CUDA_VER: "12.0"
   image: &image_rhel9_amd64
-    name: &image_rhel9_name registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.0@sha256:17ef9358339e2bda2ae6bff3b8d919c8a176e46f172eac64fa7f7ca3081062f7
+    name: &image_rhel9_name registry.gitlab.com/hpctoolkit/rtt-images/almalinux9:2.0.1@sha256:2bef408cb9e4ecbe8f7742be2112f3db32c97e8b06894d498a103b30a1f8843e
     docker:
       platform: linux/amd64
 
