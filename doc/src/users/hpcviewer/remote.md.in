@@ -22,38 +22,38 @@ This prevents access to the socket by other users.
 
 To enable remote access to data on a host, one needs to build and install `hpcserver` on the host, as described in the next section.
 
-### Building and Installing `hpcserver`
+## Installing `hpcserver`
 
 `hpcserver` supports secure and efficient communication between a server containing an HPCToolkit database and an instance of `hpcviewer` running elsewhere. `hpcserver` is written entirely in Java and is designed for cross-platform compatibility. Below are the requirements and instructions for building and installing `hpcserver`.
 
 **Requirements**:
 
-- Java 17 or newer
-- Maven 3.8.4 or newer
+- Java 17 or newer; download at [Adoptium](https://adoptium.net) or [Oracle JDK](https://www.oracle.com/java/technologies/downloads)
 
-**Build and install**:
+## Instructions:
 
-1. Checkout the `main` branch of `hpcserver`:
-
+1. Go to database release page:  https://gitlab.com/hpctoolkit/database/-/releases
+2. Download the latest release binary package `server-<version>-bin.tar.gz`
+3. Go to the root installation directory. For instance:
    ```
-   git clone https://gitlab.com/hpctoolkit/database
-   git checkout main
+   cd /opt/hpctoolkit/
    ```
-
-2. Build using Maven
-
+3. Unpack the downloaded binary file
    ```
-   mvn clean package
+   tar xf /path/download/server-<version>-bin.tar.gz
    ```
-
-3. Install to a directory with the `install.sh` script
+4. Optionally create a soft link to the server's directory
    ```
-   ./scripts/install.sh -j /path/to/java-jdk/root /path/where/to/install/hpcserver
+   ln -s server-<version>-bin  server
    ```
-`install.sh` supports an optional `-f` argument, which forces an installation by skipping Java sanity checks.
+   Users will then enter `/opt/hpctoolkit/server` into hpcviewer as the path to the server.
+5. It is highly recommended to bind hpcserver to a Java installation directory
+   ```
+   server/share/hpcserver/bind-java.sh -j  <java_path>
+   ```
 
 ```{tip}
-- Always use the `-j /path/to/java-jdk/root` arguments when installing `hpcserver`.
+- Always use the `share/hpcserver/bin-java.sh -j /path/to/java-jdk/root` when installing `hpcserver`.
 Just because `java` is on your path doesn't guarantee that it will be on the path of anyone trying to launch an instance of `hpcserver`.
 - When installing `hpcserver`, make sure that the `/path/to/java-jdk/root` is accessible to anyone who will be connecting to the platform with `hpcviewer` to launch an instance of `hpcserver`
 - For the convenience of users, `/path/where/to/install/hpcserver` should be short because remote users will need to type the path into a remote instance of `hpcviewer`. If convenient, `/path/where/to/install/hpcserver` can be `/path/to/hpctoolkit-installation`
