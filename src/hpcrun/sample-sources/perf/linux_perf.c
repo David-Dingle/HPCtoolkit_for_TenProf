@@ -887,6 +887,8 @@ METHOD_FN(process_event_list)
         // special registration for customized event
         event_desc[num_events].metric_custom->register_fn( lnux_kind, &event_desc[num_events] );
         METHOD_CALL(self, store_event, event_desc[num_events].attr.config, threshold);
+        num_events++;
+
         continue;
       }
     }
@@ -1029,9 +1031,9 @@ METHOD_FN(gen_event_set)
     // initialize this event. If it's valid, we set the metric for the event
     if (!perf_thread_init( ev_info, ev_thread, group_fd) ) {
       if (errno == EINVAL)
-        EEMSG("Error to initialize %s: Too many events or %s", event_desc[i].metric_desc->name, strerror(errno));
+        EEMSG("Error to initialize: Too many events or %s", strerror(errno));
       else
-        EEMSG("Error to initialize %s: %s", event_desc[i].metric_desc->name, strerror(errno));
+        EEMSG("Error to initialize: %s", strerror(errno));
       exit(1);
     }
   }
