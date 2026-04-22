@@ -269,8 +269,8 @@ void kernel_blocking_init()
 {
   event_kernel_blocking.name         = EVNAME_KERNEL_BLOCK;
   event_kernel_blocking.desc         = "Approximation of a thread's blocking time in the Linux kernel."
-                                       " This event is only available on Linux kernel 4.3 or newer,   "
-				       " and perf_event_paranoid must be < 2";
+                                       " This event is only available on Linux kernel 4.3 or newer, "
+                                       " and perf_event_paranoid must be < 2";
   event_kernel_blocking.register_fn  = register_blocking;   // call backs
   event_kernel_blocking.handler_fn   = NULL;            // No call backs: we want all event to call us
   event_kernel_blocking.metric_index = 0;               // these fields to be defined later
