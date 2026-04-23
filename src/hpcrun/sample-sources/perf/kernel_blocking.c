@@ -197,12 +197,6 @@ kernel_block_handler( event_thread_t *current_event, sample_val_t sv,
 static void
 register_blocking(kind_info_t *kb_kind, event_info_t *event_desc)
 {
-  int level = perf_util_get_paranoid_level();
-  if (level >= 2) {
-    EEMSG("FATAL: hpcrun unable to measure %s event because /proc/sys/kernel/perf_event_paranoid >= 2.", EVNAME_KERNEL_BLOCK);
-    exit(1);
-  }
-
   blocktime_kind = hpcrun_metrics_new_kind();
   // ------------------------------------------
   // create metric to compute blocking time
