@@ -827,10 +827,25 @@ if opencl_dep.found()
   endif
 endif
 
+# Find support for Intel GPU binary analysis, which requires IGA
+iga_dep = dependency(
+  'IGA',
+  method: 'cmake',
+  cmake_module_path: 'cmake',
+  required: get_option('level0'),
+  include_type: 'system',
+)
+if iga_dep.found()
+  add_project_arguments('-DENABLE_IGA', language: ['c', 'cpp'])
+endif
+
 # Find support for Intel performance monitoring via Level Zero.
 level0_dep = dependency(
   'level-zero',
-  required: get_option('level0'),
+  required: get_option('level0').require(
+    iga_dep.found(),
+    error_message: 'Level Zero support requires IGA',
+  ),
   version: '>=1.16.0',
   include_type: 'system',
 )
@@ -863,29 +878,21 @@ if level0_dep.found()
   endif
 endif
 
-# Find support for instruction level collection, which requires IGC and IGA
-_gtpin_f = get_option('gtpin').require(
-  level0_dep.found(),
-  error_message: 'gtpin is only available with level0',
-)
-iga_dep = dependency(
-  'IGA',
-  method: 'cmake',
-  cmake_module_path: 'cmake',
-  required: _gtpin_f,
-  include_type: 'system',
-)
-if iga_dep.found()
-  add_project_arguments('-DENABLE_IGA', language: ['c', 'cpp'])
-endif
-
+# Find support for GTPin-backed instrumentation-style collection for Intel GPUs.
 # GTPin is a snowflake of a case, it only comes in a binary tarball with non-standard
 # names for all the paths like `Include/api` and `Lib/intel64`. This means we can't use
 # CMake to find it, the user *has* to provide it through `cpp_args` and `cpp_link_args`.
 # But since that's way too much trouble in most cases, we also support pulling it from a
 # wrap, when the feature is explicitly requested.
+gtpin_feature = get_option('gtpin').require(
+  level0_dep.found(),
+  error_message: 'GTPin support requires Level Zero',
+).require(
+  iga_dep.found(),
+  error_message: 'GTPin support requires IGA',
+)
 gtpin_dep = dependency('', required: false)
-if _gtpin_f.allowed()
+if gtpin_feature.allowed()
   gtpin_dep = cpp.find_library(
     'gtpin',
     has_headers: ['gtpin_api.h', 'ged.h'],
@@ -897,7 +904,7 @@ if _gtpin_f.allowed()
     gtpin_dep = dependency(
       'gtpin',
       method: 'system',
-      required: _gtpin_f,
+      required: gtpin_feature,
       include_type: 'system',
     )
   endif
