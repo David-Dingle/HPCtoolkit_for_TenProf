@@ -1058,18 +1058,38 @@ Analysis::Raw::writeAsText_callpathTrace(const char* filenm)
 
     hpctrace_fmt_hdr_fprint(&hdr, stdout);
 
-    // Read trace records and exit on EOF
-    while ( !feof(fs) ) {
-      hpctrace_fmt_datum_t datum;
-      ret = hpctrace_fmt_datum_fread(&datum, hdr.flags, fs);
-      if (ret == HPCFMT_EOF) {
-        break;
-      }
-      else if (ret == HPCFMT_ERR) {
-        DIAG_Throw("error reading trace file '" << filenm << "'");
-      }
+    // Read trace records and exit on EOF.
+    // GPU traces use the pair format, where each record stores both a start
+    // and end timestamp as an interval rather than a single time point.
+    // The header flags field identifies which format the file uses.
+    if (hpctrace_fmt_hdr_pair(hdr.flags)) {
+      // Pair (GPU interval) format: each record is hpctrace_fmt_datum_pair_t
+      while ( !feof(fs) ) {
+        hpctrace_fmt_datum_pair_t datum;
+        ret = hpctrace_fmt_datum_pair_fread(&datum, hdr.flags, fs);
+        if (ret == HPCFMT_EOF) {
+          break;
+        }
+        else if (ret == HPCFMT_ERR) {
+          DIAG_Throw("error reading trace file '" << filenm << "'");
+        }
 
-      hpctrace_fmt_datum_fprint(&datum, hdr.flags, stdout);
+        hpctrace_fmt_datum_pair_fprint(&datum, hdr.flags, stdout);
+      }
+    } else {
+      // Point format: each record is hpctrace_fmt_datum_t
+      while ( !feof(fs) ) {
+        hpctrace_fmt_datum_t datum;
+        ret = hpctrace_fmt_datum_fread(&datum, hdr.flags, fs);
+        if (ret == HPCFMT_EOF) {
+          break;
+        }
+        else if (ret == HPCFMT_ERR) {
+          DIAG_Throw("error reading trace file '" << filenm << "'");
+        }
+
+        hpctrace_fmt_datum_fprint(&datum, hdr.flags, stdout);
+      }
     }
 
     hpcio_fclose(fs);
