@@ -1031,9 +1031,9 @@ METHOD_FN(gen_event_set)
     // initialize this event. If it's valid, we set the metric for the event
     if (!perf_thread_init( ev_info, ev_thread, group_fd) ) {
       if (errno == EINVAL)
-        EEMSG("Error to initialize: Too many events or %s", strerror(errno));
+        EEMSG("Initialization error: Too many events or %s", strerror(errno));
       else
-        EEMSG("Error to initialize: %s", strerror(errno));
+        EEMSG("Initialization error: %s", strerror(errno));
       exit(1);
     }
   }
