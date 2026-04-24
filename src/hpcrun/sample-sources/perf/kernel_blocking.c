@@ -15,6 +15,7 @@
  * (at least). This file will be updated once we find a way to make it work
  * properly.
  */
+#include "sample-sources/perf/perf_constants.h"
 #define _GNU_SOURCE
 
 #include "../../../common/lean/linux_info.h"
@@ -244,6 +245,12 @@ register_blocking(kind_info_t *kb_kind, event_info_t *event_desc)
 
   event_desc->attr.context_switch = 1;
   event_desc->attr.sample_id_all = 1;
+
+  // issue #986 : On some systems like Aurora, context switches has to be a kernel profiling
+  // otherwise Linux kernel will not deliver samples although `perf_event_open()`
+  // returns normally
+  event_desc->attr.exclude_kernel = INCLUDE;
+
   hpcrun_close_kind(blocktime_kind);
 }
 
@@ -256,7 +263,8 @@ void kernel_blocking_init()
 {
   event_kernel_blocking.name         = EVNAME_KERNEL_BLOCK;
   event_kernel_blocking.desc         = "Approximation of a thread's blocking time in the Linux kernel."
-                                       " This event is only available on Linux kernel 4.3 or newer.";
+                                       " This event is only available on Linux kernel 4.3 or newer, "
+                                       " and perf_event_paranoid must be < 2";
   event_kernel_blocking.register_fn  = register_blocking;   // call backs
   event_kernel_blocking.handler_fn   = NULL;            // No call backs: we want all event to call us
   event_kernel_blocking.metric_index = 0;               // these fields to be defined later
