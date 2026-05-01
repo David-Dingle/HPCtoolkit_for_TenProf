@@ -75,7 +75,9 @@ void rocm_counters_wanted
 /// @param display_fn A function pointer used to display counter information.
 /// @param counter_prefix A prefix to filter the displayed counters.
 /// @param output The output stream where the counter information will be written.
-void
+/// @return ROCPROFILER_STATUS_SUCCESS on success, or a rocprofiler error status
+///         if the agent query fails (e.g. when no GPU device is present).
+rocprofiler_status_t
 rocm_counters_list
 (
   rocm_counter_displayfn_t display_fn,

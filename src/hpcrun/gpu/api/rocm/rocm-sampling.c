@@ -308,7 +308,7 @@ rocm_sampling_init
   rocm_agent_op_state_t data;
   data.context_id = context_id;
   data.gpus_sampled = 0;
-  rocm_agent_apply(rocm_agent_op, &data);
+  (void) rocm_agent_apply(rocm_agent_op, &data, true);
 
   PRINT("rocm_sampling_init: sampling enabled on %d GPUs\n",
         data.gpus_sampled);

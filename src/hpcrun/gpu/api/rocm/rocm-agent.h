@@ -64,11 +64,15 @@ typedef void (*rocm_agent_counter_op_t)
 /// @brief Applies an operation to all ROCm agents.
 /// @param agent_op The agent operation to apply.
 /// @param user_data User-provided data to pass to the operation.
-void
+/// @param exit_on_error If true and agent_op fails, then exit with error mesg.
+/// @return ROCPROFILER_STATUS_SUCCESS on success, or a rocprofiler error status
+///         if the agent query fails (e.g. when no GPU device is present).
+rocprofiler_status_t
 rocm_agent_apply
 (
   rocm_agent_op_t agent_op,
-  void *user_data
+  void *user_data,
+  bool exit_on_error
 );
 
 

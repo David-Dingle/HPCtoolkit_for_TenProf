@@ -668,7 +668,7 @@ rocm_counters_init
     // determine which counters are available for each agent. see which of those
     // match the requested counters in the rocm_counter_set. assemble a counter
     // profile for each agent.
-    rocm_agent_apply(rocm_agent_counters_op, &gpus_missing_counters);
+    (void) rocm_agent_apply(rocm_agent_counters_op, &gpus_missing_counters, true);
 
     if (gpus_missing_counters > 0) {
       fflush(0);
@@ -686,7 +686,7 @@ rocm_counters_init
 }
 
 
-void
+rocprofiler_status_t
 rocm_counters_list
 (
   rocm_counter_displayfn_t display_fn,
@@ -701,9 +701,12 @@ rocm_counters_list
   list_data.output = output;
   list_data.gpu_counters_seen = gpu_counter_set_new();
 
-  rocm_agent_apply(rocm_agent_counters_list, &list_data);
+  rocprofiler_status_t status =
+    rocm_agent_apply(rocm_agent_counters_list, &list_data, false);
 
   gpu_counter_set_delete(list_data.gpu_counters_seen);
+
+  return status;
 }
 
 

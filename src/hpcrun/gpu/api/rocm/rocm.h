@@ -37,6 +37,22 @@
 // public interfaces
 //******************************************************************************
 
+/// @brief Macro to display ROCprofiler error message and exit.
+//
+/// @param status The rocprofiler function return status.
+/// @param msg Our error message.
+/// @return Does not return.
+//
+#define ROCPROFILER_FAIL(status, msg)                                         \
+  const char *__status_msg = f_rocprofiler_get_status_string(status);         \
+  TMSG(ROCM, "hpcrun: rocprofiler failure '%s'"                               \
+       " status = %d, status_msg = '%s'", (msg), (status), __status_msg);     \
+  fprintf(stderr, "hpcrun: rocprofiler failure '%s' "                         \
+          " status = %d, status_msg = '%s'\n", (msg), (status),               \
+          __status_msg);                                                      \
+  exit(-1)
+
+
 /// @brief Macro to call a ROCprofiler function and check the return status.
 //
 /// This macro calls the specified ROCprofiler function, checks the status code,
@@ -51,13 +67,7 @@
    rocprofiler_status_t __status = f_ ## fn args;                             \
    TMSG(ROCM, "hpcrun: rocm foil call %s = %d", "f_" #fn #args, __status);    \
    if (__status != ROCPROFILER_STATUS_SUCCESS) {                              \
-     const char *__status_msg = f_rocprofiler_get_status_string(__status);    \
-     TMSG(ROCM, "hpcrun: rocprofiler failure '%s'"                            \
-          " status = %d, status_msg = '%s'", msg, __status, __status_msg);    \
-     fprintf(stderr, "hpcrun: rocprofiler failure '%s' "                      \
-             " status = %d, status_msg = '%s'\n", msg, __status,              \
-             __status_msg);                                                   \
-     exit(-1);                                                                \
+     ROCPROFILER_FAIL(__status, (msg));                                       \
   }                                                                           \
   __status;                                                                   \
 })
@@ -71,6 +81,7 @@
 #define ROCPROFILER_CALL_WITH_STATUS(fn, args, msg)                           \
 ({                                                                            \
    rocprofiler_status_t  __status = f_ ## fn args;                            \
+   TMSG(ROCM, "hpcrun: rocm foil call %s = %d", "f_" #fn #args, __status);    \
    __status;                                                                  \
 })
 
