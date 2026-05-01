@@ -151,7 +151,7 @@ rocm_agent_apply
   if (exit_on_error && status != ROCPROFILER_STATUS_SUCCESS) {
     ROCPROFILER_FAIL(status, "query agents for PC sampling support");
   }
-  
+
   return status;
 }
 
