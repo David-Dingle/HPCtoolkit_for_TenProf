@@ -55,6 +55,7 @@
 // The path KFD_TOPOLOGY_PATH is associated with the
 // Linux Kernel Fusion Driver (KFD) used by AMD GPUs.
 #define KFD_TOPOLOGY_PATH "/sys/class/kfd/kfd/topology/nodes"
+#define DEV_KFD "/dev/kfd"
 
 
 
@@ -90,7 +91,7 @@ check_kfd_topology_dir_exists()
   // F_OK mode checks if the file exists.
   // It returns 0 on success (path exists) and -1 on failure
   // (path does not exist or permission denied).
-  return (access(KFD_TOPOLOGY_PATH, F_OK) == 0);
+  return (access(KFD_TOPOLOGY_PATH, F_OK) == 0 && access(DEV_KFD, F_OK) == 0);
 }
 
 
@@ -350,7 +351,9 @@ METHOD_FN(display_events)
 
   display_header_event(stdout);
 
-  rocm_counters_list(display_event_info, ROCM_CTR_PREFIX, stdout);
+  if (rocm_counters_list(display_event_info, ROCM_CTR_PREFIX, stdout) != ROCPROFILER_STATUS_SUCCESS) {
+    printf("  (no GPU device available to query hardware counters)\n");
+  }
 }
 
 

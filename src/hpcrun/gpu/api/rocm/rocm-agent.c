@@ -119,11 +119,12 @@ rocm_agent_counter_apply_helper
 // public interfaces
 //******************************************************************************
 
-void
+rocprofiler_status_t
 rocm_agent_apply
 (
   rocm_agent_op_t agent_op,
-  void *user_data
+  void *user_data,
+  bool exit_on_error
 )
 {
   rocm_agent_apply_helper_state_t state;
@@ -131,8 +132,9 @@ rocm_agent_apply
   state.user_data = user_data;
 
   PRINT("rocm_agent_apply: begin\n");
-  // This function returns the all gpu agents supporting some kind of PC sampling
-  ROCPROFILER_CALL
+
+  // This function returns all the gpu agents supporting some kind of PC sampling
+  rocprofiler_status_t status = ROCPROFILER_CALL_WITH_STATUS
   (
     rocprofiler_query_available_agents,
     (
@@ -143,7 +145,14 @@ rocm_agent_apply
     ),
     "query agents for PC sampling support"
   );
+
   PRINT("rocm_agent_apply: end\n");
+
+  if (exit_on_error && status != ROCPROFILER_STATUS_SUCCESS) {
+    ROCPROFILER_FAIL(status, "query agents for PC sampling support");
+  }
+
+  return status;
 }
 
 
