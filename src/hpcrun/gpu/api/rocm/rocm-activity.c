@@ -71,6 +71,10 @@
 
 #define CEIL_DIV(NUM, DENOM) ((NUM) + (DENOM) - 1)/(DENOM)
 
+#define ISSUE_NOSTALL(pinfo,  pipe) ((pinfo.issued.pipe) && ~(pinfo.stalled.pipe))
+#define ISSUE_STALL(pinfo,  pipe) ((pinfo.issued.pipe) && (pinfo.stalled.pipe))
+
+
 //******************************************************************************
 // private data
 //******************************************************************************
@@ -569,9 +573,6 @@ inspect_pipelines
 
 #define ISSUED(out,  in) info.issued.out = pcs->snapshot.in;
 
-// clear issue bits if the pipeline is also stalled
-#define ISSUE_NOSTALL(out,  in) info.issued.out &= (~info.stalled.out);
-
   info.stalled.available = 1; // info is available about pipelines stalled
   FORALL_PIPE_DECODE(STALLED, stall)
 
@@ -623,6 +624,7 @@ get_instruction_class
   return itype;
 }
 
+__attribute__((unused))
 static bool
 stall_not_exposed
 (
@@ -636,26 +638,26 @@ stall_not_exposed
       hpcrun_terminate();
       break; // unreachable
 
-    case GPU_INST_TYPE_VECTOR:            return pinfo.issued.vector_alu;
+    case GPU_INST_TYPE_VECTOR:            return ISSUE_NOSTALL(pinfo, vector_alu);
 
     case GPU_INST_TYPE_MATRIX:
       // note: high precision matrix instructions issue on the vector pipe.
       // so, if either is busy, consider the stall not exposed
-      return pinfo.issued.matrix |  pinfo.issued.vector_alu;
+      return ISSUE_NOSTALL(pinfo, matrix) |  ISSUE_NOSTALL(pinfo, vector_alu);
 
-    case GPU_INST_TYPE_SCALAR:            return pinfo.issued.scalar;
-    case GPU_INST_TYPE_TEXTURE:           return pinfo.issued.texture;
-    case GPU_INST_TYPE_LDS:               return pinfo.issued.lds;
+    case GPU_INST_TYPE_SCALAR:            return ISSUE_NOSTALL(pinfo, scalar);
+    case GPU_INST_TYPE_TEXTURE:           return ISSUE_NOSTALL(pinfo, texture);
+    case GPU_INST_TYPE_LDS:               return ISSUE_NOSTALL(pinfo, lds);
 
-    case GPU_INST_TYPE_FLAT:              return pinfo.issued.flat;
-    case GPU_INST_TYPE_EXPORT:            return pinfo.issued.xport;
+    case GPU_INST_TYPE_FLAT:              return ISSUE_NOSTALL(pinfo, flat);
+    case GPU_INST_TYPE_EXPORT:            return ISSUE_NOSTALL(pinfo, xport);
     case GPU_INST_TYPE_UNKNOWN:           return false;
 
     case GPU_INST_TYPE_BRANCH_TAKEN:
     case GPU_INST_TYPE_BRANCH_NOT_TAKEN:
     case GPU_INST_TYPE_JUMP:
     case GPU_INST_TYPE_BARRIER:
-    case GPU_INST_TYPE_OTHER:             return !pinfo.issued.misc;
+    case GPU_INST_TYPE_OTHER:             return ISSUE_NOSTALL(pinfo, misc);
 
     // not on gfx9, so consider their latency exposed (don't care)
     case GPU_INST_TYPE_LDS_DIRECT:
@@ -674,9 +676,9 @@ convert_stall_type
 {
 #define CASE(rtype, type) case rtype: stall = type; break;
 
-  gpu_inst_stall_t stall = GPU_INST_STALL_NONE;
+  gpu_inst_stall_t stall = GPU_INST_STALL_OTHER;
   switch(pcs->snapshot.reason_not_issued) {
-    CASE(ROCPROFILER_PC_SAMPLING_INSTRUCTION_NOT_ISSUED_REASON_NONE,                     GPU_INST_STALL_HIDDEN)
+    CASE(ROCPROFILER_PC_SAMPLING_INSTRUCTION_NOT_ISSUED_REASON_NONE,                     GPU_INST_STALL_NONE)
     CASE(ROCPROFILER_PC_SAMPLING_INSTRUCTION_NOT_ISSUED_REASON_NO_INSTRUCTION_AVAILABLE, GPU_INST_STALL_IFETCH)
     CASE(ROCPROFILER_PC_SAMPLING_INSTRUCTION_NOT_ISSUED_REASON_ALU_DEPENDENCY,           GPU_INST_STALL_IDEPEND)
     CASE(ROCPROFILER_PC_SAMPLING_INSTRUCTION_NOT_ISSUED_REASON_WAITCNT,                  GPU_INST_STALL_MEM_LAT)
@@ -755,8 +757,20 @@ convert_pc_sampling_hw
   ga->details.pc_sampling.pipeline_info = inspect_pipelines(pcs);
 
   gpu_inst_stall_t stall = convert_stall_type(pcs);
-  bool stall_exposed = !stall_not_exposed(ga->details.pc_sampling.inst_type,
-      ga->details.pc_sampling.pipeline_info);
+
+
+  bool stall_exposed = true;
+
+  if (iclass == GPU_INST_TYPE_FLAT) {
+    // two cases:
+    // 1. my FLAT memory access tries to issue but stalls (stall == GPU_INST_STALL_PIPE_BUSY)
+    // 2. my FLAT memory access doesn't issue but another does and stalls
+    // In both cases, replace non-specific stall with GPU_INST_STALL_MEM_REQ
+    if (stall == GPU_INST_STALL_PIPE_BUSY ||
+        (stall == GPU_INST_STALL_NSEL && ISSUE_STALL(ga->details.pc_sampling.pipeline_info, flat))) {
+      stall = GPU_INST_STALL_MEM_REQ;
+    }
+  }
 
   ga->details.pc_sampling.issue_stall_reason = stall_exposed ? stall : GPU_INST_STALL_HIDDEN;
   ga->details.pc_sampling.issue_stall_exposed = stall_exposed;

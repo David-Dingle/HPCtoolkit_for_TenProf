@@ -272,11 +272,11 @@
 
 #define FORALL_STL(MACRO, GPU_KIND) \
   MACRO(GCYCLES_HSTL_OTHER, GPU_INST_STALL_HIDDEN, GPU_KIND, NVIDIA_GPU | AMD_GPU) \
-  MACRO(GCYCLES_HSTL, GPU_INST_STALL_NSEL, GPU_KIND, NVIDIA_GPU | AMD_GPU) \
+  MACRO(GCYCLES_HSTL_NSEL, GPU_INST_STALL_NSEL, GPU_KIND, NVIDIA_GPU | AMD_GPU) \
   MACRO(GCYCLES_STL_FE_IFET, GPU_INST_STALL_IFETCH, GPU_KIND, NVIDIA_GPU | INTEL_GPU | AMD_GPU) \
   MACRO(GCYCLES_STL_BE_COMP_INST_DEP,  GPU_INST_STALL_IDEPEND, GPU_KIND, NVIDIA_GPU | INTEL_GPU | AMD_GPU) \
   MACRO(GCYCLES_STL_BE_MEM_LAT, GPU_INST_STALL_MEM_LAT, GPU_KIND, INTEL_GPU | AMD_GPU) \
-  MACRO(GCYCLES_STL_BE_MEM_REQ, GPU_INST_STALL_MEM_REQ, GPU_KIND, NVIDIA_GPU | INTEL_GPU) \
+  MACRO(GCYCLES_STL_BE_MEM_REQ, GPU_INST_STALL_MEM_REQ, GPU_KIND, NVIDIA_GPU | INTEL_GPU | AMD_GPU) \
   MACRO(GCYCLES_STL_BE_MEM_GMEM, GPU_INST_STALL_GMEM, GPU_KIND, NVIDIA_GPU) \
   MACRO(GCYCLES_STL_BE_MEM_CMEM, GPU_INST_STALL_CMEM, GPU_KIND, NVIDIA_GPU) \
   MACRO(GCYCLES_STL_BE_MEM_TMEM, GPU_INST_STALL_TMEM, GPU_KIND, NVIDIA_GPU) \
@@ -310,6 +310,74 @@ static int *gpu_counter_hpcrun_metric_id_array = NULL;
 static const unsigned int MAX_CHAR_FORMULA = 32;
 
 gpu_pipeline_status_t only_available = {1, 0};
+
+typedef struct mt_node_desc_t {
+  unsigned int index;
+  const char *desc;
+} mt_node_help_t;
+
+mt_node_help_t gpu_topdown_help[] = {
+  { GCYCLES, "GPU cycles estimated using PC sampling" },
+  { GCYCLES_ISU, "GPU instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_COMP, "GPU compute instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_COMP_VECT, "GPU matrix/scalar/dual-vector/vector instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_COMP_VECT_MAT,  "GPU matrix instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_COMP_VECT_VEC2, "GPU dual issues of vector instructions estimated using PC sampling. "
+     "AMD GPUs can issue one simple and one complex vector instruction in the same cycle, e.g. FMA." },
+  { GCYCLES_ISU_COMP_VECT_VEC,  "GPU vector instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_COMP_SCLR, "GPU scalar instruction issues estimated using PC sampling. "
+    "If scalar issues dominate vector issues, this is a sign that your wavefronts are spending more issue slots "
+    "updating index variables, performing address arithmetic, evaluating predicates, and issuing uniform "
+    "operations rather than performing vectorized computation. " },
+  { GCYCLES_ISU_MEM, "GPU memory access instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_MEM_FLAT, "GPU flat memory access instructions issues estimated using PC sampling." },
+  { GCYCLES_ISU_MEM_LDS,  "GPU Local Data Store (LDS) access instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_MEM_LDSD, "GPU Local Data Store (LDS) direct operation issues estimated using PC sampling." },
+  { GCYCLES_ISU_MEM_TEX, "GPU texture memory access instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_COMM, "GPU communication instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_COMM_MSG,  "GPU message instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_COMM_XPRT, "GPU export instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_CFLOW, "GPU jump or branch instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_CFLOW_JMP, "GPU jump instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_CFLOW_BR, "GPU branch instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_CFLOW_BR_TKN, "GPU taken branch instructions estimated using PC sampling." },
+  { GCYCLES_ISU_CFLOW_BR_NTKN, "GPU not-taken branch instructions estimated using PC sampling." },
+  { GCYCLES_ISU_SYNC, "GPU synchronization instruction issues estimated using PC sampling." },
+  { GCYCLES_ISU_OTHR, "GPU other instruction issues estimated using PC sampling." },
+  { GCYCLES_HSTL, "GPU hidden stalls estimated using PC sampling." },
+  { GCYCLES_HSTL_NSEL, "GPU instructions not selected, estimated using PC sampling. "
+    "The instruction is ready to execute but another instruction was "
+    "selected for execution instead. These are not evidence of a performance problem." },
+  { GCYCLES_HSTL_OTHER, "GPU hidden stalls of unknown origin, estimated using PC sampling. "
+    "These are not evidence of a performance problem." },
+  { GCYCLES_STL, "GPU exposed stalls estimated using PC sampling." },
+  { GCYCLES_STL_FE, "GPU front end stalls estimated using PC sampling." },
+  { GCYCLES_STL_FE_IFET, "GPU instruction fetch stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE, "GPU back end (instruction issue)stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE_COMP, "GPU compute stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE_COMP_INST_DEP, "GPU instruction dependency stalls estimated using PC sampling. "
+    "Such stalls occur when an instruction needs a value from a previous instruction." },
+  { GCYCLES_STL_BE_MEM, "GPU memory stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE_MEM_LAT,  "GPU memory latency stalls estimated using PC sampling. "
+    "Such stalls occur while waiting for memory accesses to complete. " },
+  { GCYCLES_STL_BE_MEM_REQ,  "GPU memory request stalls estimated using PC sampling. "
+    "The memory subsystem was busy or backpressured because too many requests are in flight. "
+    "Large numbers of such stalls often are a sign that memory accesses are not being coalesced. "
+    "Accesses are only coalesced when adjacent threads access adjacent memory locations. "
+    "\n\nTips to avoid request stalls:\n"
+    "In CUDA or HIP, ensure that threadIdx.x is used as the innermost index. "
+    "In OpenCL and SYCL, ensure that get_local_id(0) is used as the innermost index. "
+    "In Kokkos, ensure that team_rank() is used as the innermost index." },
+  { GCYCLES_STL_BE_MEM_GMEM, "GPU global memory stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE_MEM_CMEM, "GPU constant memory stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE_MEM_TMEM, "GPU texture memory stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE_SYNC, "GPU synchronization stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE_SLP,  "GPU sleep stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE_OTHR, "GPU other stalls estimated using PC sampling." },
+  { GCYCLES_STL_BE_PIPE_RES, "GPU pipeline resource stalls estimated using PC sampling. "
+    "Pipeline resource stalls occur when a ready instruction cannot be issued on a pipeline because of "
+    "resource constraints." },
+};
 
 mt_node_info_t gpu_topdown_info[] = {
   { GCYCLES, "GPU Cycles", MT_NODE_NOPARENT, METRIC_ID_NONE, NULL },
@@ -625,8 +693,7 @@ gpu_metrics_attribute_pc_sampling
     gpu_metrics_attribute_pipe_stall_status(cct_node, sinfo, sample_period);
   }
 
-  if (sinfo->issue_stall_reason != GPU_INST_STALL_HIDDEN &&
-      sinfo->issue_stall_reason != GPU_INST_STALL_INVALID) {
+  if (sinfo->issue_stall_reason != GPU_INST_STALL_INVALID) {
     int stall_summary_metric_index =
       METRIC_ID(GPU_INST_STALL)[GPU_INST_STALL_ANY];
 
@@ -1613,7 +1680,8 @@ mt_node_metric_create
 )
 {
   int metric_id =
-    hpcrun_set_new_metric_desc_and_period(topdown_kind, node->info->metric_name, node->info->metric_name,
+    hpcrun_set_new_metric_desc_and_period(topdown_kind, node->info->metric_name,
+      gpu_topdown_help[node->info->index].desc,
       MetricFlags_ValFmt_Int, 1, metric_property_none);
   node->info->metric_index = metric_id;
 
