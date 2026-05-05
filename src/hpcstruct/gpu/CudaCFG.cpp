@@ -134,7 +134,7 @@ std::optional<std::string> CudaFactory::nvdisasm(const CudaCodeRegion& region) {
     case 0:
       // Child. From here on out only C functions are used to avoid exceptions.
       close(pipefd[0]);
-      if (!dup2(pipefd[1], STDOUT_FILENO)) {
+      if (dup2(pipefd[1], STDOUT_FILENO) < 0) {
         perror("Failed to set up environment for nvdisasm");
         exit(125);
       }
