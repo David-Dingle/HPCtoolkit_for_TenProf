@@ -25,6 +25,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <ftw.h>
 #include <fstream>
 #include <cstring>
 #include <memory>
@@ -314,6 +315,51 @@ check_cache_file (char *path)
   return StructureFileCheckVersion(path);
 }
 
+//
+// Remove a file or directory tree without invoking a shell.  This is a
+// safe replacement for `system("rm -rf <path>")`: the path is never
+// interpreted by a shell, so embedded metacharacters cannot be used to
+// run arbitrary commands.
+//
+// Returns 0 on success, or the value of errno on the first failure.
+//
+static int remove_entry_cb(const char *fpath, const struct stat * /*sb*/,
+                           int typeflag, struct FTW * /*ftwbuf*/)
+{
+  int rc;
+  if (typeflag == FTW_DP) {
+    rc = rmdir(fpath);
+  } else {
+    rc = unlink(fpath);
+  }
+  if (rc != 0 && errno != ENOENT) {
+    return errno ? errno : -1;
+  }
+  return 0;
+}
+
+static int
+remove_path_recursive(const std::string &path)
+{
+  struct stat st;
+  if (lstat(path.c_str(), &st) != 0) {
+    return (errno == ENOENT) ? 0 : errno;
+  }
+  if (!S_ISDIR(st.st_mode)) {
+    if (unlink(path.c_str()) != 0 && errno != ENOENT) {
+      return errno;
+    }
+    return 0;
+  }
+  // Depth-first so directories are removed after their contents.  Use
+  // FTW_PHYS so we do not follow symlinks out of the target tree.
+  int rc = nftw(path.c_str(), remove_entry_cb, 32, FTW_DEPTH | FTW_PHYS);
+  if (rc != 0) {
+    return rc > 0 ? rc : errno;
+  }
+  return 0;
+}
+
 //  clean up cache entry being replaced
 
 static int
@@ -332,10 +378,16 @@ hpcstruct_cache_cleanup
 
   if (oldhash != NULL) {
     // indicates the name of the replaced entry
-    // First, try to remove the directory
-    std::string command("rm -rf ");
-    command += path;
-    system(command.c_str());
+    // First, try to remove the directory.  Use a direct filesystem
+    // traversal rather than system("rm -rf ...") so that no part of
+    // `path` is interpreted by a shell.
+    {
+      int rc = remove_path_recursive(path);
+      if (rc != 0) {
+        std::cerr << "WARNING: cache_cleanup could not fully remove "
+                  << path << ": " << strerror(rc) << std::endl;
+      }
+    }
 
     // check to see that it worked
     ckpath_ret_t ret = ck_path ( path.c_str(), "cache_cleanup" );
@@ -351,9 +403,11 @@ hpcstruct_cache_cleanup
     string fpath =  hpcstruct_cache_flat_entry(cachedir, oldhash );
 
     // Remove that entry
-    command = "rm -f " + fpath;
-
-    system(command.c_str());
+    // Remove the FLAT entry directly; no shell involvement.
+    if (unlink(fpath.c_str()) != 0 && errno != ENOENT) {
+      std::cerr << "WARNING: cache_cleanup could not unlink "
+                << fpath << ": " << strerror(errno) << std::endl;
+    }
 
     // check to see that it worked
     ret = ck_path ( fpath.c_str(), "cache_cleanup -- FLAT" );
