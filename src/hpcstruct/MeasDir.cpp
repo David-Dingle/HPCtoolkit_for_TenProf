@@ -24,6 +24,7 @@ using std::endl;
 
 #include <string.h>
 #include <unistd.h>
+#include <sys/wait.h>
 
 #include <string.h>
 
@@ -45,6 +46,56 @@ using namespace std;
 static void create_structs_directory ( string &structs_dir);
 static void open_makefile ( string &makefile_name, fstream &makefile);
 static void verify_measurements_directory(string &measurements_dir);
+
+//
+// Run make with the given extra arguments by forking and execvping
+// directly.  This avoids invoking a shell, so values derived from
+// environment variables or filesystem paths embedded in the argv array
+// cannot be interpreted as shell metacharacters.
+//
+// Returns the child exit status as returned by waitpid (suitable for
+// WIFEXITED/WEXITSTATUS), or -1 on fork/waitpid failure.
+//
+static int
+run_make(const string &structs_dir, const std::vector<std::string> &extra_args)
+{
+  std::vector<std::string> argv_strs;
+  argv_strs.reserve(6 + extra_args.size());
+  argv_strs.emplace_back(MAKE_PATH);
+  argv_strs.emplace_back("-C");
+  argv_strs.emplace_back(structs_dir);
+  argv_strs.emplace_back("-k");
+  argv_strs.emplace_back("--silent");
+  argv_strs.emplace_back("--no-print-directory");
+  for (const auto &a : extra_args) argv_strs.emplace_back(a);
+
+  std::vector<char *> argv;
+  argv.reserve(argv_strs.size() + 1);
+  for (auto &s : argv_strs) argv.push_back(&s[0]);
+  argv.push_back(nullptr);
+
+  pid_t pid = fork();
+  if (pid < 0) {
+    DIAG_EMsg("fork failed: " << strerror(errno));
+    return -1;
+  }
+  if (pid == 0) {
+    // child
+    execvp(argv[0], argv.data());
+    // If execvp returns, it failed.
+    fprintf(stderr, "hpcstruct: failed to exec make (%s): %s\n",
+            argv[0], strerror(errno));
+    _exit(127);
+  }
+
+  int status = 0;
+  while (waitpid(pid, &status, 0) < 0) {
+    if (errno == EINTR) continue;
+    DIAG_EMsg("waitpid failed: " << strerror(errno));
+    return -1;
+  }
+  return status;
+}
 
 // Contents of Makefile to be generated for the directory
 // editorconfig-checker-disable
@@ -418,18 +469,14 @@ doMeasurementsDir
   makefile << analysis_makefile << endl;
   makefile.close();
 
-  // Construct the make command (without the target)
-  string make_cmd = string(MAKE_SHELL_QUOTED_PATH) + " -C " + structs_dir + " -k --silent "
-      + " --no-print-directory";
-
   //--------------------------------------------------
   // make clean on measurements directory and exit
   //--------------------------------------------------
   if (args.make_clean) {
     cout << "INFO: Cleaning measurements directory" << endl;
-    make_cmd += " clean";
 
-    if (system(make_cmd.c_str()) != 0) {
+    int status = run_make(structs_dir, {"clean"});
+    if (status != 0) {
       DIAG_EMsg("make clean failed");
       exit(1);
     }
@@ -440,9 +487,8 @@ doMeasurementsDir
   // show module files that will be analyzed and exit
   //--------------------------------------------------
   if (args.show_files) {
-    make_cmd += " show-files";
-
-    if (system(make_cmd.c_str()) != 0) {
+    int status = run_make(structs_dir, {"show-files"});
+    if (status != 0) {
       DIAG_EMsg("make show-files failed");
       exit(1);
     }
@@ -469,11 +515,12 @@ doMeasurementsDir
     DIAG_EMsg("unable to unlink all.lm: " << strerror(errno));
   }
 
-  make_cmd += " all";
-
-  if (system(make_cmd.c_str()) != 0) {
-    DIAG_EMsg("Running make to generate hpcstruct files for measurement directory failed.");
-    exit(1);
+  {
+    int status = run_make(structs_dir, {"all"});
+    if (status != 0) {
+      DIAG_EMsg("Running make to generate hpcstruct files for measurement directory failed.");
+      exit(1);
+    }
   }
 
   // Write a blank line

@@ -23,6 +23,9 @@ _args = [
   '-DMAKE_SHELL_QUOTED_PATH="@0@"'.format(
     make_shell_quoted.replace('\\', '\\\\').replace('"', '\\"'),
   ),
+  '-DMAKE_PATH="@0@"'.format(
+    make.full_path().replace('\\', '\\\\').replace('"', '\\"'),
+  ),
   '-DSED_SHELL_QUOTED_PATH="@0@"'.format(
     sed_shell_quoted.replace('\\', '\\\\').replace('"', '\\"'),
   ),
