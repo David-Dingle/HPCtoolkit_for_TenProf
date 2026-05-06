@@ -252,7 +252,7 @@ METHOD_FN(process_event_list)
 
       gpu_monitoring_instruction_sampling_period_set(pc_sampling_period);
 
-      gpu_metrics_GPU_CYCLES_TYPE_enable(); // gpu cycles
+      gpu_metrics_GPU_CYCLES_TYPE_enable(true); // gpu cycles
       gpu_metrics_GPU_INST_enable(); // instruction counts
       gpu_metrics_GPU_INST_TYPE_enable(NVIDIA_GPU); // instruction type metrics
       gpu_metrics_GPU_INST_STALL_enable(NVIDIA_GPU); // stall metrics
