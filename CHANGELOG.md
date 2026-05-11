@@ -10,6 +10,49 @@ All notable changes and releases to this project will be documented in this file
 
 Recent releases are formatted loosely based on [Common Changelog](https://common-changelog.org/), a more restrictive subset of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026.0.1]
+
+### Changed
+
+- Adjust reporting of GPU topdown stall reasons for memory accesses on AMD GPUs. ([!1498](hpctoolkit/hpctoolkit!1498)) (John Mellor-Crummey)
+
+### Fixed
+
+- Fixed `hpcrun` ROCm sample source `display_events` callpath to avoid exiting on failure, which fixes issues in containers where ROCm support is available but unusable at runtime. ([!1497](hpctoolkit/hpctoolkit!1497)) (Mark Krentel)
+
+## [2026.0.0]
+
+### Added
+
+- Added GPU top-down performance analysis support for AMD, NVIDIA, and Intel GPUs using PC sampling, exposing hierarchical metrics for pipeline utilization, stall reasons, and memory latency. ([!1472](hpctoolkit/hpctoolkit!1472)) (John Mellor-Crummey)
+- Added support for specifying top-down metrics in `hpcrun` via new `hpcrun_metric_set_parent` and `hpcrun_metric_get_parent` APIs to express parent-child relationships among metrics, enabling hierarchical metric display in `hpcviewer`. ([!1446](hpctoolkit/hpctoolkit!1446)) (Laksono Adhianto and John Mellor-Crummey)
+- Added optional support for using the Zydis instruction decoder in `hpcstruct` as an alternative to XED for gap processing on x86-64, controllable via the new `-Dzydis` feature option. ([!1389](hpctoolkit/hpctoolkit!1389)) (Jonathon Anderson)
+- Added a `SECURITY.md` file documenting the project's vulnerability reporting policy. ([!1451](hpctoolkit/hpctoolkit!1451)) (Jonathon Anderson)
+- Added a basic Pixi environment for developers that includes build tools such as Meson, patchelf, Sphinx, GDB, and CodeChecker. ([!1454](hpctoolkit/hpctoolkit!1454)) (Jonathon Anderson)
+
+### Changed
+
+- Reworked `hpcrun`'s Level Zero support to use Intel's new `zelTracer` callback API, replacing the older interception approach, and bumped the minimum required Level Zero version to 1.16.0. ([!1445](hpctoolkit/hpctoolkit!1445), [!1450](hpctoolkit/hpctoolkit!1450)) (Mark Krentel, John Mellor-Crummey, and Jonathon Anderson)
+- Changed the MEMLEAK sample source default from header-based to footer-based allocation tracking; the previous behavior is available via the `-dd MEMLEAK_HEADER_RISKY` debug knob. ([!1470](hpctoolkit/hpctoolkit!1470)) (Mark Krentel)
+- Updated `hpcproftt` to correctly display GPU interval traces, now including start time, end time, duration, context id, and the delta between consecutive intervals. ([!1482](hpctoolkit/hpctoolkit!1482)) (John Mellor-Crummey)
+- Updated `hpcproftt` trace format to include `deltaTime` fields for both measurement and database trace dumps to simplify script-based post-processing. ([!1411](hpctoolkit/hpctoolkit!1411)) (John Mellor-Crummey)
+- Updated Elfutils wrap to version 0.194. ([!1457](hpctoolkit/hpctoolkit!1457)) (John Mellor-Crummey and Jonathon Anderson)
+- Updated subproject dependencies, including GTPin 4.5.0 → 4.7.1, TBB 2021.13.0 → 2022.3.0, yaml-cpp 0.8.0 → 0.9.0, and zlib 1.3.1 → 1.3.2. ([!1455](hpctoolkit/hpctoolkit!1455)) (Jonathon Anderson)
+- Updated documentation instructions for installing `hpcserver`. ([!1475](hpctoolkit/hpctoolkit!1475)) (Laksono Adhianto)
+- Updated CI/CD to use RTT images 2.0.0, extending the CUDA and ROCm test matrix and improving test reliability. ([!1452](hpctoolkit/hpctoolkit!1452)) (Jonathon Anderson)
+- Supported Intel GPU binary analysis without GTPin by binding the IGA dependency to the `-Dlevel0` build option, preventing a mismatch where `hpcrun` could generate measurements that `hpcstruct` could not analyze. ([!1491](hpctoolkit/hpctoolkit!1491)) (Jonathon Anderson)
+
+### Fixed
+
+- Fixed `hpcprof` metric hierarchy construction where multiple metrics with the same per-parent sibling index caused incorrect parent-child resolution; added a `siblingOrder` field to preserve the intended display ordering. ([!1446](hpctoolkit/hpctoolkit!1446)) (Laksono Adhianto)
+- Fixed `hpcprof` "lexically aware" per-profile metric propagation, where all contexts were incorrectly treated as non-loops for individual profiles. ([!1444](hpctoolkit/hpctoolkit!1444)) (Jonathon Anderson)
+- Fixed `hpcprof-mpi` race condition where `SharedAccumulators` were not thread-safe on non-zero ranks, causing incorrect results when run in parallel. ([!1443](hpctoolkit/hpctoolkit!1443)) (Jonathon Anderson)
+- Fixed `hpcrun` perf counter overflow caused by delayed reset, and corrected counter masking to properly handle `pmc_width`. ([!1456](hpctoolkit/hpctoolkit!1456)) (John Mellor-Crummey)
+- Fixed `hpcrun` hardware performance counter overflow wrapping by masking with the PMC's width. ([!1453](hpctoolkit/hpctoolkit!1453)) (Laksono Adhianto)
+- Fixed `hpcrun` handling of `BLOCKTIME` under restricted `perf_event_paranoid` and `kptr_restrict` settings where `perf_event_open` would succeed but collect no samples. ([!1494](hpctoolkit/hpctoolkit!1494)) (Laksono Adhianto)
+- Fixed several small memory leaks detected by code quality and vulnerability scans, including leaks in `event_name_parser.c`, `procmaps.c`, `findinstall`, `HPCRUN_CONTROL_KNOBS` parsing, and `utilities/line_wrapping.c`. ([!1461](hpctoolkit/hpctoolkit!1461), [!1449](hpctoolkit/hpctoolkit!1449)) (Bradley Broom)
+- Fixed `hpcrun` AddressSanitizer complaints in `hpcprof` where `memcpy`-like functions were called with a null pointer and zero size. ([!1442](hpctoolkit/hpctoolkit!1442)) (Jonathon Anderson)
+
 ## [2025.1.2]
 
 ### Added
