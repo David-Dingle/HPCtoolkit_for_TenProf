@@ -231,10 +231,11 @@ METHOD_FN(process_event_list)
         }
 
         gpu_monitoring_instruction_sampling_period_set(1 << sampling_period_log);
-
-        gpu_metrics_GPU_CYCLES_TYPE_enable(); // gpu cycles
+        bool use_stochastic_sampling =
+          gpu_monitoring_instruction_sampling_is_enabled(GPU_INSTRUCTION_SAMPLING_HW);
+        gpu_metrics_GPU_CYCLES_TYPE_enable(use_stochastic_sampling); // gpu cycles
         gpu_metrics_GPU_INST_enable(); // instruction counts
-        if (gpu_monitoring_instruction_sampling_is_enabled(GPU_INSTRUCTION_SAMPLING_HW)) {
+        if (use_stochastic_sampling) {
           // only enable stall metrics if using HW support for PC sampling.
           // they are unavailable with host_trap SW support.
           gpu_metrics_GPU_INST_TYPE_enable(AMD_GPU); // instruction type metrics

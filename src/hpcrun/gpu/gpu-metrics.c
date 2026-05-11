@@ -1525,14 +1525,16 @@ gpu_metrics_GPU_INST_enable
 void
 gpu_metrics_GPU_CYCLES_TYPE_enable
 (
-  void
+  bool hide_cycles
 )
 {
 #undef CURRENT_METRIC
 #define CURRENT_METRIC GPU_CYCLES_TYPE
   FORALL_GPU_CYCLES_TYPE(INITIALIZE_SINGLETON_METRIC_INT);
 
-  FORALL_GPU_CYCLES_TYPE(HIDE_INDEXED_METRIC);
+  if (hide_cycles) {
+    FORALL_GPU_CYCLES_TYPE(HIDE_INDEXED_METRIC);
+  }
 }
 
 void

@@ -823,7 +823,7 @@ void gpu_metrics_GBR_enable
 void
 gpu_metrics_GPU_CYCLES_TYPE_enable
 (
-  void
+  bool hide_cycles
 );
 
 
