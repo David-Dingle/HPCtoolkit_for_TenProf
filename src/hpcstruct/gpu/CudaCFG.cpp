@@ -133,10 +133,13 @@ std::optional<std::string> CudaFactory::nvdisasm(const CudaCodeRegion& region) {
       throw std::system_error(errno, std::system_category(), "Error during fork");
     case 0:
       // Child. From here on out only C functions are used to avoid exceptions.
+      // Use _exit (not exit) to avoid running C++ destructors / atexit handlers
+      // inherited from the parent, which would flush stdio buffers twice and can
+      // corrupt parent state.
       close(pipefd[0]);
-      if (!dup2(pipefd[1], STDOUT_FILENO)) {
+      if (dup2(pipefd[1], STDOUT_FILENO) < 0) {
         perror("Failed to set up environment for nvdisasm");
-        exit(125);
+        _exit(125);
       }
       execl(CUDA_NVDISASM_PATH, CUDA_NVDISASM_PATH,
         "-fun", region_str.c_str(),
@@ -144,7 +147,7 @@ std::optional<std::string> CudaFactory::nvdisasm(const CudaCodeRegion& region) {
         cubin_str.c_str(),
         NULL);
       perror("Failed to execute nvdisasm");
-      exit(127);
+      _exit(127);
     default:
       // Parent.
       close(pipefd[1]);

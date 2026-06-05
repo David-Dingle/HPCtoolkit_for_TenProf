@@ -283,8 +283,8 @@ Args::Ctor()
   show_gaps = false;
   nocache = false;
   compute_gpu_cfg = false;
-  exclude_str = "";
-  include_str = "";
+  exclude_val = "";
+  include_val = "";
   show_files = false;
   make_clean = false;
   meas_dir = "";
@@ -465,13 +465,11 @@ Args::parse(int argc, const char* const argv[])
     }
 
     if (parser.isOpt("exclude")) {
-      const string & arg = parser.getOptArg("exclude");
-      exclude_str = " -x " + arg;
+      exclude_val = parser.getOptArg("exclude");
     }
 
     if (parser.isOpt("include")) {
-      const string & arg = parser.getOptArg("include");
-      include_str = " -i " + arg;
+      include_val = parser.getOptArg("include");
     }
 
     if (parser.isOpt("show-files")) {

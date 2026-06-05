@@ -77,8 +77,8 @@ public:
   bool analyze_cpu_binaries ;     // default: true
   bool analyze_gpu_binaries ;     // default: true
   bool compute_gpu_cfg;
-  std::string exclude_str;
-  std::string include_str;
+  std::string exclude_val;  // raw --exclude value (no "-x" prefix)
+  std::string include_val;  // raw --include value (no "-i" prefix)
   bool show_files;
   bool make_clean;
   std::string meas_dir;
