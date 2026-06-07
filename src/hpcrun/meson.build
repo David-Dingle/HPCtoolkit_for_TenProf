@@ -459,6 +459,9 @@ if cupti_dep.found()
     'gpu/api/nvidia/pc-sampling-hash.cpp',
     # --- TenProf: CUPTI Checkpoint wrapper (RESERVED for kernel-replay) ---
     'gpu/api/nvidia/checkpoint-api.cpp',
+    # --- TenProf: single-run kernel-replay sanitizer detach/re-attach control ---
+    'gpu/api/nvidia/sanitizer-detach.c',
+    'gpu/api/nvidia/kernel-replay-api.c',
   )
 
   # Access to CUDA/CUPTI is relegated through this dlopen'd foil

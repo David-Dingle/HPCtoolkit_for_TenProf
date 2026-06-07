@@ -35,6 +35,9 @@
 // torch-monitor: Python state (same library redshow links for torch_view)
 #include "torch_monitor.h"
 
+// TenProf: sanitizer detach/re-attach levers (single-run kernel-replay)
+#include "sanitizer-detach.h"
+
 //******************************************************************************
 // macros
 //******************************************************************************
@@ -88,6 +91,9 @@ static CUpti_PCSamplingData cfg_buffer;   // SAMPLING_DATA_BUFFER (continuous)
 static CUpti_PCSamplingData get_buffer;   // cuptiPCSamplingGetData target
 
 static char output_dir[2048];
+// TENPROF kernel_replay: kernel id stamped on drained rows (the join key shared
+// with torch_view's ctx_id). 0 for the standalone pc_sampling event.
+static int32_t pc_current_kid = 0;
 static FILE *pc_log = NULL;
 static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -194,6 +200,15 @@ compute_pystates_hash(void)
   return h;
 }
 
+// Record correlationId -> current-thread pystates_hash. Exposed so the
+// kernel-replay launch interceptor (which owns the single CUPTI subscriber) can
+// reuse pc-sampling's correlation map without a second cuptiSubscribe.
+void
+pc_sampling_record_launch(uint32_t correlation_id)
+{
+  corr_insert(correlation_id, tls_pystates_hash);
+}
+
 //******************************************************************************
 // CUPTI launch callback: stamp correlationId -> pystates_hash. The join with
 // torch_view is on (pystates_hash, pc), so no host-unwind/CCT is needed here.
@@ -201,6 +216,7 @@ compute_pystates_hash(void)
 //******************************************************************************
 
 static void pc_sampling_enable(void *context); // lazy-enabled on first launch
+static void pc_sampling_drain(void);
 
 static void CUPTIAPI
 pc_sampling_launch_cb(void *ud, CUpti_CallbackDomain domain,
@@ -282,6 +298,8 @@ pc_sampling_callbacks_subscribe(void)
                                  CUPTI_DRIVER_TRACE_CBID_cuLaunchKernel));
 }
 
+static bool pc_onetime = false; // stall table / buffers / log set up once
+
 static void
 pc_sampling_enable(void *context)
 {
@@ -295,35 +313,49 @@ pc_sampling_enable(void *context)
   en.ctx = pc_context;
   PCS_CALL(cuptiPCSamplingEnable, (&en));
 
-  // stall reason table
-  CUpti_PCSamplingGetNumStallReasonsParams nsr = {0};
-  nsr.size = CUpti_PCSamplingGetNumStallReasonsParamsSize;
-  nsr.ctx = pc_context;
-  nsr.numStallReasons = &num_stall_reasons;
-  PCS_CALL(cuptiPCSamplingGetNumStallReasons, (&nsr));
+  // One-time: stall-reason table + collection buffers + the log. (For the
+  // kernel-replay cycle, mode_on/off is called repeatedly; only profilerInit /
+  // PCSamplingEnable / SetConfig / Start re-run each time.)
+  if (!pc_onetime) {
+    CUpti_PCSamplingGetNumStallReasonsParams nsr = {0};
+    nsr.size = CUpti_PCSamplingGetNumStallReasonsParamsSize;
+    nsr.ctx = pc_context;
+    nsr.numStallReasons = &num_stall_reasons;
+    PCS_CALL(cuptiPCSamplingGetNumStallReasons, (&nsr));
 
-  stall_reason_index = (uint32_t *)calloc(num_stall_reasons, sizeof(uint32_t));
-  stall_reason_name = (char **)calloc(num_stall_reasons, sizeof(char *));
-  stall_reason_is_mem = (bool *)calloc(num_stall_reasons, sizeof(bool));
-  for (size_t i = 0; i < num_stall_reasons; i++)
-    stall_reason_name[i] = (char *)calloc(CUPTI_STALL_REASON_STRING_SIZE, 1);
+    stall_reason_index = (uint32_t *)calloc(num_stall_reasons, sizeof(uint32_t));
+    stall_reason_name = (char **)calloc(num_stall_reasons, sizeof(char *));
+    stall_reason_is_mem = (bool *)calloc(num_stall_reasons, sizeof(bool));
+    for (size_t i = 0; i < num_stall_reasons; i++)
+      stall_reason_name[i] = (char *)calloc(CUPTI_STALL_REASON_STRING_SIZE, 1);
 
-  CUpti_PCSamplingGetStallReasonsParams srp = {0};
-  srp.size = CUpti_PCSamplingGetStallReasonsParamsSize;
-  srp.ctx = pc_context;
-  srp.numStallReasons = num_stall_reasons;
-  srp.stallReasonIndex = stall_reason_index;
-  srp.stallReasons = stall_reason_name;
-  PCS_CALL(cuptiPCSamplingGetStallReasons, (&srp));
+    CUpti_PCSamplingGetStallReasonsParams srp = {0};
+    srp.size = CUpti_PCSamplingGetStallReasonsParamsSize;
+    srp.ctx = pc_context;
+    srp.numStallReasons = num_stall_reasons;
+    srp.stallReasonIndex = stall_reason_index;
+    srp.stallReasons = stall_reason_name;
+    PCS_CALL(cuptiPCSamplingGetStallReasons, (&srp));
 
-  for (size_t i = 0; i < num_stall_reasons; i++) {
-    const char *nm = stall_reason_name[i];
-    stall_reason_is_mem[i] = strstr(nm, "scoreboard") || strstr(nm, "throttle") ||
-                             strstr(nm, "drain");
+    for (size_t i = 0; i < num_stall_reasons; i++) {
+      const char *nm = stall_reason_name[i];
+      stall_reason_is_mem[i] = strstr(nm, "scoreboard") || strstr(nm, "throttle") ||
+                               strstr(nm, "drain");
+    }
+
+    alloc_pc_buffer(&cfg_buffer);
+    alloc_pc_buffer(&get_buffer);
+
+    char path[4096];
+    snprintf(path, sizeof(path), "%s/pc_sampling", output_dir);
+    mkdir(path, 0755);
+    snprintf(path, sizeof(path), "%s/pc_sampling/%s", output_dir, PC_LOG_NAME);
+    pc_log = fopen(path, "w");
+    if (pc_log)
+      fprintf(pc_log, "kernel_id,pystates_hash,cubin_hash,pc_offset,stall_reason,samples\n");
+
+    pc_onetime = true;
   }
-
-  alloc_pc_buffer(&cfg_buffer);
-  alloc_pc_buffer(&get_buffer);
 
   CUpti_PCSamplingConfigurationInfo cfg[3];
   memset(cfg, 0, sizeof(cfg));
@@ -343,20 +375,41 @@ pc_sampling_enable(void *context)
   cfgp.pPCSamplingConfigurationInfo = cfg;
   PCS_CALL(cuptiPCSamplingSetConfigurationAttribute, (&cfgp));
 
-  // open the log
-  char path[4096];
-  snprintf(path, sizeof(path), "%s/pc_sampling", output_dir);
-  mkdir(path, 0755);
-  snprintf(path, sizeof(path), "%s/pc_sampling/%s", output_dir, PC_LOG_NAME);
-  pc_log = fopen(path, "w");
-  if (pc_log)
-    fprintf(pc_log, "pystates_hash,cubin_hash,pc_offset,stall_reason,samples\n");
-
   CUpti_PCSamplingStartParams st = {0};
   st.size = CUpti_PCSamplingStartParamsSize;
   st.ctx = pc_context;
   PCS_CALL(cuptiPCSamplingStart, (&st));
   pc_enabled = true;
+}
+
+// PC mode ON: enable the profiler + PC sampling on `context` (idempotent
+// one-time setup). Used by the kernel-replay state machine.
+void
+pc_sampling_mode_on(void *context)
+{
+  pc_sampling_enable(context);
+}
+
+// PC mode OFF: stop + drain + disable PC sampling AND de-initialize the profiler
+// (cuptiProfilerDeInitialize releases the slot so the sanitizer can re-attach).
+void
+pc_sampling_mode_off(void)
+{
+  if (!pc_enabled) return;
+  CUpti_PCSamplingStopParams sp = {0};
+  sp.size = CUpti_PCSamplingStopParamsSize;
+  sp.ctx = pc_context;
+  PCS_CALL(cuptiPCSamplingStop, (&sp));
+  pc_sampling_drain();
+
+  CUpti_PCSamplingDisableParams di = {0};
+  di.size = CUpti_PCSamplingDisableParamsSize;
+  di.ctx = pc_context;
+  PCS_CALL(cuptiPCSamplingDisable, (&di));
+
+  CUpti_Profiler_DeInitialize_Params dp = {CUpti_Profiler_DeInitialize_Params_STRUCT_SIZE};
+  PCS_CALL(cuptiProfilerDeInitialize, (&dp));
+  pc_enabled = false;
 }
 
 // pull collected samples and append rows. GetData can be called while sampling
@@ -375,8 +428,11 @@ pc_sampling_drain(void)
 
   for (size_t i = 0; i < get_buffer.totalNumPcs; i++) {
     CUpti_PCSamplingPCData *p = &get_buffer.pPcData[i];
-    uint64_t hash = 0;
-    corr_lookup(p->correlationId, &hash);
+    // kernel_replay: the same-thread torch-monitor ENTER set tls_pystates_hash
+    // for this kernel; use it directly (no correlationId->hash map in this mode).
+    // Standalone pc_sampling event: fall back to the correlationId map.
+    uint64_t hash = pc_current_kid ? tls_pystates_hash : 0;
+    if (!pc_current_kid) corr_lookup(p->correlationId, &hash);
     for (size_t j = 0; j < p->stallReasonCount; j++) {
       uint32_t sidx = p->stallReason[j].pcSamplingStallReasonIndex;
       uint32_t samples = p->stallReason[j].samples;
@@ -388,13 +444,29 @@ pc_sampling_drain(void)
         if (stall_reason_index[k] == sidx) { nm = stall_reason_name[k]; ismem = stall_reason_is_mem[k]; break; }
       if (!ismem) continue; // memory-stalls only (what GPA blames)
       if (pc_log)
-        fprintf(pc_log, "%llu,0x%llx,0x%llx,%s,%u\n",
+        fprintf(pc_log, "%d,%llu,0x%llx,0x%llx,%s,%u\n",
+                (int)pc_current_kid,
                 (unsigned long long)hash,
                 (unsigned long long)p->cubinCrc,
                 (unsigned long long)p->pcOffset, nm, samples);
     }
   }
   pthread_mutex_unlock(&log_lock);
+}
+
+// kernel-replay drain: pull THIS kernel's PC samples (KERNEL_SERIALIZED + the
+// controller's post-launch sync guarantee GetData returns only this kernel's
+// records) and log them stamped with the controller's kernel id.
+void
+pc_sampling_drain_kernel(int32_t kernel_id)
+{
+  // Keep pc_current_kid set (do NOT reset to 0): the subsequent post-Stop drain
+  // in pc_sampling_mode_off (during enter_san_mode) picks up stragglers for the
+  // SAME kernel and must stamp them with this id, not 0. The next kernel's
+  // drain_kernel overwrites it. (Standalone pc_sampling never calls this, so its
+  // pc_current_kid stays 0.)
+  pc_current_kid = kernel_id;
+  pc_sampling_drain();
 }
 
 void
@@ -425,4 +497,37 @@ pc_sampling_device_shutdown(void *args, int how)
 
   if (pc_log) { fclose(pc_log); pc_log = NULL; }
   torch_monitor_finalize();
+}
+
+// Kernel-replay risk probe: runs while the sanitizer is still active+patching in
+// this process, and tests the one in-hpcrun unknown of the single-run design --
+// does SanitizerDetach() release the CUPTI slot so the profiler can initialize?
+void
+pc_sampling_replay_probe(void *args, int how)
+{
+  (void)args; (void)how;
+  static bool done = false;
+  pthread_mutex_lock(&log_lock);
+  if (done) { pthread_mutex_unlock(&log_lock); return; }
+  done = true;
+  pthread_mutex_unlock(&log_lock);
+
+  fprintf(stderr, "[replay_probe] sanitizer was active+patching in this process.\n");
+  fprintf(stderr, "[replay_probe] SanitizerDetach() ...\n");
+  sanitizer_full_detach();
+
+  CUpti_Profiler_Initialize_Params pi = {CUpti_Profiler_Initialize_Params_STRUCT_SIZE};
+  CUptiResult r = cuptiProfilerInitialize(&pi);
+  fprintf(stderr,
+          "[replay_probe] cuptiProfilerInitialize after detach: rc=%d -> %s\n",
+          (int)r,
+          r == CUPTI_SUCCESS ? "SLOT RELEASED in hpcrun -> single-run cycle VIABLE"
+                             : "STILL BLOCKED (rc=39?) -> cycle NOT viable here");
+  if (r == CUPTI_SUCCESS) {
+    CUpti_Profiler_DeInitialize_Params dp = {CUpti_Profiler_DeInitialize_Params_STRUCT_SIZE};
+    cuptiProfilerDeInitialize(&dp);
+    sanitizer_prepare_reattach();
+    fprintf(stderr, "[replay_probe] profiler de-init + reattach-reset done "
+                    "(re-subscribe revives the sanitizer; proven on this lib).\n");
+  }
 }

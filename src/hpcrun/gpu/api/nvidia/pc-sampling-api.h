@@ -67,6 +67,42 @@ pc_sampling_callbacks_subscribe
  void
 );
 
+// Record correlationId -> the current thread's pystates_hash (captured at the
+// last aten-op ENTER). Exposed for the kernel-replay launch interceptor, which
+// owns the single CUPTI subscriber and reuses this correlation map (CUPTI allows
+// only one cuptiSubscribe globally, so kernel-replay cannot also call
+// pc_sampling_callbacks_subscribe).
+void
+pc_sampling_record_launch
+(
+ uint32_t correlation_id
+);
+
+// Kernel-replay state machine: turn PC mode ON (profiler + PC sampling enabled
+// on `context`) / OFF (stop+drain, disable, AND cuptiProfilerDeInitialize to
+// release the slot so the sanitizer can re-attach). One-time setup (stall table,
+// buffers, log) happens on the first ON; on/off may be called repeatedly.
+void
+pc_sampling_mode_on
+(
+ void *context  // CUcontext
+);
+
+void
+pc_sampling_mode_off
+(
+ void
+);
+
+// kernel-replay drain: pull this kernel's PC samples and append them stamped
+// with the controller's kernel id (the join key shared with torch_view's
+// ctx_id). Call right after the PC-pass launch + sync.
+void
+pc_sampling_drain_kernel
+(
+ int32_t kernel_id
+);
+
 // device_finalizer flush hook: pull any buffered PC samples and append to the
 // log. Registered as device_finalizer_type_flush.
 void
@@ -80,6 +116,18 @@ pc_sampling_device_flush
 // log. Registered as device_finalizer_type_shutdown.
 void
 pc_sampling_device_shutdown
+(
+ void *args,
+ int how
+);
+
+// Kernel-replay risk probe (device_finalizer flush hook for the
+// gpu=cuda,replay_probe event). Runs AFTER the sanitizer has been active and
+// patching in this process, and tests whether SanitizerDetach() releases the
+// CUPTI slot so cuptiProfilerInitialize() succeeds in-hpcrun -- the one
+// unvalidated step of the single-run kernel-replay design. Logs each result.
+void
+pc_sampling_replay_probe
 (
  void *args,
  int how

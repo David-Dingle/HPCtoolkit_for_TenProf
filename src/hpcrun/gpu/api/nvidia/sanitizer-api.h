@@ -1,5 +1,7 @@
 #ifndef _HPCTOOLKIT_GPU_NVIDIA_SANITIZER_API_H_
 #define _HPCTOOLKIT_GPU_NVIDIA_SANITIZER_API_H_
+#include <stdbool.h>
+#include <stdint.h>
 #include <cuda_runtime_api.h>
 #include <cuda.h>
 
@@ -160,5 +162,12 @@ sanitizer_buffer_pool_size_get();
 
 void
 sanitizer_gpu_analysis_config(int gpu_analysis_blocks);
+
+// TENPROF kernel_replay: the SAN pass runs first and mints the natural
+// persistent_id; this exposes it (thread-local) so the checkpoint controller can
+// stamp the PC pass's pc_samples with the SAME id (the join key). torch_view logs
+// this id as ctx_id.
+void sanitizer_replay_last_kernel_id_set(int32_t kid);
+int32_t sanitizer_replay_last_kernel_id_get(void);
 
 #endif

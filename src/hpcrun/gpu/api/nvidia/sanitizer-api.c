@@ -264,6 +264,15 @@ static bool sanitizer_torch_analysis_ongpu = false;
 static bool sanitizer_torch_view = false;
 static bool sanitizer_torch_view_ongpu = false;  // added by xjding
 
+// TENPROF kernel_replay: the SAN pass runs FIRST and mints the natural
+// persistent_id (the "first kernel exec's id"). We expose it (thread-local) so
+// the checkpoint controller can stamp the PC pass's pc_samples with the SAME id
+// -- the join key. torch_view keeps logging this id as ctx_id (no override).
+static __thread int32_t sanitizer_last_kid_tls = 0;
+
+void sanitizer_replay_last_kernel_id_set(int32_t kid) { sanitizer_last_kid_tls = kid; }
+int32_t sanitizer_replay_last_kernel_id_get(void) { return sanitizer_last_kid_tls; }
+
 static __thread bool sanitizer_stop_flag = false;
 static __thread bool sanitizer_context_creation_flag = false;
 static __thread uint32_t sanitizer_thread_id_self = (1 << 30);
@@ -2179,7 +2188,12 @@ sanitizer_subscribe_callback
 
       // Look up persisitent id
       persistent_id = hpcrun_cct_persistent_id(api_node);
-      
+
+      // TENPROF kernel_replay: expose this (natural) id; the checkpoint
+      // controller stamps the PC pass's pc_samples with it so the two outputs
+      // join (torch_view logs it as ctx_id below).
+      sanitizer_replay_last_kernel_id_set(persistent_id);
+
       if (kernel_sampling) {
         // Kernel is not ignored
         // By default ignored this kernel

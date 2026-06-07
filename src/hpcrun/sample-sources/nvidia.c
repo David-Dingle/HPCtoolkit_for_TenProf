@@ -33,6 +33,7 @@
 #include "../gpu/api/nvidia/cupti-api.h"
 #include "../gpu/api/nvidia/sanitizer-api.h"  // TENPROF: torch_view sanitizer config
 #include "../gpu/api/nvidia/pc-sampling-api.h"  // TENPROF: pc_sampling (new CUPTI API)
+#include "../gpu/api/nvidia/kernel-replay-api.h"  // TENPROF: single-run kernel replay
 #include "../files.h"  // TENPROF: hpcrun_files_output_directory()
 #include "../gpu/common/gpu-monitoring.h"
 #include "../gpu/gpu-metrics.h"
@@ -61,6 +62,15 @@
 // TENPROF: GPA PC-sampling (Run 1), NEW CUPTI PC-sampling API. Separate from the
 // old Activity-API "gpu=cuda,pc" event; a separate run from torch_view.
 #define NVIDIA_CUDA_PC_SAMPLING_V2 "gpu=cuda,pc_sampling"
+// TENPROF: single-run kernel-replay risk probe. Runs the torch_view (sanitizer +
+// patching) path, then at flush tests whether SanitizerDetach releases the CUPTI
+// slot so the profiler can init in-process.
+#define NVIDIA_CUDA_REPLAY_PROBE "gpu=cuda,replay_probe"
+// TENPROF: single-run kernel-replay profile. In ONE process, each kernel is run
+// under BOTH PC sampling (memory stalls) and the sanitizer (tensor accesses) by
+// replaying it from a CUPTI checkpoint, switching modes with the detach levers.
+// Emits both pc_sampling/pc_samples.csv and torch_view; joined on (pystates_hash, pc).
+#define NVIDIA_CUDA_KERNEL_REPLAY "gpu=cuda,kernel_replay"
 
 /******************************************************************************
  * local variables
@@ -264,7 +274,9 @@ static bool METHOD_FN(supports_event, const char* ev_str) {
          hpcrun_ev_is(ev_str, NVIDIA_CUDA_PC_SAMPLING) ||
          hpcrun_ev_is(ev_str, NVIDIA_CUDA_NV_LINK) ||
          hpcrun_ev_is(ev_str, NVIDIA_CUDA_TORCH_VIEW) ||
-         hpcrun_ev_is(ev_str, NVIDIA_CUDA_PC_SAMPLING_V2);
+         hpcrun_ev_is(ev_str, NVIDIA_CUDA_PC_SAMPLING_V2) ||
+         hpcrun_ev_is(ev_str, NVIDIA_CUDA_REPLAY_PROBE) ||
+         hpcrun_ev_is(ev_str, NVIDIA_CUDA_KERNEL_REPLAY);
 }
 
 // FIXME: The contents of this function (and potentially the entire sample source
@@ -375,9 +387,15 @@ nvidia_setup_torch_view(void)
 // activity init tail and never calls cupti_enable_activities().
 static device_finalizer_fn_entry_t pc_sampling_finalizer_flush;
 static device_finalizer_fn_entry_t pc_sampling_finalizer_shutdown;
+static device_finalizer_fn_entry_t replay_probe_finalizer; // TENPROF: kernel-replay risk probe
 
+// TENPROF: the PC-sampling infrastructure shared by the pc_sampling and
+// kernel_replay events: GPU metrics, CUPTI bind, torch-monitor Python state,
+// output dir, and the flush/shutdown finalizers. Does NOT subscribe the launch
+// callback -- the caller chooses the interceptor (pc_sampling uses its own;
+// kernel_replay owns the single CUPTI subscriber via kernel_replay).
 static void
-nvidia_setup_pc_sampling(void)
+nvidia_setup_pc_sampling_infra(void)
 {
   // Match torch_view: bring up the GPU metric subsystem so any gpu correlation
   // path that runs has registered metrics (avoids a null-metric segfault).
@@ -397,8 +415,27 @@ nvidia_setup_pc_sampling(void)
   pc_sampling_finalizer_shutdown.fn = pc_sampling_device_shutdown;
   device_finalizer_register(device_finalizer_type_shutdown,
                             &pc_sampling_finalizer_shutdown);
+}
 
-  pc_sampling_callbacks_subscribe();
+static void
+nvidia_setup_pc_sampling(void)
+{
+  nvidia_setup_pc_sampling_infra();
+  pc_sampling_callbacks_subscribe();  // pc_sampling's own launch interceptor
+}
+
+// TENPROF: single-run kernel-replay setup. Combines the sanitizer/torch_view
+// path (SAN-pass tensor accesses; also subscribes the sanitizer so the process
+// starts in SAN mode) with the PC-sampling infra (PC-pass stalls), then installs
+// the kernel-replay launch interceptor that drives the per-kernel checkpoint
+// replay and PC<->SAN mode switching.
+static void
+nvidia_setup_kernel_replay(void)
+{
+  nvidia_setup_torch_view();        // sanitizer config + subscribe (SAN mode)
+  nvidia_setup_pc_sampling_infra(); // PC sampling bring-up + finalizers
+  kernel_replay_init(NULL);         // bind detach levers; record SAN start mode
+  kernel_replay_arm();              // arm the cudaLaunchKernel interposer
 }
 
 static void
@@ -467,6 +504,23 @@ METHOD_FN(process_event_list)
   // callbacks; like torch_view it bypasses the CUPTI-activity init tail.
   if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_PC_SAMPLING_V2)) {
     nvidia_setup_pc_sampling();
+    return;
+  }
+
+  // TENPROF: kernel-replay risk probe. Run the torch_view sanitizer+patching
+  // path, then at flush test SanitizerDetach -> cuptiProfilerInitialize in-proc.
+  // TENPROF: single-run kernel replay -- both PC sampling and the sanitizer in
+  // one process via per-kernel checkpoint replay. Drives its own CUPTI subscriber
+  // and sanitizer, so it bypasses the CUPTI-activity init tail too.
+  if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_KERNEL_REPLAY)) {
+    nvidia_setup_kernel_replay();
+    return;
+  }
+
+  if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_REPLAY_PROBE)) {
+    nvidia_setup_torch_view();
+    replay_probe_finalizer.fn = pc_sampling_replay_probe;
+    device_finalizer_register(device_finalizer_type_flush, &replay_probe_finalizer);
     return;
   }
 
@@ -543,6 +597,8 @@ static void METHOD_FN(finalize_event_list) {
   // TENPROF: pc_sampling uses the profiler-target PC-sampling API, which is
   // incompatible with CUPTI activities; do not enable them.
   if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_PC_SAMPLING_V2)) return;
+  if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_REPLAY_PROBE)) return;
+  if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_KERNEL_REPLAY)) return;
   cupti_enable_activities();
 }
 
