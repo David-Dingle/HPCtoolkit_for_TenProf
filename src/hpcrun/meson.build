@@ -394,6 +394,8 @@ if cupti_dep.found()
       '-I' + '/usr/local/cuda/compute-sanitizer/include',
       '-I' + (_tp_root / 'include'),
       '-I' + (_tp_root / 'redshow' / 'include'),
+      # TenProf pc_sampling: torch-monitor headers (Python state for pystates_hash).
+      '-I' + (_tp_root / 'torch-monitor' / 'include'),
       # Directory holding the gpu-patch fatbins at runtime (trailing slash matters:
       # sanitizer-api.c does  HPCTOOLKIT_GPU_PATCH "gpu-patch.fatbin").
       # TODO: make this a meson option tied to the install prefix.
@@ -409,6 +411,19 @@ if cupti_dep.found()
       '-L' + (_tp_root / 'tenprof' / 'redshow' / 'lib'),
       '-lredshow',
       '-Wl,-rpath,' + (_tp_root / 'tenprof' / 'redshow' / 'lib'),
+      # TenProf pc_sampling (Run 1): the NEW CUPTI PC-sampling API is called
+      # directly (not via the dlopen'd foil), so link libcupti; and torch-monitor
+      # for the Python state behind pystates_hash.
+      '-L/usr/local/cuda/extras/CUPTI/lib64',
+      '-lcupti',
+      # CUPTI Checkpoint is a separate library (RESERVED for kernel-replay).
+      '-lcheckpoint',
+      '-Wl,-rpath,/usr/local/cuda/extras/CUPTI/lib64',
+      '-L' + (_tp_root / 'tenprof' / 'torch-monitor' / 'usr' / 'local' / 'lib'),
+      '-ltorch_monitor',
+      '-Wl,-rpath,' + (_tp_root / 'tenprof' / 'torch-monitor' / 'usr' / 'local' / 'lib'),
+      # pc-sampling-hash.cpp uses std::hash<std::string> (libstdc++).
+      '-lstdc++',
     ],
   )
   srcs += files(
@@ -439,6 +454,11 @@ if cupti_dep.found()
     'gpu/api/nvidia/sanitizer-function-list.c',
     'gpu/api/nvidia/sanitizer-op-map.c',
     'gpu/api/nvidia/sanitizer-stream-map.c',
+    # --- TenProf: GPA PC-sampling (Run 1) collector ---
+    'gpu/api/nvidia/pc-sampling-api.c',
+    'gpu/api/nvidia/pc-sampling-hash.cpp',
+    # --- TenProf: CUPTI Checkpoint wrapper (RESERVED for kernel-replay) ---
+    'gpu/api/nvidia/checkpoint-api.cpp',
   )
 
   # Access to CUDA/CUPTI is relegated through this dlopen'd foil

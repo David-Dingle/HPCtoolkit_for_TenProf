@@ -32,6 +32,8 @@
 #include "../gpu/api/nvidia/cuda-api.h"
 #include "../gpu/api/nvidia/cupti-api.h"
 #include "../gpu/api/nvidia/sanitizer-api.h"  // TENPROF: torch_view sanitizer config
+#include "../gpu/api/nvidia/pc-sampling-api.h"  // TENPROF: pc_sampling (new CUPTI API)
+#include "../files.h"  // TENPROF: hpcrun_files_output_directory()
 #include "../gpu/common/gpu-monitoring.h"
 #include "../gpu/gpu-metrics.h"
 #include "../gpu/trace/gpu-trace-api.h"
@@ -56,6 +58,9 @@
 #define NVIDIA_CUDA_NV_LINK "nvlink"
 // TENPROF: compute-sanitizer + redshow tensor-attribution event (DrGPUM torch_view).
 #define NVIDIA_CUDA_TORCH_VIEW "gpu=cuda,torch_view"
+// TENPROF: GPA PC-sampling (Run 1), NEW CUPTI PC-sampling API. Separate from the
+// old Activity-API "gpu=cuda,pc" event; a separate run from torch_view.
+#define NVIDIA_CUDA_PC_SAMPLING_V2 "gpu=cuda,pc_sampling"
 
 /******************************************************************************
  * local variables
@@ -258,7 +263,8 @@ static bool METHOD_FN(supports_event, const char* ev_str) {
   return hpcrun_ev_is(ev_str, NVIDIA_CUDA) ||
          hpcrun_ev_is(ev_str, NVIDIA_CUDA_PC_SAMPLING) ||
          hpcrun_ev_is(ev_str, NVIDIA_CUDA_NV_LINK) ||
-         hpcrun_ev_is(ev_str, NVIDIA_CUDA_TORCH_VIEW);
+         hpcrun_ev_is(ev_str, NVIDIA_CUDA_TORCH_VIEW) ||
+         hpcrun_ev_is(ev_str, NVIDIA_CUDA_PC_SAMPLING_V2);
 }
 
 // FIXME: The contents of this function (and potentially the entire sample source
@@ -363,6 +369,38 @@ nvidia_setup_torch_view(void)
   sanitizer_process_init();
 }
 
+// TENPROF: set up the NEW CUPTI PC-sampling collector (GPA merge, Run 1). Like
+// torch_view, this drives its own CUPTI usage (PC-sampling profiler + launch
+// callbacks) instead of the normal CUPTI-activity path, so it returns before the
+// activity init tail and never calls cupti_enable_activities().
+static device_finalizer_fn_entry_t pc_sampling_finalizer_flush;
+static device_finalizer_fn_entry_t pc_sampling_finalizer_shutdown;
+
+static void
+nvidia_setup_pc_sampling(void)
+{
+  // Match torch_view: bring up the GPU metric subsystem so any gpu correlation
+  // path that runs has registered metrics (avoids a null-metric segfault).
+  gpu_metrics_default_enable();
+  gpu_metrics_KINFO_enable();
+
+  if (pc_sampling_bind()) {
+    EEMSG("hpcrun: unable to bind to CUPTI PC sampling\n");
+    auditor_exports()->exit(-1);
+  }
+
+  pc_sampling_python_state_init();
+  pc_sampling_output_dir_config(hpcrun_files_output_directory());
+
+  pc_sampling_finalizer_flush.fn = pc_sampling_device_flush;
+  device_finalizer_register(device_finalizer_type_flush, &pc_sampling_finalizer_flush);
+  pc_sampling_finalizer_shutdown.fn = pc_sampling_device_shutdown;
+  device_finalizer_register(device_finalizer_type_shutdown,
+                            &pc_sampling_finalizer_shutdown);
+
+  pc_sampling_callbacks_subscribe();
+}
+
 static void
 METHOD_FN(process_event_list)
 {
@@ -422,6 +460,13 @@ METHOD_FN(process_event_list)
   // activities, so set it up and return before the CUPTI finalizer/init tail below.
   if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_TORCH_VIEW)) {
     nvidia_setup_torch_view();
+    return;
+  }
+
+  // TENPROF: pc_sampling drives the NEW CUPTI PC-sampling API + its own launch
+  // callbacks; like torch_view it bypasses the CUPTI-activity init tail.
+  if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_PC_SAMPLING_V2)) {
+    nvidia_setup_pc_sampling();
     return;
   }
 
@@ -495,6 +540,9 @@ static void METHOD_FN(finalize_event_list) {
   // activities, so it must NOT call cupti_enable_activities() (which would also
   // collide with PyTorch's CUPTI subscriber -> CUPTI_ERROR_MULTIPLE_SUBSCRIBERS).
   if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_TORCH_VIEW)) return;
+  // TENPROF: pc_sampling uses the profiler-target PC-sampling API, which is
+  // incompatible with CUPTI activities; do not enable them.
+  if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_PC_SAMPLING_V2)) return;
   cupti_enable_activities();
 }
 
