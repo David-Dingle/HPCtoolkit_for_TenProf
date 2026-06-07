@@ -118,6 +118,10 @@ public:
   /// Path for the root database directory, or output file
   stdshim::filesystem::path output;
 
+  /// TenProf: redshow torch_view/ directory found inside a measurements
+  /// directory (holds torch_view_report.csv). Empty if none was present.
+  stdshim::filesystem::path torchViewDir;
+
   /// Whether to copy sources into the output database
   bool include_sources;
 

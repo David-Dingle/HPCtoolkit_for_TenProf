@@ -28,6 +28,7 @@ _srcs = files(
   'sinks/metricsyaml.cpp',
   'sinks/packed.cpp',
   'sinks/sparsedb.cpp',
+  'sinks/torchview.cpp',
   'source.cpp',
   'sources/hpcrun4.cpp',
   'sources/packed.cpp',

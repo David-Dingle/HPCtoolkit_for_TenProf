@@ -205,6 +205,10 @@ ProfilePipeline::ProfilePipeline(Settings&& b, std::size_t team_sz)
         });
   }
 
+  // TENPROF: always-on cct_id Context slot (hpcrun persistent cpId). Defaults to 0
+  // ("not set"); written by the hpcrun4 source, read by the TorchView finalizer.
+  uds.cctId.context = structs.context.add_default<uint32_t>();
+
   // Output is prepped first, in case the input is a little early.
   DataClass all_requested;
   for (std::size_t i = 0; i < sinks.size(); i++) {
@@ -531,6 +535,11 @@ Source::resolvedPath() const {
   assert(extensionLimit.hasResolvedPath() &&
          "Source did not register for `resolvedPath` emission!");
   return pipe->uds.resolvedPath;
+}
+// TENPROF: always-on; no ExtensionClass gating (the slot is registered
+// unconditionally and written directly by the source).
+const decltype(ProfilePipeline::Extensions::cctId)& Source::cctId() const {
+  return pipe->uds.cctId;
 }
 
 #define SRC_ASSERT_LIMITS(DS)                                                          \
@@ -1005,6 +1014,10 @@ const decltype(ProfilePipeline::Extensions::resolvedPath)& Sink::resolvedPath() 
   assert(extensionLimit.hasResolvedPath() &&
          "Sink did not register for `resolvedPath` absorption!");
   return pipe->uds.resolvedPath;
+}
+// TENPROF: always-on cct_id extension (see Source::cctId).
+const decltype(ProfilePipeline::Extensions::cctId)& Sink::cctId() const {
+  return pipe->uds.cctId;
 }
 
 const ProfileAttributes& Sink::attributes() {

@@ -180,6 +180,14 @@ public:
       Module::ud_t::typed_member_t<stdshim::filesystem::path> module;
       const auto& operator()(Module::ud_t&) const noexcept { return module; }
     } resolvedPath;
+
+    // TENPROF: the hpcrun persistent CCT id (cpId) for a Context, written by the
+    // hpcrun4 source (the only place it is known) and read by the TorchView
+    // finalizer to correlate redshow's torch_view output. 0 means "not set".
+    struct {
+      Context::ud_t::typed_member_t<uint32_t> context;
+      const auto& operator()(Context::ud_t&) const noexcept { return context; }
+    } cctId;
   };
 
 private:
@@ -209,6 +217,8 @@ public:
     // MT: Safe (const)
     const decltype(Extensions::identifier)& identifier() const;
     const decltype(Extensions::resolvedPath)& resolvedPath() const;
+    // TENPROF: the always-on cct_id Context extension (hpcrun cpId).
+    const decltype(Extensions::cctId)& cctId() const;
 
     /// Get the limits on this Source's emissions.
     DataClass limit() const noexcept { return dataLimit & pipe->scheduled; }
@@ -472,6 +482,8 @@ public:
     /// Access the Extensions available within the Pipeline.
     const decltype(Extensions::identifier)& identifier() const;
     const decltype(Extensions::resolvedPath)& resolvedPath() const;
+    // TENPROF: the always-on cct_id Context extension (hpcrun cpId).
+    const decltype(Extensions::cctId)& cctId() const;
 
     /// Allow registration of Userdata for Sinks.
     Structs& structs() { return pipe->structs; }

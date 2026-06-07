@@ -523,6 +523,11 @@ ProfArgs::ProfArgs(int argc, char* const argv[])
       if (fs::is_directory(sp))
         ProfArgs::ksyms.emplace_back(std::make_unique<finalizers::KernelSymbols>(), p);
 
+      // TenProf: check for a redshow torch_view/ directory (torch_view_report.csv).
+      fs::path tvp = p / "torch_view";
+      if (fs::is_directory(tvp))
+        torchViewDir = tvp;
+
       // Construct the recommended arguments for hpcstruct, in case we need them
       std::string structargs;
       {

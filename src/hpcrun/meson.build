@@ -384,7 +384,33 @@ if python.found()
   srcs += files('foil/python.c', 'logical/python.c')
 endif
 
+# TenProf: include dirs for the vendored compute-sanitizer/gpu-patch/redshow stack.
+# TODO: replace hardcoded sanitizer path with a meson option (-Dsanitizer=...).
+tenprof_torchview_dep = dependency('', required: false)
 if cupti_dep.found()
+  _tp_root = meson.project_source_root() / '..'
+  tenprof_torchview_dep = declare_dependency(
+    compile_args: [
+      '-I' + '/usr/local/cuda/compute-sanitizer/include',
+      '-I' + (_tp_root / 'include'),
+      '-I' + (_tp_root / 'redshow' / 'include'),
+      # Directory holding the gpu-patch fatbins at runtime (trailing slash matters:
+      # sanitizer-api.c does  HPCTOOLKIT_GPU_PATCH "gpu-patch.fatbin").
+      # TODO: make this a meson option tied to the install prefix.
+      '-DHPCTOOLKIT_GPU_PATCH="' + (_tp_root / 'tenprof' / 'gpu-patch' / 'lib') + '/"',
+    ],
+    # sanitizerAllocHost is called directly (not dlopen'd), so link the
+    # compute-sanitizer public lib. TODO: derive path from -Dsanitizer option.
+    link_args: [
+      '-L/usr/local/cuda/compute-sanitizer',
+      '-lsanitizer-public',
+      '-Wl,-rpath,/usr/local/cuda/compute-sanitizer',
+      # redshow (torch_view analysis backend). TODO: -Dredshow option.
+      '-L' + (_tp_root / 'tenprof' / 'redshow' / 'lib'),
+      '-lredshow',
+      '-Wl,-rpath,' + (_tp_root / 'tenprof' / 'redshow' / 'lib'),
+    ],
+  )
   srcs += files(
     'foil/nvidia.c',
     'gpu/api/nvidia/cubin-id-map.c',
@@ -400,6 +426,19 @@ if cupti_dep.found()
     'gpu/api/nvidia/cupti-api.c',
     'gpu/api/nvidia/cupti-gpu-api.c',
     'sample-sources/nvidia.c',
+    # --- TenProf: DrGPUM compute-sanitizer + redshow (torch_view) subsystem ---
+    'gpu/gpu-correlation-id.c',
+    'gpu/gpu-function-id-map.c',
+    'gpu/api/nvidia/sanitizer-cuda-driver.c',
+    'gpu/api/nvidia/cubin-hash-map.c',
+    'gpu/api/nvidia/sanitizer-api.c',
+    'gpu/api/nvidia/sanitizer-buffer.c',
+    'gpu/api/nvidia/sanitizer-buffer-channel.c',
+    'gpu/api/nvidia/sanitizer-buffer-channel-set.c',
+    'gpu/api/nvidia/sanitizer-context-map.c',
+    'gpu/api/nvidia/sanitizer-function-list.c',
+    'gpu/api/nvidia/sanitizer-op-map.c',
+    'gpu/api/nvidia/sanitizer-stream-map.c',
   )
 
   # Access to CUDA/CUPTI is relegated through this dlopen'd foil
@@ -601,6 +640,7 @@ main_hpcrun_lib = shared_library(
   dependencies: [
     common_lean_deps,
     cupti_dep.partial_dependency(compile_args: true, includes: true),
+    tenprof_torchview_dep,
     dl_dep,
     gtpin_dep.partial_dependency(compile_args: true, includes: true),
     level0_dep.partial_dependency(compile_args: true, includes: true),

@@ -15,6 +15,7 @@
 #include "sinks/metadb.hpp"
 #include "sinks/metricsyaml.hpp"
 #include "sinks/sparsedb.hpp"
+#include "sinks/torchview.hpp"
 #include "source.hpp"
 
 #include <iostream>
@@ -68,6 +69,11 @@ int main(int argc, char* const argv[]) {
     break;
   }
   }
+
+  // TenProf: tensor (torch_view) analysis sink. Active only when a redshow
+  // torch_view/ directory was found in the measurements directory.
+  if (!args.torchViewDir.empty())
+    pipelineB << std::make_unique<sinks::TorchView>(args.torchViewDir);
 
   // Create the Pipeline, let the fun begin.
   ProfilePipeline pipeline(std::move(pipelineB), args.threads);

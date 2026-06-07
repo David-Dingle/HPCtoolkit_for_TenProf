@@ -31,6 +31,7 @@
 #include "../device-finalizers.h"
 #include "../gpu/api/nvidia/cuda-api.h"
 #include "../gpu/api/nvidia/cupti-api.h"
+#include "../gpu/api/nvidia/sanitizer-api.h"  // TENPROF: torch_view sanitizer config
 #include "../gpu/common/gpu-monitoring.h"
 #include "../gpu/gpu-metrics.h"
 #include "../gpu/trace/gpu-trace-api.h"
@@ -53,6 +54,8 @@
 #define NVIDIA_CUDA "gpu=cuda"
 #define NVIDIA_CUDA_PC_SAMPLING "gpu=cuda,pc"
 #define NVIDIA_CUDA_NV_LINK "nvlink"
+// TENPROF: compute-sanitizer + redshow tensor-attribution event (DrGPUM torch_view).
+#define NVIDIA_CUDA_TORCH_VIEW "gpu=cuda,torch_view"
 
 /******************************************************************************
  * local variables
@@ -79,6 +82,38 @@ static int cupti_enabled_activities = 0;
 
 // event name, which is nvidia-cuda
 static char nvidia_name[128];
+
+// TENPROF: compute-sanitizer / redshow (torch_view) configuration.
+// Defaults from DrGPUM; knob-based tuning (HPCRUN_SANITIZER_*) is a TODO.
+static long block_sampling_frequency = 0;
+static long block_sampling_frequency_default = 1;
+static int kernel_sampling_frequency = 0;
+
+static const int DEFAULT_GPU_PATCH_RECORD_NUM = 16 * 1024;
+static const int DEFAULT_BUFFER_POOL_SIZE = 500;
+static const int DEFAULT_APPROX_LEVEL = 0;
+static const int DEFAULT_PC_VIEWS = 30;
+static const int DEFAULT_MEM_VIEWS = 30;
+static const int DEFAULT_KERNEL_SAMPLING_FREQUENCY = 1;
+static const int DEFAULT_GPU_ANALYSIS_BLOCKS = 0;
+static const int DEFAULT_READ_TRACE_IGNORE = 0;
+static const int DEFAULT_DATA_FLOW_HASH = 0;
+static const int DEFAULT_LIVENESS_ONGPU = 0;
+static const int DEFAULT_TORCH_ANALYSIS = 0;
+static const int DEFAULT_TORCH_ANALYSIS_ONGPU = 0;
+static const int DEFAULT_TORCH_VIEW_ONGPU = 1;  // TenProf: on-GPU path (CPU path is very slow)
+
+int
+sanitizer_block_sampling_frequency_get(void)
+{
+  return block_sampling_frequency;
+}
+
+int
+sanitizer_kernel_sampling_frequency_get(void)
+{
+  return kernel_sampling_frequency;
+}
 
 //******************************************************************************
 // constants
@@ -173,6 +208,27 @@ static void METHOD_FN(init) {
 
   control_knob_register("HPCRUN_CUDA_KERNEL_SERIALIZATION", "FALSE", ck_string);
 
+  // TENPROF: compute-sanitizer / redshow (torch_view) tuning knobs. Override at
+  // run time with `-ck NAME=VALUE` (e.g. -ck HPCRUN_SANITIZER_TORCH_VIEW_ONGPU=0
+  // to use the CPU analysis path). Defaults match the TenProf DEFAULT_* values.
+  control_knob_register("HPCRUN_SANITIZER_GPU_PATCH_RECORD_NUM", "16384", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_BUFFER_POOL_SIZE", "500", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_APPROX_LEVEL", "0", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_PC_VIEWS", "30", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_MEM_VIEWS", "30", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_GPU_ANALYSIS_BLOCKS", "0", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_READ_TRACE_IGNORE", "0", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_DATA_FLOW_HASH", "0", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_LIVENESS_ONGPU", "0", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_TORCH_ANALYSIS", "0", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_TORCH_ANALYSIS_ONGPU", "0", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_TORCH_VIEW", "1", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_TORCH_VIEW_ONGPU", "1", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_KERNEL_SAMPLING_FREQUENCY", "1", ck_int);
+  control_knob_register("HPCRUN_SANITIZER_DEFAULT_TYPE", "", ck_string);
+  control_knob_register("HPCRUN_SANITIZER_WHITELIST", "", ck_string);
+  control_knob_register("HPCRUN_SANITIZER_BLACKLIST", "", ck_string);
+
   // Reset cupti flags
   cupti_device_init();
 
@@ -201,7 +257,8 @@ static void METHOD_FN(shutdown) { self->state = UNINIT; }
 static bool METHOD_FN(supports_event, const char* ev_str) {
   return hpcrun_ev_is(ev_str, NVIDIA_CUDA) ||
          hpcrun_ev_is(ev_str, NVIDIA_CUDA_PC_SAMPLING) ||
-         hpcrun_ev_is(ev_str, NVIDIA_CUDA_NV_LINK);
+         hpcrun_ev_is(ev_str, NVIDIA_CUDA_NV_LINK) ||
+         hpcrun_ev_is(ev_str, NVIDIA_CUDA_TORCH_VIEW);
 }
 
 // FIXME: The contents of this function (and potentially the entire sample source
@@ -217,6 +274,94 @@ static bool METHOD_FN(supports_event, const char* ev_str) {
 //
 // A proper fix will require investigation and reevaluation of the design for
 // sample sources' lifetimes.
+
+// TENPROF: set up the compute-sanitizer + redshow torch_view path, tuned by the
+// HPCRUN_SANITIZER_* control knobs (registered in METHOD_FN(init), overridable with
+// -ck). This replaces the CUPTI-activity setup for the gpu=cuda,torch_view event.
+static void
+nvidia_setup_torch_view(void)
+{
+  // TENPROF: initialize the GPU metric subsystem (DrGPUM calls this for ALL
+  // events, before the per-event branches). Without it, the GPU correlation
+  // callback's hpcrun_sample_callpath segfaults in hpcrun_new_metric_data_list
+  // (no registered metrics) -> infinite segv/longjmp loop -> teardown hang.
+  gpu_metrics_default_enable();
+  gpu_metrics_KINFO_enable();
+
+#ifndef HPCRUN_STATIC_LINK
+  if (sanitizer_bind()) {
+    EEMSG("hpcrun: unable to bind to NVIDIA Sanitizer library %s\n", dlerror());
+    auditor_exports()->exit(-1);
+  }
+#endif
+
+  // TENPROF: tuning via -ck HPCRUN_SANITIZER_* control knobs (registered in
+  // METHOD_FN(init); -ck/env overrides the registered defaults). Locals are
+  // pre-seeded with DEFAULT_* so they stay sane even if a knob isn't registered.
+  int gpu_patch_record_num = DEFAULT_GPU_PATCH_RECORD_NUM;
+  int buffer_pool_size     = DEFAULT_BUFFER_POOL_SIZE;
+  int approx_level         = DEFAULT_APPROX_LEVEL;
+  int pc_views             = DEFAULT_PC_VIEWS;
+  int mem_views            = DEFAULT_MEM_VIEWS;
+  int gpu_analysis_blocks  = DEFAULT_GPU_ANALYSIS_BLOCKS;
+  int read_trace_ignore    = DEFAULT_READ_TRACE_IGNORE;
+  int data_flow_hash       = DEFAULT_DATA_FLOW_HASH;
+  int liveness_ongpu       = DEFAULT_LIVENESS_ONGPU;
+  int torch_analysis       = DEFAULT_TORCH_ANALYSIS;
+  int torch_analysis_ongpu = DEFAULT_TORCH_ANALYSIS_ONGPU;
+  int torch_view           = 1;  // the gpu=cuda,torch_view event implies torch_view on
+  int torch_view_ongpu     = DEFAULT_TORCH_VIEW_ONGPU;  // TenProf default: on-GPU path
+  char *data_type = NULL, *whitelist = NULL, *blacklist = NULL;
+  kernel_sampling_frequency = DEFAULT_KERNEL_SAMPLING_FREQUENCY;
+
+  control_knob_value_get_int("HPCRUN_SANITIZER_GPU_PATCH_RECORD_NUM", &gpu_patch_record_num);
+  control_knob_value_get_int("HPCRUN_SANITIZER_BUFFER_POOL_SIZE", &buffer_pool_size);
+  control_knob_value_get_int("HPCRUN_SANITIZER_APPROX_LEVEL", &approx_level);
+  control_knob_value_get_int("HPCRUN_SANITIZER_PC_VIEWS", &pc_views);
+  control_knob_value_get_int("HPCRUN_SANITIZER_MEM_VIEWS", &mem_views);
+  control_knob_value_get_int("HPCRUN_SANITIZER_GPU_ANALYSIS_BLOCKS", &gpu_analysis_blocks);
+  control_knob_value_get_int("HPCRUN_SANITIZER_READ_TRACE_IGNORE", &read_trace_ignore);
+  control_knob_value_get_int("HPCRUN_SANITIZER_DATA_FLOW_HASH", &data_flow_hash);
+  control_knob_value_get_int("HPCRUN_SANITIZER_LIVENESS_ONGPU", &liveness_ongpu);
+  control_knob_value_get_int("HPCRUN_SANITIZER_TORCH_ANALYSIS", &torch_analysis);
+  control_knob_value_get_int("HPCRUN_SANITIZER_TORCH_ANALYSIS_ONGPU", &torch_analysis_ongpu);
+  control_knob_value_get_int("HPCRUN_SANITIZER_TORCH_VIEW", &torch_view);
+  control_knob_value_get_int("HPCRUN_SANITIZER_TORCH_VIEW_ONGPU", &torch_view_ongpu);
+  control_knob_value_get_int("HPCRUN_SANITIZER_KERNEL_SAMPLING_FREQUENCY", &kernel_sampling_frequency);
+  control_knob_value_get_string("HPCRUN_SANITIZER_DEFAULT_TYPE", &data_type);
+  control_knob_value_get_string("HPCRUN_SANITIZER_WHITELIST", &whitelist);
+  control_knob_value_get_string("HPCRUN_SANITIZER_BLACKLIST", &blacklist);
+  // An empty knob string means "unset" -> pass NULL.
+  if (data_type && *data_type == '\0') data_type = NULL;
+  if (whitelist && *whitelist == '\0') whitelist = NULL;
+  if (blacklist && *blacklist == '\0') blacklist = NULL;
+
+  sanitizer_function_config(whitelist, blacklist);
+  sanitizer_buffer_config(gpu_patch_record_num, buffer_pool_size);
+  sanitizer_approx_level_config(approx_level);
+  sanitizer_views_config(pc_views, mem_views);
+  sanitizer_data_type_config(data_type);
+  sanitizer_gpu_analysis_config(gpu_analysis_blocks);
+  sanitizer_read_trace_ignore_config(read_trace_ignore);
+  sanitizer_data_flow_hash_config(data_flow_hash);
+  sanitizer_liveness_ongpu_config(liveness_ongpu);
+  sanitizer_torch_analysis_config(torch_analysis);
+  sanitizer_torch_analysis_ongpu_config(torch_analysis_ongpu);
+  sanitizer_torch_view_config(torch_view);
+  sanitizer_torch_view_ongpu_config(torch_view_ongpu);
+
+  block_sampling_frequency = block_sampling_frequency_default;
+  srand(time(0));
+
+  device_finalizer_flush.fn = sanitizer_device_flush;
+  device_finalizer_register(device_finalizer_type_flush, &device_finalizer_flush);
+  device_finalizer_shutdown.fn = sanitizer_device_shutdown;
+  device_finalizer_register(device_finalizer_type_shutdown, &device_finalizer_shutdown);
+
+  set_init_analysis(REDSHOW_TORCH_VIEW_ANALYSIS);
+  sanitizer_callbacks_subscribe();
+  sanitizer_process_init();
+}
 
 static void
 METHOD_FN(process_event_list)
@@ -271,6 +416,13 @@ METHOD_FN(process_event_list)
     else if (hpcrun_ev_is(event, NVIDIA_CUDA_NV_LINK)) {
       gpu_metrics_GXFER_enable();
     }
+  }
+
+  // TENPROF: torch_view drives the compute-sanitizer/redshow path instead of CUPTI
+  // activities, so set it up and return before the CUPTI finalizer/init tail below.
+  if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_TORCH_VIEW)) {
+    nvidia_setup_torch_view();
+    return;
   }
 
   gpu_metrics_default_enable();
@@ -338,7 +490,13 @@ METHOD_FN(process_event_list)
   monitor_enable_new_threads();
 }
 
-static void METHOD_FN(finalize_event_list) { cupti_enable_activities(); }
+static void METHOD_FN(finalize_event_list) {
+  // TENPROF: torch_view drives the compute-sanitizer/redshow path, not CUPTI
+  // activities, so it must NOT call cupti_enable_activities() (which would also
+  // collide with PyTorch's CUPTI subscriber -> CUPTI_ERROR_MULTIPLE_SUBSCRIBERS).
+  if (hpcrun_ev_is(nvidia_name, NVIDIA_CUDA_TORCH_VIEW)) return;
+  cupti_enable_activities();
+}
 
 static void
 METHOD_FN(gen_event_set)

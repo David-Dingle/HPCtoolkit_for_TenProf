@@ -627,6 +627,13 @@ bool Hpcrun4::realread(const DataClass& needed) try {
       util::log::info{} << "Error while reading cct node entry";
       return false;
     }
+    // TENPROF: stamp each full Context with its hpcrun persistent cpId, so the
+    // TorchView finalizer can correlate redshow's torch_view output (keyed by cpId).
+    for (auto& kv : nodes) {
+      if (auto* p = std::get_if<singleCtx_t>(&kv.second)) {
+        p->full.userdata[sink.cctId()] = (uint32_t)kv.first;
+      }
+    }
   }
   if (needed.hasMetrics()) {
     int cid;
