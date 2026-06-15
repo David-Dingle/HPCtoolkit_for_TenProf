@@ -62,6 +62,49 @@ _deps = [
   yaml_cpp_dep,
 ]
 
+# TENPROF Step 4: GPA GPU SASS analyzer (lib/cuda) vendored under cuda/. Built as
+# an isolated static lib first so its Dyninst-13 adaptation is contained. Provides
+# readCubinCFG() -> CudaParse::Function/InstructionStat (opcodes + register/barrier
+# def-use) consumed by the GPUAdvisor blame-shift.
+hpcprof_cuda_lib = static_library(
+  'hpcprof_cuda',
+  files(
+    'cuda/AnalyzeInstruction.cpp',
+    'cuda/CFGParser.cpp',
+    'cuda/CudaBlock.cpp',
+    'cuda/CudaCFGFactory.cpp',
+    'cuda/CudaCodeSource.cpp',
+    'cuda/CudaFunction.cpp',
+    'cuda/GraphReader.cpp',
+    'cuda/Instruction.cpp',
+    'cuda/ReadCubinCFG.cpp',
+  ),
+  implicit_include_directories: false,
+  dependencies: [dyninst_dep, boost_dep, libelf_dep, libdw_dep, openmp_dep],
+)
+
+# TENPROF Step 4: GPU memory-stall blame-shift -> Tensor Stall Cost driver.
+# Reuses hpcstruct's cubin-IO support (InputFile/Fatbin/ElfHelper/RelocateCubin +
+# common) + the lib/cuda SASS analyzer (hpcprof_cuda_lib). Standalone tool first;
+# folded into the hpcprof pipeline once validated.
+tensor_blame = executable(
+  'tensor_blame',
+  version_cpp,
+  'advisor/tensor_blame.cpp',
+  hpcstruct_support_srcs,
+  implicit_include_directories: false,
+  link_with: hpcprof_cuda_lib,
+  dependencies: [hpcstruct_support_deps],
+  # GPA's GraphReader uses boost::read_graphviz_detail::parse_graphviz_from_string,
+  # which boost 1.74's shared lib no longer exports; the static archive still has
+  # it (and its graphviz tokenizer pulls in boost::regex).
+  link_args: [
+    '/usr/lib/x86_64-linux-gnu/libboost_graph.a',
+    '-lboost_regex',
+  ],
+  install: true,
+)
+
 _srcs += common_lean_srcs
 _deps += common_lean_deps
 

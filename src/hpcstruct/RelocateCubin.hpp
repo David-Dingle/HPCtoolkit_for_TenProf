@@ -35,4 +35,12 @@ relocateCubin
  Elf *cubin_elf
 );
 
+// TENPROF Step 4: per-symbol visibility (st_other) for the GPU blame-shift.
+std::vector<int>
+getVisibilityCubin
+(
+ char *cubin_ptr,
+ Elf *cubin_elf
+);
+
 #endif

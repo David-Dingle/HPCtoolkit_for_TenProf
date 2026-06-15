@@ -86,14 +86,30 @@ static uint32_t *stall_reason_index = NULL;
 static char **stall_reason_name = NULL;
 static bool *stall_reason_is_mem = NULL;
 
+// Overhead reduction: collect ONLY the memory stall reasons (scoreboard/throttle/
+// drain) the blame-shift uses -- configured into CUPTI via the STALL_REASON
+// attribute so the hardware never collects the rest (smaller records + less CPU).
+static uint32_t *mem_stall_index = NULL;   // CUPTI indices of the mem stall reasons
+static size_t num_mem_stall_reasons = 0;
+// Sampling period exponent: the period is 2^pc_sampling_period cycles. Default 12
+// (= 4096 cycles, matching DrGPUM); CUPTI's unset default is an SM-based value
+// that over-samples on a 128-SM GPU. Override with HPCRUN_PC_SAMPLING_PERIOD.
+static uint32_t pc_sampling_period = 12;
+
 // the two required buffers (config vs getdata) -- see playground note
 static CUpti_PCSamplingData cfg_buffer;   // SAMPLING_DATA_BUFFER (continuous)
 static CUpti_PCSamplingData get_buffer;   // cuptiPCSamplingGetData target
 
 static char output_dir[2048];
-// TENPROF kernel_replay: kernel id stamped on drained rows (the join key shared
-// with torch_view's ctx_id). 0 for the standalone pc_sampling event.
+// TENPROF kernel_replay: kernel id + pystates_hash stamped on drained rows. The
+// (pystates_hash, pc) pair is the canonical join with torch_view -- it aggregates
+// stalls across every invocation of the same Python code location. In single-run
+// kernel_replay torch-monitor is owned by redshow (sole subscriber), so we don't
+// add a second callback; instead the kernel-replay interposer (which runs INSIDE
+// the aten op, sharing redshow's live torch-monitor state) captures the hash via
+// pc_sampling_capture_hash() and the drain stamps pc_current_hash.
 static int32_t pc_current_kid = 0;
+static uint64_t pc_current_hash = 0;
 static FILE *pc_log = NULL;
 static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -337,11 +353,31 @@ pc_sampling_enable(void *context)
     srp.stallReasons = stall_reason_name;
     PCS_CALL(cuptiPCSamplingGetStallReasons, (&srp));
 
+    // Flag the memory stall reasons AND collect their CUPTI indices into a
+    // compact array to hand to the STALL_REASON config attribute (collect only
+    // these -> less hardware/driver work + smaller records).
+    mem_stall_index = (uint32_t *)calloc(num_stall_reasons, sizeof(uint32_t));
+    num_mem_stall_reasons = 0;
     for (size_t i = 0; i < num_stall_reasons; i++) {
       const char *nm = stall_reason_name[i];
-      stall_reason_is_mem[i] = strstr(nm, "scoreboard") || strstr(nm, "throttle") ||
-                               strstr(nm, "drain");
+      // Memory stalls: scoreboard (long/short = mem dependency), the MEMORY
+      // throttles (lg/mio/tex), and drain. Collect ONLY the BASE reason of each --
+      // exclude the "_not_issued" variant: CUPTI's new API splits the old activity
+      // API's (samples, latencySamples) into a base/"_not_issued" stall-reason pair
+      // where "_not_issued" is the latency subset of the base (always <= base), so
+      // keeping both and summing would double-count it. The base is the total
+      // stalled-warp count. Also exclude math_pipe_throttle (a math, not memory,
+      // stall that a bare strstr("throttle") would otherwise catch).
+      stall_reason_is_mem[i] = (strstr(nm, "scoreboard") ||
+                                (strstr(nm, "throttle") && !strstr(nm, "math_pipe_throttle")) ||
+                                strstr(nm, "drain")) &&
+                               !strstr(nm, "not_issued");
+      if (stall_reason_is_mem[i])
+        mem_stall_index[num_mem_stall_reasons++] = stall_reason_index[i];
     }
+    // optional period override: 2^N cycles, N in [5,31]
+    { const char *e = getenv("HPCRUN_PC_SAMPLING_PERIOD");
+      if (e && *e) { int v = atoi(e); if (v >= 5 && v <= 31) pc_sampling_period = (uint32_t)v; } }
 
     alloc_pc_buffer(&cfg_buffer);
     alloc_pc_buffer(&get_buffer);
@@ -357,7 +393,7 @@ pc_sampling_enable(void *context)
     pc_onetime = true;
   }
 
-  CUpti_PCSamplingConfigurationInfo cfg[3];
+  CUpti_PCSamplingConfigurationInfo cfg[5];
   memset(cfg, 0, sizeof(cfg));
   cfg[0].attributeType = CUPTI_PC_SAMPLING_CONFIGURATION_ATTR_TYPE_COLLECTION_MODE;
   cfg[0].attributeData.collectionModeData.collectionMode =
@@ -367,11 +403,20 @@ pc_sampling_enable(void *context)
   cfg[1].attributeData.enableStartStopControlData.enableStartStopControl = true;
   cfg[2].attributeType = CUPTI_PC_SAMPLING_CONFIGURATION_ATTR_TYPE_SAMPLING_DATA_BUFFER;
   cfg[2].attributeData.samplingDataBufferData.samplingDataBuffer = &cfg_buffer;
+  // Overhead: sample every 2^pc_sampling_period cycles (default 12 = 4096 cycles,
+  // matching DrGPUM) instead of CUPTI's SM-based default (over-samples on 128 SMs).
+  cfg[3].attributeType = CUPTI_PC_SAMPLING_CONFIGURATION_ATTR_TYPE_SAMPLING_PERIOD;
+  cfg[3].attributeData.samplingPeriodData.samplingPeriod = pc_sampling_period;
+  // Overhead: collect ONLY the memory stall reasons the blame-shift consumes,
+  // instead of CUPTI's default (all reasons).
+  cfg[4].attributeType = CUPTI_PC_SAMPLING_CONFIGURATION_ATTR_TYPE_STALL_REASON;
+  cfg[4].attributeData.stallReasonData.stallReasonCount = num_mem_stall_reasons;
+  cfg[4].attributeData.stallReasonData.pStallReasonIndex = mem_stall_index;
 
   CUpti_PCSamplingConfigurationInfoParams cfgp = {0};
   cfgp.size = CUpti_PCSamplingConfigurationInfoParamsSize;
   cfgp.ctx = pc_context;
-  cfgp.numAttributes = 3;
+  cfgp.numAttributes = 5;
   cfgp.pPCSamplingConfigurationInfo = cfg;
   PCS_CALL(cuptiPCSamplingSetConfigurationAttribute, (&cfgp));
 
@@ -428,21 +473,20 @@ pc_sampling_drain(void)
 
   for (size_t i = 0; i < get_buffer.totalNumPcs; i++) {
     CUpti_PCSamplingPCData *p = &get_buffer.pPcData[i];
-    // kernel_replay: the same-thread torch-monitor ENTER set tls_pystates_hash
-    // for this kernel; use it directly (no correlationId->hash map in this mode).
-    // Standalone pc_sampling event: fall back to the correlationId map.
-    uint64_t hash = pc_current_kid ? tls_pystates_hash : 0;
+    // kernel_replay: the interposer captured the kernel's pystates_hash from the
+    // shared (redshow-owned) torch-monitor state; use it directly. Standalone
+    // pc_sampling event: fall back to the correlationId->hash map.
+    uint64_t hash = pc_current_kid ? pc_current_hash : 0;
     if (!pc_current_kid) corr_lookup(p->correlationId, &hash);
     for (size_t j = 0; j < p->stallReasonCount; j++) {
       uint32_t sidx = p->stallReason[j].pcSamplingStallReasonIndex;
       uint32_t samples = p->stallReason[j].samples;
       if (samples == 0) continue;
-      // find the reason name + mem flag
+      // map the index to its name. The STALL_REASON config already restricts
+      // collection to the memory stall reasons, so no post-sample filter here.
       const char *nm = "?";
-      bool ismem = false;
       for (size_t k = 0; k < num_stall_reasons; k++)
-        if (stall_reason_index[k] == sidx) { nm = stall_reason_name[k]; ismem = stall_reason_is_mem[k]; break; }
-      if (!ismem) continue; // memory-stalls only (what GPA blames)
+        if (stall_reason_index[k] == sidx) { nm = stall_reason_name[k]; break; }
       if (pc_log)
         fprintf(pc_log, "%d,%llu,0x%llx,0x%llx,%s,%u\n",
                 (int)pc_current_kid,
@@ -452,6 +496,17 @@ pc_sampling_drain(void)
     }
   }
   pthread_mutex_unlock(&log_lock);
+}
+
+// kernel_replay: capture the current aten op's pystates_hash from the shared
+// torch-monitor state (redshow is the sole subscriber maintaining it). The
+// interposer calls this INSIDE the aten op (GIL held), where torch-monitor's
+// python state is live -- same recipe/value redshow stamps on torch_view, so the
+// (pystates_hash, pc) join lines up across the paired SAN/PC passes.
+void
+pc_sampling_capture_hash(void)
+{
+  pc_current_hash = compute_pystates_hash();
 }
 
 // kernel-replay drain: pull THIS kernel's PC samples (KERNEL_SERIALIZED + the

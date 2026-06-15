@@ -94,6 +94,17 @@ pc_sampling_mode_off
  void
 );
 
+// kernel-replay: capture the current aten op's pystates_hash from the shared
+// torch-monitor state. Call from the interposer INSIDE the aten op (before
+// draining), so PC samples carry the same pystates_hash redshow stamps on
+// torch_view -- the (pystates_hash, pc) join aggregates stalls across every
+// invocation of the same Python code location.
+void
+pc_sampling_capture_hash
+(
+ void
+);
+
 // kernel-replay drain: pull this kernel's PC samples and append them stamped
 // with the controller's kernel id (the join key shared with torch_view's
 // ctx_id). Call right after the PC-pass launch + sync.

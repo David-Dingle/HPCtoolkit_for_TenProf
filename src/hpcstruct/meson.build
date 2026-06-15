@@ -67,6 +67,12 @@ _deps = [
 _srcs += common_srcs
 _deps += common_deps
 
+# TENPROF Step 4: expose hpcstruct's cubin-IO + common support library (no main)
+# so the GPU blame-shift driver (hpcprof/advisor/tensor_blame) can reuse it
+# instead of re-enumerating the InputFile/Fatbin/ElfHelper/RelocateCubin cascade.
+hpcstruct_support_srcs = _srcs
+hpcstruct_support_deps = _deps
+
 hpcstruct = executable(
   'hpcstruct',
   version_cpp,

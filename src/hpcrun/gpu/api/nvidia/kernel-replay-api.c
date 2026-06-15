@@ -181,6 +181,12 @@ cudaLaunchKernel(const void *func, dim3 gridDim, dim3 blockDim, void **args,
   if (kr_debug && kr_launch_count == 1)
     fprintf(stderr, "[kernel_replay] ctx=%p\n", (void *)ctx);
 
+  // We are INSIDE the (nearest) aten op here -- torch-monitor's python state is
+  // live (redshow keeps it). Capture the kernel's pystates_hash now so both the
+  // SAN-pass torch_view records and the PC-pass samples carry the SAME hash (the
+  // canonical join that aggregates stalls across invocations of this code site).
+  pc_sampling_capture_hash();
+
 #define KR_DBG(stage) do { if (kr_debug && kr_launch_count == 1) { \
     fprintf(stderr, "[kernel_replay] stage: " stage "\n"); fflush(stderr); } } while (0)
 
