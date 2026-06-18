@@ -643,6 +643,30 @@ uintptr_t la_symbind64(Elf64_Sym *sym, unsigned int ndx,
   uintptr_t binding = sym->st_value;
   if (audit_symbol_binding(symname, &binding)) return binding;
 
+  // TENPROF (kernel_replay): observe + force-redirect launch symbols. Without
+  // this, torch >= 2.8 binds cudaLaunchKernel directly to libcudart and the
+  // preloaded interposer never fires (confirmed: identical PLT reloc to 2.7.1,
+  // yet 0 interposer hits vs 8). hooks->launch_interposer returns libhpcrun's
+  // interposer address when kernel_replay is armed, else NULL (default binding).
+  if (symname != NULL && symname[0] == 'c' && symname[1] == 'u'
+      && strncmp(symname, "cudaLaunchKernel", 16) == 0) {
+    static int kr_dbg = -1;
+    if (kr_dbg < 0) kr_dbg = getenv("HPCRUN_KR_DEBUG") ? 1 : 0;
+    if (kr_dbg)
+      fprintf(stderr, "[audit] la_symbind64 sees '%s' (hooks=%p launch_interposer=%p)\n",
+              symname, (void*)hooks,
+              (void*)(hooks ? (void*)hooks->launch_interposer : NULL));
+    if (hooks != NULL && hooks->launch_interposer != NULL) {
+      void *redir = hooks->launch_interposer(symname);
+      if (redir != NULL) {
+        if (kr_dbg)
+          fprintf(stderr, "[audit] redirecting '%s' -> %p (libhpcrun interposer)\n",
+                  symname, redir);
+        return (uintptr_t) redir;
+      }
+    }
+  }
+
   return sym->st_value;
 }
 

@@ -106,6 +106,12 @@ sanitizer_full_detach(void)
     return;
   }
   int rc = f_SanitizerDetach();
+  if (getenv("HPCRUN_KR_DEBUG")) {
+    static unsigned long n = 0;
+    if (n++ < 6)
+      fprintf(stderr, "[sanitizer-detach] detach #%lu rc=%d once_ctrl=%p val=%d\n",
+              n, rc, (void *)attach_once_ctrl, attach_once_ctrl ? *attach_once_ctrl : -99);
+  }
   if (rc != 0) {
     fprintf(stderr, "[sanitizer-detach] SanitizerDetach rc=%d\n", rc);
   }
@@ -119,5 +125,11 @@ sanitizer_prepare_reattach(void)
   }
   // PTHREAD_ONCE_INIT == 0; after a completed once it holds 2 (glibc). Reset so
   // the next sanitizerSubscribe re-runs the attach.
+  if (getenv("HPCRUN_KR_DEBUG")) {
+    static unsigned long n = 0;
+    if (n++ < 6)
+      fprintf(stderr, "[sanitizer-detach] reattach #%lu once_ctrl=%p val_before=%d (want 2)\n",
+              n, (void *)attach_once_ctrl, attach_once_ctrl ? *attach_once_ctrl : -99);
+  }
   *attach_once_ctrl = 0;
 }

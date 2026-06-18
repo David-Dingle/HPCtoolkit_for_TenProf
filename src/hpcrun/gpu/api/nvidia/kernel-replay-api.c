@@ -55,6 +55,14 @@ kernel_replay_enter_pc_mode(void *context)
   // NOT call the heavy sanitizer_callbacks_unsubscribe (it tears down the
   // torch_view/redshow callback path and loses the accumulated tensor accesses).
   // Then bring up the profiler.
+  //
+  // TENPROF reattach fix (try): "detach-only" left the sanitizer un-revived after
+  // the first kernel on bench's compute-sanitizer -> kernels 2..N got NO SAN pass
+  // (KR_LEVEL=2 isolation: 1/62 captured). Restore the VALIDATED PC<->SAN sequence
+  // (header): unsubscribe here + re-subscribe in enter_san_mode. redshow_torch_view
+  // _enable() in subscribe is idempotent (re-enables capture; does NOT destroy the
+  // accumulated TorchView forest).
+  sanitizer_callbacks_unsubscribe();   // TENPROF reattach fix
   sanitizer_full_detach();
   pc_sampling_mode_on(context);
   kr_mode = KR_MODE_PC;
@@ -71,7 +79,22 @@ kernel_replay_enter_san_mode(void)
   // through that path. No heavy re-subscribe (which would re-init redshow and
   // wipe torch_view); the callback path is preserved across the detach.
   pc_sampling_mode_off();
+  // REQUIRED: reset the pthread_once attach guard (2 "done" -> 0). VERIFIED by
+  // experiment: removing this drops SAN coverage back to 1/62 even WITH the
+  // re-subscribe below -- the guard at "done" makes sanitizerSubscribe's internal
+  // attach a no-op, so no callbacks fire. Both the once-reset AND the re-subscribe
+  // are needed (the NVIDIA reattach bug).
   sanitizer_prepare_reattach();
+  // TENPROF reattach fix (try): prepare_reattach() (pthread_once reset) ALONE does
+  // not re-arm the sanitizer's callbacks on bench's libsanitizer -> kernels 2..N
+  // lose their SAN pass. The validated PC->SAN sequence re-subscribes; do that so
+  // the next kernel is actually instrumented. (Paired with the unsubscribe added
+  // in enter_pc_mode.) Comment this out to fall back to the detach-only variant.
+  // Use the LIGHTWEIGHT re-subscribe (CUPTI sanitizer only): the full
+  // sanitizer_callbacks_subscribe() re-runs redshow_torch_view_enable() ->
+  // torch_monitor_domain_enable() which returns status 5 and exit(1)s on kernel 2.
+  // sanitizer_callbacks_subscribe();  // <- full subscribe EXITS on re-enable; kept for reference
+  sanitizer_callbacks_resubscribe();   // TENPROF reattach fix
   kr_mode = KR_MODE_SAN;
 }
 
@@ -107,9 +130,15 @@ kernel_replay_mode(void)
 
 typedef cudaError_t (*cuda_launch_fn_t)(const void *, dim3, dim3, void **,
                                         size_t, cudaStream_t);
+// TENPROF: modern PyTorch launches most kernels via cudaLaunchKernelExC (config-
+// based), which the legacy cudaLaunchKernel interposer below does NOT catch -- so
+// those kernels bypass kernel_replay entirely. We also interpose ExC (below).
+typedef cudaError_t (*cuda_launch_exc_fn_t)(const cudaLaunchConfig_t *,
+                                            const void *, void **);
 typedef cudaError_t (*cuda_sync_fn_t)(void);
 
 static cuda_launch_fn_t real_cudaLaunchKernel;
+static cuda_launch_exc_fn_t real_cudaLaunchKernelExC;
 static cuda_sync_fn_t real_cudaDeviceSynchronize;
 
 static int kr_active = 0;             // interposer drives replay only when armed
@@ -122,6 +151,8 @@ kernel_replay_arm(void)
   // Resolve the real entry points (RTLD_NEXT: the next definition after ours --
   // libcudart's). The app's libcudart/libcuda are already loaded.
   real_cudaLaunchKernel = (cuda_launch_fn_t)dlsym(RTLD_NEXT, "cudaLaunchKernel");
+  real_cudaLaunchKernelExC =
+      (cuda_launch_exc_fn_t)dlsym(RTLD_NEXT, "cudaLaunchKernelExC");
   real_cudaDeviceSynchronize =
       (cuda_sync_fn_t)dlsym(RTLD_NEXT, "cudaDeviceSynchronize");
   if (!real_cudaLaunchKernel)
@@ -173,6 +204,8 @@ cudaLaunchKernel(const void *func, dim3 gridDim, dim3 blockDim, void **args,
     fprintf(stderr, "[kernel_replay] interposer ACTIVE -- checkpoint replay "
                     "engaged (binding works)\n");
   kr_launch_count++;
+  if (kr_debug && (kr_launch_count <= 8 || kr_launch_count % 100 == 0))
+    fprintf(stderr, "[kernel_replay] classic cudaLaunchKernel hit #%lu\n", kr_launch_count);
 
   // hpcrun's cuda_context() wraps cuCtxGetCurrent via libcuda bound in the right
   // audit-loader namespace (our own dlsym(RTLD_NEXT/DEFAULT) can't reach libcuda).
@@ -249,9 +282,84 @@ cudaLaunchKernel(const void *func, dim3 gridDim, dim3 blockDim, void **args,
   return ret;
 }
 
+// ---------------------------------------------------------------------------
+// TENPROF: cudaLaunchKernelExC interposer. Modern PyTorch launches MOST kernels
+// through this config-based API; without interposing it, kernel_replay catches
+// only the few kernels still using the legacy cudaLaunchKernel (e.g. fill_) and
+// silently misses the rest. For an attribute-free launch (numAttrs == 0), ExC is
+// exactly equivalent to cudaLaunchKernel(func, gridDim, blockDim, args,
+// dynamicSmemBytes, stream) -- so we route it through the SAME, already-verified
+// replay controller above (which re-issues via real_cudaLaunchKernel for the SAN
+// and PC passes; kr_replaying is 0 here so the nested call does the full replay).
+// Launches that actually carry attributes (clusters, programmatic stream
+// serialization, ...) are passed straight through UNPROFILED rather than risk an
+// inexact classic re-issue.
+//
+// #undef defends against the per-thread-default-stream macro in cuda_runtime_api.h
+// renaming our defined symbol to cudaLaunchKernelExC_ptsz (libtorch imports the
+// plain cudaLaunchKernelExC).
+#undef cudaLaunchKernelExC
+__attribute__((visibility("default")))
+cudaError_t
+cudaLaunchKernelExC(const cudaLaunchConfig_t *config, const void *func, void **args)
+{
+  if (!real_cudaLaunchKernelExC)
+    real_cudaLaunchKernelExC =
+        (cuda_launch_exc_fn_t)dlsym(RTLD_NEXT, "cudaLaunchKernelExC");
+
+  if (kr_debug && kr_active && !kr_replaying) {
+    static unsigned long exc_hits = 0, exc_attr = 0;
+    exc_hits++; if (config && config->numAttrs != 0) exc_attr++;
+    if (exc_hits <= 8 || exc_hits % 100 == 0)
+      fprintf(stderr, "[kernel_replay] ExC hit #%lu numAttrs=%u (attr-bearing so far=%lu -> these BYPASS)\n",
+              exc_hits, config ? config->numAttrs : 0u, exc_attr);
+  }
+
+  if (!kr_active || kr_replaying || !config || config->numAttrs != 0)
+    return real_cudaLaunchKernelExC(config, func, args);
+
+  return cudaLaunchKernel(func, config->gridDim, config->blockDim, args,
+                          config->dynamicSmemBytes, config->stream);
+}
+
 // Total app launches the interposer saw (logged at shutdown for the derisk).
 unsigned long
 kernel_replay_launch_count(void)
 {
   return kr_launch_count;
+}
+
+// ---------------------------------------------------------------------------
+// TENPROF (Option 1, auditor-forced redirect): hand the auditor the address of
+// our launch interposer for `symname` so it can FORCE the app's GOT slot to us.
+//
+// Background: libhpcrun is preloaded and DEFINES cudaLaunchKernel, but torch
+// >= 2.8 references it as the *versioned* `cudaLaunchKernel@libcudart.so.12` and
+// the loader binds it straight to libcudart -- the preloaded unversioned def is
+// bypassed (confirmed: 0 interposer hits in torch 2.8 vs 8 in 2.7.1, with an
+// IDENTICAL R_X86_64_JUMP_SLOT reloc). The auditor's la_symbind64 calls this to
+// override that binding for the launch symbols, version-robustly.
+//
+// Returns our interposer address ONLY when kernel_replay is armed (kr_active),
+// so pc_sampling / cpu modes and non-kernel_replay runs keep the default
+// binding (libcudart) and are byte-identical. Runs inside the loader's
+// la_symbind path: it must do nothing but compare strings and return an address
+// (no locks, no allocation, no dlopen).
+//
+// #undef defends against cuda_runtime_api.h's per-thread-default-stream macros
+// renaming cudaLaunchKernel/ExC to their _ptsz forms here.
+#undef cudaLaunchKernel
+#undef cudaLaunchKernelExC
+void *
+kernel_replay_launch_interposer(const char *symname)
+{
+  if (!kr_active || symname == NULL)
+    return NULL;  // only redirect in kernel_replay mode
+  if (strcmp(symname, "cudaLaunchKernel") == 0 ||
+      strcmp(symname, "cudaLaunchKernel_ptsz") == 0)
+    return (void *) &cudaLaunchKernel;
+  if (strcmp(symname, "cudaLaunchKernelExC") == 0 ||
+      strcmp(symname, "cudaLaunchKernelExC_ptsz") == 0)
+    return (void *) &cudaLaunchKernelExC;
+  return NULL;
 }

@@ -7,17 +7,20 @@
 // Focused driver reusing GPA's examined lib/cuda (readCubinCFG: nvdisasm CFG +
 // raw control-bit decode -> per-instruction opcode + barrier wait/set) WITHOUT
 // GPA's Prof::CCT coupling. Pipeline:
-//   1. read pc_sampling/pc_samples.csv  (kernel_id, cubin_hash, pc_offset,
-//      stall_reason, samples) and torch_view/torch_view_report.csv
-//      ((ctx_id, pc) -> tensor view).
+//   1. read pc_sampling/pc_samples.csv  (kernel_id, pystates_hash, cubin_hash,
+//      pc_offset, stall_reason, samples) and torch_view/torch_view_report.csv
+//      ((pystates_hash, pc) -> tensor view).
 //   2. disassemble every gpubin; per function build a consumer-pc -> producing-
 //      LOAD-pc map via a barrier last-writer scan (control bits: bsrcs=waits,
 //      bdsts=sets). A long/short_scoreboard stall at the waiting consumer is the
 //      load-dependency stall GPA blame-shifts to the LOAD.
 //   3. for each memory stall, shift samples from the consumer pc to the producing
-//      LOAD pc, then join (kernel_id, load_pc) to torch_view (ctx_id==kernel_id,
-//      pc==load_pc) -> the accessed tensor. The kernel_id+pc join also
-//      disambiguates which function/cubin the function-relative pc belongs to.
+//      LOAD pc, then join (pystates_hash, load_pc) to torch_view -> the accessed
+//      tensor. pystates_hash is the canonical DrGPUM join key: it is content-based
+//      (hash of the Python call stack) and therefore IDENTICAL across processes,
+//      so this works both for kernel_replay (single process) AND for application
+//      replay / `-e both` (the pc_sampling and torch_view passes are SEPARATE
+//      processes -- kernel_id would not match across them, but pystates_hash does).
 //   4. emit tensor_stall_cost.csv (view, samples).
 
 #include <algorithm>
@@ -74,7 +77,10 @@ static std::unordered_map<long, std::string> g_pc_op;
 
 // a blame-shift edge that actually carried stall samples to a tensor.
 struct BlameEdge {
-  long load_pc, consumer_pc, samples, view;
+  // long load_pc, consumer_pc, samples, view;  // TENPROF: view_id is uint64 and can exceed
+  // LONG_MAX (high bit set); as a signed long it overflowed so ALL views collapsed to LONG_MAX.
+  long load_pc, consumer_pc, samples;
+  uint64_t view;
   std::string reason, load_op, consumer_op;
   bool shifted;
 };
@@ -168,11 +174,13 @@ int main(int argc, char **argv) {
   // (pytates_hash, on one line) and its accessed pcs (label then value on the
   // next line). The join key is every (pytates_hash, pc) pair the tensor touches
   // -- exactly DrGPUM get_pystate_total_stalls. ----
-  std::map<std::pair<uint64_t, long>, long> tv;  // (pystates_hash, accessed_pc) -> view
+  // std::map<std::pair<uint64_t, long>, long> tv;  // TENPROF: view value was signed long -> overflow
+  std::map<std::pair<uint64_t, long>, uint64_t> tv;  // (pystates_hash, accessed_pc) -> view (uint64)
   {
     std::ifstream f(meas + "/torch_view/torch_view_report.csv");
     std::string line;
-    long view = -1;
+    // long view = -1;  // TENPROF: view_id is uint64; parse_long overflowed ids > LONG_MAX
+    uint64_t view = 0;
     std::vector<uint64_t> hashes;
     std::vector<long> pcs;
     auto flush = [&]() {
@@ -181,7 +189,9 @@ int main(int argc, char **argv) {
     };
     while (std::getline(f, line)) {
       while (!line.empty() && (line.back() == ' ' || line.back() == '\r')) line.pop_back();
-      if (line.rfind("id ", 0) == 0 && line.rfind("ctx_id", 0) != 0) { flush(); view = parse_long(line.substr(3)); }
+      // TENPROF: parse_u64 (was parse_long -> overflowed view_ids > LONG_MAX into LONG_MAX,
+      // collapsing every tensor into one bogus node V9223372036854775807).
+      if (line.rfind("id ", 0) == 0 && line.rfind("ctx_id", 0) != 0) { flush(); view = parse_u64(line.substr(3)); }
       else if (line.rfind("pytates_hash ", 0) == 0) hashes.push_back(parse_u64(line.substr(13)));
       else if (line == "pc") { if (std::getline(f, line)) pcs.push_back(parse_long(line)); }
     }
@@ -203,7 +213,8 @@ int main(int argc, char **argv) {
   std::printf("built consumer->load map: %zu consumer pcs\n", g_consumer_to_loads.size());
 
   // ---- blame-shift + join to tensor ----
-  std::map<long, long> tensor_stall;  // view -> samples
+  // std::map<long, long> tensor_stall;  // TENPROF: view key was signed long -> collapsed to LONG_MAX
+  std::map<uint64_t, long> tensor_stall;  // view (uint64) -> samples
   std::vector<BlameEdge> edges;       // attributed edges, for the blame dot
   size_t shifted = 0, direct = 0, unattributed = 0;
   for (auto &s : samples) {
@@ -349,7 +360,7 @@ int main(int argc, char **argv) {
     if (total_all == 0) total_all = 1;
     long max_view_stall = 1; for (auto &kv : tensor_stall) max_view_stall = std::max(max_view_stall, kv.second);
     auto stall_of = [&](uint64_t v) -> long {
-      auto it = tensor_stall.find((long)v); return it == tensor_stall.end() ? 0 : it->second; };
+      auto it = tensor_stall.find(v); return it == tensor_stall.end() ? 0 : it->second; };  // TENPROF: uint64 key
     auto pct = [&](long v) { char b[24]; std::snprintf(b, sizeof b, "%.1f%%", 100.0 * v / total_all); return std::string(b); };
 
     // short sequential display ids (full view_id is in the tooltip)
@@ -399,7 +410,8 @@ int main(int argc, char **argv) {
   std::string out = meas + "/tensor_stall_cost.csv";
   std::ofstream o(out);
   o << "tensor_view,stall_samples\n";
-  std::vector<std::pair<long, long>> rows(tensor_stall.begin(), tensor_stall.end());
+  // std::vector<std::pair<long, long>> rows(...);  // TENPROF: view is uint64
+  std::vector<std::pair<uint64_t, long>> rows(tensor_stall.begin(), tensor_stall.end());
   std::sort(rows.begin(), rows.end(), [](auto &a, auto &b) { return a.second > b.second; });
   long total = 0;
   for (auto &r : rows) { o << r.first << "," << r.second << "\n"; total += r.second; }

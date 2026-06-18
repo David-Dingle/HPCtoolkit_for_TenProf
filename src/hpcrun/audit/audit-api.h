@@ -51,6 +51,17 @@ typedef struct auditor_hooks_t {
   // Called when iterating back over the list of loaded objects in the private namespace.
   int (*dl_iterate_phdr)(int (*cb)(struct dl_phdr_info * info, size_t size, void* data),
                          void *data);
+
+  // TENPROF (kernel_replay): given a symbol name the auditor is binding, return
+  // the address of libhpcrun's launch interposer for it (cudaLaunchKernel /
+  // cudaLaunchKernelExC and their _ptsz variants) when kernel_replay is armed,
+  // else NULL. This lets the auditor FORCE the app's GOT slot to our interposer.
+  // Needed because torch >= 2.8 binds cudaLaunchKernel straight to libcudart
+  // (versioned ref `cudaLaunchKernel@libcudart.so.12'), bypassing the preloaded
+  // unversioned interposer -> no replay, no pc_sampling. NULL hook (or NULL
+  // return) leaves the program's default binding untouched, so non-kernel_replay
+  // modes and non-CUDA builds are unaffected.
+  void* (*launch_interposer)(const char* symname);
 } auditor_hooks_t;
 
 

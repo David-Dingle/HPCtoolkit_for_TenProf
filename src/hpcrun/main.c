@@ -1369,11 +1369,24 @@ static void auditor_stable(bool additive) {
   hpcrun_safe_exit();
 }
 
+// TENPROF (kernel_replay): launch-interposer address provider handed to the
+// auditor (auditor_hooks_t::launch_interposer). The real implementation lives
+// in gpu/api/nvidia/kernel-replay-api.c and overrides this weak fallback in
+// CUDA builds; this weak NULL-returning definition keeps non-CUDA builds linking
+// (and means "no redirect" -> default binding) without an #ifdef here.
+__attribute__((weak)) void *
+kernel_replay_launch_interposer(const char *symname)
+{
+  (void) symname;
+  return NULL;
+}
+
 static const auditor_hooks_t auditor_hooks = {
   .open = auditor_open,
   .close = auditor_close,
   .stable = auditor_stable,
   .dl_iterate_phdr = hpcrun_loadmap_iterate,
+  .launch_interposer = kernel_replay_launch_interposer,
 };
 
 static const auditor_exports_t* auditor_exports_cache = NULL;

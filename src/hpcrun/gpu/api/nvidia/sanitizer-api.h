@@ -88,6 +88,12 @@ memory_sub_alloc_callback (void *ptr, size_t size);
 void
 sanitizer_callbacks_subscribe();
 
+// TENPROF: lightweight re-subscribe (CUPTI sanitizer only, no redshow re-init) for
+// the kernel_replay PC->SAN revival -- the full subscribe re-runs torch-monitor
+// domain enable which exit(1)s on the 2nd call.
+void
+sanitizer_callbacks_resubscribe();
+
 void
 sanitizer_callbacks_unsubscribe();
 

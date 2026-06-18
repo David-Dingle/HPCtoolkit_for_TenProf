@@ -1107,10 +1107,20 @@ sanitizer_load_callback
   // Query cubin function offsets
   uint64_t *addrs = (uint64_t *)hpcrun_malloc_safe(sizeof(uint64_t) * elf_vector->nsymbols);
   for (i = 0; i < elf_vector->nsymbols; ++i) {
-    // TENPROF: upstream Elf_SymbolVector dropped function-name strings and now
-    // precomputes symbol offsets (st_value + section offset), so use them directly
-    // instead of sanitizerGetFunctionPcAndSize(module, names[i], ...).
-    addrs[i] = elf_vector->symbols[i];
+    // TENPROF: register the ABSOLUTE loaded pc of each function (as DrGPUM does), not
+    // the cubin-relative ELF offset. redshow's SymbolVector::transform_pc subtracts
+    // this base from the gpu-patch's absolute record->pc to get the function-relative
+    // pc_offset; a relative base yields a garbage (absolute-magnitude) offset and
+    // breaks CPU-side tensor<->access-pc attribution. elf_vector->symbols[i] (relative,
+    // for hpcstruct) is left untouched. The on-GPU path doesn't use these pcs.
+    addrs[i] = 0;
+    if (elf_vector->symbols[i] != 0 && elf_vector->names[i] != NULL) {
+      uint64_t pc = 0;
+      uint64_t size = 0;
+      HPCRUN_SANITIZER_CALL_NO_CHECK(sanitizerGetFunctionPcAndSize,
+                                     (module, elf_vector->names[i], &pc, &size));
+      addrs[i] = pc;
+    }
   }
   redshow_cubin_cache_register(cubin_id, mod_id, elf_vector->nsymbols, addrs, file_name);
 
@@ -2562,6 +2572,33 @@ sanitizer_callbacks_unsubscribe()
     (0, sanitizer_subscriber_handle, SANITIZER_CB_DOMAIN_MEMSET));
 
   HPCRUN_SANITIZER_CALL(sanitizerUnsubscribe, (sanitizer_subscriber_handle));
+}
+
+
+// TENPROF: lightweight re-subscribe for kernel_replay's per-kernel PC->SAN revival.
+// Re-arms ONLY the CUPTI sanitizer (sanitizerSubscribe + enableDomain). It must NOT
+// re-run the redshow/torch-monitor setup that the full sanitizer_callbacks_subscribe()
+// does: redshow_torch_view_enable() -> torch_monitor_domain_enable() returns status 5
+// (already enabled) on the 2nd call and exit(1)s the process. The redshow/torch_view
+// state persists from the initial subscribe, so only the sanitizer needs re-arming.
+void
+sanitizer_callbacks_resubscribe()
+{
+  sanitizer_correlation_callback = gpu_application_thread_correlation_callback;
+
+  HPCRUN_SANITIZER_CALL(sanitizerSubscribe,
+    (&sanitizer_subscriber_handle, sanitizer_subscribe_callback, NULL));
+
+  HPCRUN_SANITIZER_CALL(sanitizerEnableDomain,
+    (1, sanitizer_subscriber_handle, SANITIZER_CB_DOMAIN_DRIVER_API));
+  HPCRUN_SANITIZER_CALL(sanitizerEnableDomain,
+    (1, sanitizer_subscriber_handle, SANITIZER_CB_DOMAIN_RESOURCE));
+  HPCRUN_SANITIZER_CALL(sanitizerEnableDomain,
+    (1, sanitizer_subscriber_handle, SANITIZER_CB_DOMAIN_LAUNCH));
+  HPCRUN_SANITIZER_CALL(sanitizerEnableDomain,
+    (1, sanitizer_subscriber_handle, SANITIZER_CB_DOMAIN_MEMCPY));
+  HPCRUN_SANITIZER_CALL(sanitizerEnableDomain,
+    (1, sanitizer_subscriber_handle, SANITIZER_CB_DOMAIN_MEMSET));
 }
 
 

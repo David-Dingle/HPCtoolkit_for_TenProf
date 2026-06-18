@@ -24,6 +24,12 @@
 typedef struct Elf_SymbolVector {
   int nsymbols;
   unsigned long *symbols;
+  // TENPROF: per-symbol function name (strdup'd; NULL for non-FUNC entries). Needed
+  // to query each function's ABSOLUTE loaded pc via sanitizerGetFunctionPcAndSize at
+  // module-load, so the pcs registered to redshow match the absolute record->pc that
+  // the gpu-patch reports (otherwise transform_pc subtracts a cubin-relative base
+  // from an absolute pc -> garbage offset -> broken CPU-side tensor<->pc attribution).
+  char **names;
 } Elf_SymbolVector;
 
 

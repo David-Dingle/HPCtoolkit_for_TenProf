@@ -129,6 +129,7 @@ newSymbolsVector(int nsymbols)
   Elf_SymbolVector *v = (Elf_SymbolVector *) malloc(sizeof(Elf_SymbolVector));
   v->nsymbols = nsymbols;
   v->symbols = (unsigned long *) calloc(nsymbols, sizeof(unsigned long));
+  v->names = (char **) calloc(nsymbols, sizeof(char *));  // TENPROF: function names
   return v;
 }
 
@@ -172,6 +173,11 @@ relocateSymbolsHelper
                 case STT_FUNC:
                   {
               symbol_values->symbols[i] = sym.st_value + sectionOffset(sections, section_index(section_index));
+              // TENPROF: capture the function name (from the symtab's linked string
+              // table, shdr->sh_link) so sanitizer-api.c can query its absolute pc.
+              // strdup because the Elf is closed (elf_end) right after this returns.
+              const char *fn_name = elf_strptr(elf, shdr->sh_link, sym.st_name);
+              if (fn_name != NULL) symbol_values->names[i] = strdup(fn_name);
               break;
                   }
                 default: break;

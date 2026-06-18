@@ -73,4 +73,16 @@ kernel_replay_arm
  void
 );
 
+// TENPROF (kernel_replay): auditor callback. Returns the address of libhpcrun's
+// launch interposer for `symname` (cudaLaunchKernel / cudaLaunchKernelExC and
+// their _ptsz variants) when kernel_replay is armed, else NULL. Wired into
+// auditor_hooks_t::launch_interposer so the auditor can force the app's GOT to
+// our interposer even when the loader would bind the symbol straight to
+// libcudart (torch >= 2.8). See kernel-replay-api.c for the rationale.
+void *
+kernel_replay_launch_interposer
+(
+ const char *symname
+);
+
 #endif // HPCRUN_GPU_NVIDIA_KERNEL_REPLAY_API_H
